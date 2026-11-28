@@ -1,71 +1,138 @@
-// 4.0: Tutorial — o Treinador Moacir (CT da Urca) ensina os fundamentos na prática.
-// Treino 1 contra 1 sem placar (Match com practice: a CPU sempre saca a bola colocada); cada etapa
-// termina quando o jogador faz o fundamento pedido (lido dos eventos da partida).
+// 5.0: Tutorial — o Treinador Moacir (CT da Urca) ensina os fundamentos, uma lição por vez.
+// Cada lição tem início e fim: um cartão no meio da tela com o texto (o jogo espera; o jogador lê e
+// aperta o botão de confirmar para começar), a prática (o texto fica embaixo, menor) e o cartão de
+// lição concluída. Cada lição começa numa partida nova de treino (Match com practice: sem placar,
+// a CPU sempre saca a bola colocada). As lições em dupla têm a parceira da CPU.
+// Os textos, títulos e repetições ficam em src/data/partida5.js (tutorial; editor da Partida → Tutorial);
+// o que conclui cada lição fica aqui (CHECKS, pelo id da lição).
 import { SPECIAL } from './config.js';
+import { V5 } from './v5.js';
 import { portrait } from './ui/portraits.js';
 
-// {A} {B} {C} {D} viram os ícones do controle do jogador 1
-const STEPS = [
-  { id: 'move', text: 'Bem-vinda ao CT da Urca! Primeiro, ande pela areia com o direcional.', done: t => t.moved > 4 },
-  { id: 'fast', text: 'Segure {A} (ataque): a hitbox aparece em 3 partes — embaixo o pé, no meio peito ou ombro, em cima a cabeça. A bola entrando nela para o tempo; solte {A}: bola rápida e longa.',
-    hit: e => e.tilt && e.tilt.key === 'A' && !e.tilt.air && !e.tilt.special },
-  { id: 'precise', text: 'Agora segure {B} (defesa) e solte na pausa: bola alta, curta e precisa — a melhor para passar para a parceira.',
-    hit: e => e.tilt && e.tilt.key === 'B' && !e.tilt.air && !e.tilt.special },
-  { id: 'aim', text: 'Na pausa, o direcional gira a seta para qualquer lado. Segure {A} ou {B}, gire a seta bem para o lado e solte.',
-    hit: e => e.tilt && !e.tilt.air && Math.abs(Math.atan2(Math.sin(e.tilt.angle - e.tilt.base), Math.cos(e.tilt.angle - e.tilt.base))) > 0.6 },
-  { id: 'cut', text: '{C} pula. {C} + {A}: no ar, segure {A} — a bola sai a 45°, para onde a seta apontar.',
-    hit: e => e.tilt && e.tilt.air && e.tilt.key === 'A' && !e.tilt.special },
-  { id: 'mate', text: '{C} + {B}: no ar, {B} manda a bola direto para a região da parceira, sem pausa.',
-    hit: e => e.tilt && e.tilt.air && e.tilt.key === 'B' },
-  { id: 'dive', text: 'Bola longe? {D} faz o carrinho: você se joga na areia e salva a bola.', hit: e => e.kind === 'dive' },
-  { id: 'special', text: 'Sua barra encheu! Dois toques rápidos: {L}{L} ataque 1 e {R}{R} defesa 1 (gastam 50%); {A}{A} ataque 2 e {B}{B} defesa 2 (gastam 100%). Segure o 2º toque para mirar.',
-    fill: true, special: true },
-  { id: 'end', text: 'É isso! Em dupla, {R2} troca a formação e {L2} liga as ajudas visuais. Agora é treinar e jogar!', end: 5 },
-];
+const OK_KEY = 'C'; // o botão de confirmar dos menus (A no Xbox, ✕ no PlayStation, a tecla de pulo no teclado)
+const turned = e => Math.abs(Math.atan2(Math.sin(e.tilt.angle - e.tilt.base), Math.cos(e.tilt.angle - e.tilt.base))) > 0.6;
+
+// o que conclui cada lição (uma vez; a lição pede "repeticoes" vezes)
+//   moved: metros andados · hit(e, t): toque do jogador · special: saiu um especial do jogador
+//   duo: lição em dupla (a parceira é da CPU) · noServe: sem saque (a bola fica parada) · fill: barra cheia
+const CHECKS = {
+  andar: { moved: 4, noServe: true },
+  rapida: { hit: e => e.tilt && e.tilt.key === 'A' && !e.tilt.air && !e.tilt.special },
+  precisa: { hit: e => e.tilt && e.tilt.key === 'B' && !e.tilt.air && !e.tilt.special },
+  mirar: { hit: e => e.tilt && !e.tilt.air && turned(e) },
+  // passe para a parceira: o jogador toca, a parceira toca e o jogador toca de novo (na mesma jogada)
+  parceiro: { duo: true, hit: (e, t) => t.seq.includes('mate') && t.seq.indexOf('me') < t.seq.lastIndexOf('mate') },
+  cortada: { hit: e => e.tilt && e.tilt.air && e.tilt.key === 'A' && !e.tilt.special },
+  noAr: { duo: true, hit: e => e.tilt && e.tilt.air && e.tilt.key === 'B' && !e.tilt.special },
+  carrinho: { hit: e => e.kind === 'dive' },
+  especial: { fill: true, special: true },
+};
+const DEFAULT = {
+  licoes: Object.keys(CHECKS).map(id => ({ id, titulo: id, texto: '', repeticoes: 1 })),
+  fim: { titulo: 'Tutorial concluído!', texto: '' },
+};
 
 export class Tutorial {
-  // hud: para os ícones e o painel · onEnd: chamado no fim (volta ao menu)
-  constructor(match, hud, onEnd) {
-    Object.assign(this, { match, hud, onEnd });
-    this.i = 0; this.t = 0; this.moved = 0; this.okT = 0;
-    this.pl = match.players.find(p => !p.ai);
-    this.last = this.pl ? { x: this.pl.x, z: this.pl.z } : null;
+  // hud: ícones e painel · makeMatch(duo): partida nova de treino para a lição (devolve a Match)
+  // onEnd: chamado no fim (volta ao menu / segue a história)
+  constructor(hud, makeMatch, onEnd) {
+    Object.assign(this, { hud, makeMatch, onEnd });
+    const T = V5.tutorial || DEFAULT;
+    this.lessons = (T.licoes || DEFAULT.licoes).filter(l => CHECKS[l.id]);
+    this.fim = T.fim || DEFAULT.fim;
     this.el = document.createElement('div');
-    this.el.className = 'coach show';
+    this.el.className = 'tut';
     hud.el.appendChild(this.el);
+    hud.el.classList.add('tut-on'); // sem placar
+    this.i = -1;
+    this.nextLesson();
+  }
+  get lesson() { return this.lessons[this.i]; }
+  get check() { return this.lesson ? CHECKS[this.lesson.id] : null; }
+  // o jogo para enquanto um cartão está aberto (início, lição concluída, fim)
+  get blocking() { return this.phase !== 'play'; }
+
+  nextLesson() {
+    this.i++;
+    this.count = 0; this.moved = 0; this.seq = [];
+    if (this.i >= this.lessons.length) { this.phase = 'end'; this.render(); return; }
+    const ck = this.check;
+    this.match = this.makeMatch(!!ck.duo);
+    this.match.holdServe = !!ck.noServe;
+    this.pl = this.match.players.find(p => !p.ai);
+    this.mate = this.pl ? this.match.players.find(p => p !== this.pl && p.team === this.pl.team) : null;
+    this.last = this.pl ? { x: this.pl.x, z: this.pl.z } : null;
+    this.phase = 'intro';
     this.render();
   }
-  get step() { return STEPS[this.i]; }
+  // texto com {A} {B}… trocados pelos ícones do controle do jogador 1
+  fmt(t, size) {
+    return String(t || '').replace(/{(R2|L2|[ABCDLR])}/g, (_, k) => this.hud.ico(k, 1, size));
+  }
   render() {
-    const ico = k => this.hud.ico(k, 1, 20);
-    const txt = this.step.text.replace(/{(R2|L2|[ABCDLR])}/g, (_, k) => ico(k));
-    this.el.innerHTML = `<img src="${portrait('treinador')}" alt="">
-      <div><b>Treinador Moacir</b><p>${txt}</p>
-      <span class="coach-steps">${STEPS.map((s, k) => `<i class="${k < this.i ? 'on' : k === this.i ? 'cur' : ''}"></i>`).join('')}</span>
-      ${this.okT > 0 ? '<em class="coach-ok">Isso!</em>' : ''}</div>`;
+    const L = this.lesson, ok = this.fmt(`{${OK_KEY}}`, 30);
+    const head = (k, n) => `<img src="${portrait('treinador')}" alt=""><div class="tut-who"><b>Treinador Moacir</b><small>${k}</small></div>`;
+    if (this.phase === 'end') {
+      this.el.className = 'tut tut-card';
+      this.el.innerHTML = `<div class="tut-head">${head('Fim do tutorial')}</div>
+        <h2>${this.fmt(this.fim.titulo, 32)}</h2><p>${this.fmt(this.fim.texto, 32)}</p>
+        <div class="tut-ok">${ok} para sair</div>`;
+      return;
+    }
+    const of = `Lição ${this.i + 1} de ${this.lessons.length}`;
+    const reps = Math.max(1, +L.repeticoes || 1);
+    if (this.phase === 'intro') {
+      this.el.className = 'tut tut-card';
+      this.el.innerHTML = `<div class="tut-head">${head(of)}</div>
+        <h2>${this.fmt(L.titulo, 32)}</h2><p>${this.fmt(L.texto, 32)}</p>
+        <div class="tut-ok">Leu? ${ok} para começar</div>`;
+    } else if (this.phase === 'done') {
+      this.el.className = 'tut tut-card done';
+      this.el.innerHTML = `<div class="tut-head">${head(of)}</div>
+        <h2>Muito bem!</h2><p>Lição concluída: <b>${this.fmt(L.titulo, 32)}</b></p>
+        <div class="tut-ok">${ok} para ${this.i + 1 < this.lessons.length ? 'a próxima lição' : 'terminar'}</div>`;
+    } else {
+      // praticando: o texto fica embaixo, menor
+      this.el.className = 'tut tut-mini';
+      this.el.innerHTML = `<b>${this.fmt(L.titulo, 18)}${reps > 1 ? ` <em>${this.count} / ${reps}</em>` : ''}</b><p>${this.fmt(L.texto, 20)}</p>`;
+    }
   }
-  next() {
-    this.i = Math.min(STEPS.length - 1, this.i + 1);
-    this.t = 0; this.okT = 1.2;
-    this.hud.pop('ISSO!', 'good');
+  // um acerto da lição; completou as repetições: lição concluída
+  score() {
+    this.count++;
+    if (this.count >= Math.max(1, +this.lesson.repeticoes || 1)) { this.phase = 'done'; this.hud.pop('ISSO!', 'good'); }
+    else this.hud.pop('ISSO!', 'good');
     this.render();
   }
-  skip() { if (this.i < STEPS.length - 1) this.next(); }
+  // pausa → "Pular esta lição"
+  skip() {
+    if (this.phase === 'play' || this.phase === 'intro') { this.phase = 'done'; this.render(); }
+  }
+  // cartão aberto: o botão de confirmar avança (o jogo está parado)
+  input(ports) {
+    const p = ports[1] || Object.values(ports)[0];
+    if (!p || !p.pressed(OK_KEY)) return;
+    if (this.phase === 'intro') { this.phase = 'play'; this.render(); }
+    else if (this.phase === 'done') this.nextLesson();
+    else if (this.phase === 'end') { this.close(); this.onEnd(); }
+  }
   onEvent(e) {
-    const st = this.step;
-    if (!this.pl) return;
-    if (e.type === 'hit' && e.player === this.pl && st.hit && st.hit(e)) this.next();
-    else if (e.type === 'special' && e.player === this.pl && st.special) this.next();
+    if (this.phase !== 'play' || !this.pl) return;
+    const ck = this.check;
+    if (e.type === 'point' || e.type === 'serve') this.seq = [];
+    if (e.type === 'hit' && e.player && e.player.team !== this.pl.team) this.seq = []; // a bola passou: jogada nova
+    else if (e.type === 'hit' && e.player && e.player.team === this.pl.team) {
+      this.seq.push(e.player === this.pl ? 'me' : e.player === this.mate ? 'mate' : 'other');
+      if (e.player === this.pl && ck.hit && ck.hit(e, this)) { this.seq = []; this.score(); }
+    } else if (e.type === 'special' && e.player === this.pl && ck.special) this.score();
   }
   update(dt) {
-    const st = this.step, pl = this.pl;
-    this.t += dt;
-    if (this.okT > 0) { this.okT -= dt; if (this.okT <= 0) this.render(); }
+    const ck = this.check, pl = this.pl;
+    if (this.phase !== 'play' || !ck) return;
     if (pl && this.last) { this.moved += Math.hypot(pl.x - this.last.x, pl.z - this.last.z); this.last = { x: pl.x, z: pl.z }; }
-    if (st.done && st.done(this)) this.next();
+    if (ck.moved && this.moved > ck.moved) this.score();
     // especial: a barra fica cheia até sair o especial
-    if (st.fill && pl && pl.meter < SPECIAL.max) pl.meter = SPECIAL.max;
-    if (st.end && this.t > st.end) { this.close(); this.onEnd(); }
+    if (ck.fill && pl && pl.meter < SPECIAL.max) pl.meter = SPECIAL.max;
   }
-  close() { this.el.remove(); }
+  close() { this.el.remove(); this.hud.el.classList.remove('tut-on'); }
 }

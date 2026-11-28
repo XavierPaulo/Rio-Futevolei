@@ -8,7 +8,7 @@ import { Renderer } from './render.js';
 import { Hud } from './hud.js';
 import { Sfx } from './audio.js';
 import { CHARACTERS } from './art/characters.js';
-import { settings, saveSettings, aimModeOf } from './ui/settings.js';
+import { settings, saveSettings } from './ui/settings.js';
 import { SelectScreen } from './ui/select.js';
 import { PenPost, brushFrag, collageFrag, collageUniforms } from './scene/penPost.js';
 import COLAGEM from './data/colagem.js';
@@ -23,7 +23,7 @@ import { StoryMode } from './story/story.js';
 import { newSave, readSave, writeSave } from './story/save.js';
 import { installCampUI, campDuplaPlayers, campCfgOut } from './ui/campUI.js';
 import { loadCamp, saveCamp, newTournament, nextMatch, recordResult, finish as campFinish, formatOf, PHASE_NAME, CAMP, teamName, isHuman, playersOf, humanTeams, levelOf, simulate as campSimulate, advance as campAdvanceT, recordWatched, simulateStage, campAthletes } from './camp.js';
-import { V5, menuHoldTime } from './v5.js';
+import { menuHoldTime } from './v5.js';
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -83,19 +83,16 @@ function newMatch(matchMode, teamIds, levels = {}, opts = {}) {
   const level = 6;
   // o que cada jogador controla (time inteiro ou só o 1º atleta escolhido), escolhido antes da seleção
   const control = { 1: settings.control1, 2: settings.control2 };
-  match = new Match(teamIds.map(t => t.map(id => CHARACTERS[id])), { mode: matchMode, level, control, levels, tilt: true, ctrl: { ...settings.ctrlModes }, aim: Object.fromEntries([1, 2, 3, 4].map(n => [n, aimModeOf(n, (((V5.controle || {}).mira) || {}).modo === 'direto' ? 'direto' : 'giro')])), ...opts, tiltSpecials: opts.tiltSpecials || {} });
+  match = new Match(teamIds.map(t => t.map(id => CHARACTERS[id])), { mode: matchMode, level, control, levels, tilt: true, ctrl: { ...settings.ctrlModes }, ...opts, tiltSpecials: opts.tiltSpecials || {} });
   hud.match = match;
   weatherFx.set(match.weather);
   arena.setHood(opts.arena || 'copacabana'); // paisagem do bairro da partida
-  match.screenToWorld = (x, z) => view.rig.toWorld(x, z); // Kids Mode: as metades seguem a câmera
   arena.ads.reshuffle(); // cada partida tem só 5 marcas, sorteadas agora
   view.bind(match);
   // 5.0: cara ou coroa antes da partida (não na partida de fundo nem no treino)
   pendingToss = !match.demo && !match.practice && !opts.noToss ? 'match' : null;
   setBreakT = 0; campOverT = 0;
   if (!pendingToss) match.begin();
-  // 5.0: mira de cada jogador lida na hora (Configurações → Controles → Mira do ataque, também na pausa)
-  match.aimFn = n => aimModeOf(n, (((V5.controle || {}).mira) || {}).modo === 'direto' ? 'direto' : 'giro');
 }
 let pendingToss = null, setBreakT = 0, campOverT = 0;
 // 5.0: cara ou coroa (início da partida e set decisivo) ou a escolha de quem perdeu o sorteio (2º set)
@@ -163,25 +160,26 @@ hud.actions = {
   select(matchMode, variant = null) {
     sfx.unlock();
     const styles = setupPorts(matchMode);
+    const seta = variant === 'exh' ? hud.seta || null : null; // 5.0 Modo Seta (experimental): 'oculta' | 'presente'
     mode = 'select';
     select.open({
       mode: matchMode, size: settings.teamSize, control: { 1: settings.control1, 2: settings.control2 }, ports, styles, sfx,
       tilt: true, // cada atleta escolhe o especial de ataque e o de defesa
       // 5.0 Exibição: nível único da CPU (tela Partida) ou um por atleta (Mais opções)
       cpuLevel: variant === 'exh' && !settings.cpuPerAthlete ? settings.cpuLevel : null,
-      onDone: (teams, levels, tiltSpecials, sides) => hud.actions.start(matchMode, teams, levels, variant, tiltSpecials, sides),
-      onCancel: () => { setupPorts('solo'); mode = 'menu'; hud.open('title'); if (variant === 'exh') { hud.push('play'); hud.variant = 'exh'; hud.push('exh'); } },
+      onDone: (teams, levels, tiltSpecials, sides) => hud.actions.start(matchMode, teams, levels, variant, tiltSpecials, sides, seta),
+      onCancel: () => { setupPorts('solo'); mode = 'menu'; hud.open('title'); if (variant === 'exh') { hud.push(seta ? 'seta' : 'play'); hud.variant = 'exh'; hud.seta = seta; hud.push('exh'); } },
     });
   },
   // sides (5.0 multi, 3 ou 4 jogadores): { 0: [jogadores], 1: [...] } escolhidos na seleção
-  start(matchMode, teamIds, levels = {}, variant = null, tiltSpecials = null, sides = null) {
+  start(matchMode, teamIds, levels = {}, variant = null, tiltSpecials = null, sides = null, seta = null) {
     sfx.unlock();
     document.getElementById('hud').classList.remove('story-on');
     if (sides) matchMode = sidesMode(sides);
-    game = { mode: DEBUG_DEMO ? 'demo' : matchMode, teams: teamIds, levels, variant, tiltSpecials, sides };
+    game = { mode: DEBUG_DEMO ? 'demo' : matchMode, teams: teamIds, levels, variant, tiltSpecials, sides, seta };
     // Modo Exibição: pontos, clima (o aleatório é sorteado a cada partida) e consumíveis das pausas
     const exh = variant === 'exh' ? { arena: settings.exhArena, pointsToWin: settings.exhPoints, weather: weatherOf(settings.exhWeather), drain: true, timeouts: 2, consumables: settings.exhItems.filter(k => CONSUMABLE_IDS.includes(k)) } : {};
-    newMatch(game.mode, game.teams, game.levels, { tiltSpecials, ...exh, ...(sides ? { sides } : {}) });
+    newMatch(game.mode, game.teams, game.levels, { tiltSpecials, ...exh, ...(sides ? { sides } : {}), seta });
     match.tossAuto = variant === 'exh' && settings.exhToss !== 'completo'; // 5.0: Exibição — sorteio automático (Mais opções)
     setupPorts();
     mode = 'play';
@@ -192,21 +190,26 @@ hud.actions = {
       hud.toast(`ATÉ ${match.pointsToWin} PONTOS${wx} · segure ${a} ataque ou ${b} defesa: a parte da hitbox (pé, tronco, cabeça) escolhe o golpe · a bola na hitbox para o tempo · o direcional aponta · solte para bater · ${c} pulo · ${d} carrinho · especiais: ${lb}${lb} / ${rb}${rb} com 50% da barra, ${a}${a} / ${b}${b} com 100% · ${rt} formação`, 9);
     }
   },
-  // Tutorial: treino 1 contra 1 com o Treinador Moacir, sem placar (onEnd: Modo História)
+  // Tutorial: lições com o Treinador Moacir, sem placar (onEnd: Modo História). Cada lição começa numa
+  // partida de treino nova: 1 contra 1 ou, nas lições em dupla, com a Zefa de parceira (CPU)
   tutorial(onEnd = null, who = 'giulia') {
     sfx.unlock();
-    game = { mode: 'solo', teams: [[who], ['treinador']], levels: { 1: [3] } };
-    newMatch('solo', game.teams, game.levels, { practice: true });
+    const mate = who.startsWith('zefa') ? 'giulia' : 'zefa';
+    const makeMatch = duo => {
+      game = duo ? { mode: 'solo', teams: [[who, mate], ['treinador', 'pipoca']], levels: { 1: [3, 3] } } : { mode: 'solo', teams: [[who], ['treinador']], levels: { 1: [3] } };
+      newMatch('solo', game.teams, game.levels, { practice: true, control: { 1: 'own', 2: 'own' } });
+      return match;
+    };
     setupPorts();
     mode = 'play';
-    tutorial = new Tutorial(match, hud, () => { tutorial = null; if (onEnd) onEnd(); else showTitle(); });
+    tutorial = new Tutorial(hud, makeMatch, () => { tutorial = null; if (onEnd) onEnd(); else showTitle(); });
     tutorial.onEnd2 = onEnd;
   },
   // Modo História: jogo novo (cfg: players, difficulty, slot) ou salvo
   storyNew(cfg) { const sv = newSave(cfg.slot, cfg.players, cfg.difficulty); writeSave(sv); enterStory(sv); },
   storyLoad(slot) { const sv = readSave(slot); if (sv) enterStory(sv); else hud.open('title'); },
   skipStep() { if (tutorial) tutorial.skip(); setupPorts(); mode = 'play'; },
-  again() { this.start(game.mode, game.teams, game.levels, game.variant, game.tiltSpecials, game.sides); },
+  again() { this.start(game.mode, game.teams, game.levels, game.variant, game.tiltSpecials, game.sides, game.seta); },
   resume() { setupPorts(); mode = 'play'; },
   quit() {
     // história: sair do tutorial segue o roteiro; desistir da partida conta como derrota
@@ -648,6 +651,10 @@ function frameStep(dt) {
     } else if (anyPressed('start')) {
       mode = 'paused';
       hud.open('pause');
+      consumeAll();
+    } else if (tutorial && tutorial.blocking) {
+      // Tutorial: cartão da lição aberto (início, concluída, fim) — o jogo espera o botão de confirmar
+      tutorial.input(ports);
       consumeAll();
     } else {
       acc += dt * match.timeScale * slowFactor();

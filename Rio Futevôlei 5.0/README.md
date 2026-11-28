@@ -71,7 +71,7 @@
 - Modo Exibição: solo ou multiplayer → formato, controle, pontos da partida (6 a 21), condições climáticas
   (chuva, vento forte, sol forte, combinações ou aleatório) e consumíveis liberados nas pausas técnicas
   (2 por time, no menu de pausa). Fome e sede sobem a cada ponto (src/condition.js).
-- Tutorial (src/tutorial.js): treino 1 contra 1 com o Treinador Moacir, sem placar, em 8 etapas.
+- Tutorial (src/tutorial.js): o Treinador Moacir ensina em 9 lições separadas, sem placar. Cada lição abre com o texto grande no meio da tela (confirmar com A para começar), fica com o texto menor enquanto pratica e fecha com "Lição concluída". As lições "Passe para a parceira" e "Passe no ar" são em dupla, com a Zefa da CPU. Textos e repetições: editor da Partida → Tutorial (partida5.js, tutorial).
 - Criar Jogador: 6 vagas próprias, numa fileira embaixo da grade de seleção (CUSTOM_ROSTER).
 - Configurações: sem o estilo papel e caneta.
 
@@ -139,7 +139,7 @@ sozinha. ✕ (A no Xbox) pula; △ carrinho; o saque é o normal.
   até 0,35 m de erro; Pior: 80% mais longe e até 0,8 m de erro.
 - **Habilidade pelo tempo do aperto** (`TIMING` em `src/grade.js`): para o jogador humano, a bola
   entrar na hitbox logo depois de soltar o botão = no tempo (bola quase no centro, aviso "NO TEMPO!");
-  soltar cedo afasta a bola até 1,8× o desvio da Precisão. Não vale no Kids Mode.
+  soltar cedo afasta a bola até 1,8× o desvio da Precisão.
 - **Ataque sempre passa a rede**: cai pelo menos 0,6 m do outro lado (pingo curto não vira ponto
   contra quem atacou). Chute colocado e cabeçada com mira (antes sem mira, previsíveis) e distâncias
   que cabem na quadra.
@@ -170,12 +170,6 @@ sozinha. ✕ (A no Xbox) pula; △ carrinho; o saque é o normal.
   velocidade para baixo); o jogo calcula a velocidade de saída, e o tempo no ar sai da física. A Força
   deixa o chute mais rápido e mais reto (pico mais baixo). Se a bola for passar abaixo da fita, o jogo
   sobe o pico o mínimo necessário (menos na cravada, que pode bater na rede).
-- **Kids Mode** (menu inicial; solo, um contra o outro ou juntos — `src/kids.js`): o botão escolhe a
-  metade da quadra, pela tela: △ cima, ✕ baixo, □ direita, ○ esquerda (no saque também). Os 3 toques
-  continuam (1º e 2º no nosso campo, 3º e saque no adversário). Sem pulo, sem especiais (a barra não
-  enche) e sem carrinho, nem para a CPU. A mira no chão mostra a metade escolhida; o atleta do
-  jogador tem alcance 1,5× e o dobro de folga de altura na hitbox, e quando a bola entra na hitbox
-  longe dele, ele desliza até ela (interpolação suave, 0,12–0,3 s) e só então bate.
 - **Árvore de decisão da CPU** (`src/data/ai-tree.js`, aba "IA da CPU" do editor): para cada toque, regras
   em ordem ("se distância da rede < 3 m e defesa no fundo → pingo, 100%"); a primeira que bate decide,
   senão vale o golpe padrão. A esperteza do nível é a chance de a CPU seguir a árvore. O pingo agora

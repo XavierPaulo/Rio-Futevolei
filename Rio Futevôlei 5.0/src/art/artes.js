@@ -10,6 +10,8 @@
 //   cenarios/bairros/fachada-<prédio>     fachada de prédio da rua
 //   cenarios/interiores/<lugar>           interior de loja (fundo do menu dela)
 //   cenarios/placas/placa-ct | placa-onibus
+//   cenarios/arena/<textura>              texturas da arena (areia, espuma, rede, poste, antena, alambrado, placa-posto-N, nuvem, sol)
+//   cenarios/rua/<textura>                texturas da rua do Modo História (calçadão, posto, alambrado do clube, obras, rede da quadrinha)
 // Só o estilo Colagem usa as artes dos atletas e da bola; as de cenário valem em todos os estilos.
 import ARTES from '../data/artes.js';
 
@@ -59,6 +61,23 @@ export function catalogoArtes({ atletas = [], bairros = [], predios = [], interi
   for (const [id, nome] of interiores) add(`cenarios/interiores/${id}`, 'cenarios', 'interiores', `Interior — ${nome}`,
     'Fundo da tela enquanto o menu do lugar está aberto.', '1280 × 720 px', 'JPG ou PNG, sem transparência');
   add('cenarios/placas/placa-ct', 'cenarios', 'placas', 'Placa do CT', 'A placa redonda "CT" na areia, ao lado da quadrinha.', '128 × 128 px', `${PNG}; placa redonda`);
+  // 5.0: texturas da arena e da rua (sem imagem enviada, fica a desenhada pelo jogo; a imagem é esticada
+  // para o tamanho da textura original, então mantenha o tamanho sugerido)
+  const tex = (sub, id, nome, desc, tamanho, tipo) => add(`cenarios/${sub}/${id}`, 'cenarios', sub, nome, desc, tamanho, tipo);
+  tex('arena', 'areia', 'Areia da arena', 'Textura da areia da quadra e da praia nas arenas dos CTs (repete como ladrilho).', '256 × 256 px (ladrilho)', 'PNG ou JPG; as bordas se encaixam umas nas outras');
+  tex('arena', 'espuma', 'Espuma do mar', 'Espuma branca na beira da água das arenas (repete ao longo da praia).', '512 × 64 px', PNG);
+  tex('arena', 'rede', 'Rede da quadra', 'Rede oficial da quadra das arenas, com a fita de cima.', '1024 × 96 px', PNG);
+  tex('arena', 'poste', 'Poste da rede', 'Faixas verde e amarela do poste da rede.', '32 × 256 px', 'PNG ou JPG');
+  tex('arena', 'antena', 'Antena da rede', 'Antena listrada vermelha e branca nas pontas da rede.', '16 × 128 px', 'PNG ou JPG');
+  tex('arena', 'alambrado', 'Alambrado da arena', 'Tela do CT privado de Jacarepaguá na arena.', '256 × 64 px (repete)', PNG);
+  for (const n of ['5', '9', '12']) tex('arena', `placa-posto-${n}`, `Placa do posto ${n}`, `Número do posto na cabine laranja de salva-vidas (${{ 5: 'Copacabana', 9: 'Ipanema', 12: 'Leblon' }[n]}).`, '256 × 76 px', 'PNG ou JPG');
+  tex('arena', 'nuvem', 'Nuvem', 'Nuvem do céu das arenas (a mesma imagem é usada em vários tamanhos).', '256 × 128 px', PNG);
+  tex('arena', 'sol', 'Sol', 'Brilho do sol no céu das arenas.', '128 × 128 px', PNG);
+  tex('rua', 'calcadao-ondas', 'Calçadão de ondas', 'Pedras portuguesas pretas e brancas do calçadão (repete ao longo da orla).', '256 × 256 px (ladrilho)', 'PNG ou JPG; as bordas se encaixam umas nas outras');
+  tex('rua', 'posto-salva-vidas', 'Posto de salva-vidas (rua)', 'A cabine do posto na areia, na rua de Copacabana e Ipanema.', '128 × 96 px', 'PNG ou JPG');
+  tex('rua', 'alambrado-clube', 'Alambrado do clube', 'Tela do CT privado de Jacarepaguá na rua.', '256 × 128 px', PNG);
+  tex('rua', 'placa-obras', 'Cavalete de obras', 'Faixa listrada "OBRAS" da Urca enquanto a prefeitura renova o asfalto.', '256 × 32 px', 'PNG ou JPG');
+  tex('rua', 'rede-quadrinha', 'Rede da quadrinha do CT', 'Rede da quadra pequena do CT na rua dos bairros.', '256 × 64 px', PNG);
   add('cenarios/placas/placa-onibus', 'cenarios', 'placas', 'Placa do ponto de ônibus', 'A placa redonda do ponto de ônibus na esquina.', '128 × 128 px', `${PNG}; placa redonda`);
   return L;
 }

@@ -89,7 +89,7 @@ const changed = () => { sync(); S.dirty(); renderNav(); };
 // ---------- grupos (lista à esquerda) ----------
 const GROUPS = [
   ['Personagens (Colagem)', [['atleta:todos', 'Todos os atletas'], ...atletas.map(([id, n]) => ['atleta:' + id, n]), ['bola', 'Bola']]],
-  ['Cenários', [['cts', 'Paisagens dos CTs (arena)'], ['bairros', 'Paisagens dos bairros (rua)'], ['fachadas', 'Fachadas'], ['interiores', 'Interiores'], ['placas', 'Placas']]],
+  ['Cenários', [['cts', 'Paisagens dos CTs (arena)'], ['bairros', 'Paisagens dos bairros (rua)'], ['fachadas', 'Fachadas'], ['interiores', 'Interiores'], ['placas', 'Placas'], ['arena', 'Texturas da arena'], ['rua', 'Texturas da rua']]],
   ['Opções', [['opcoes', 'Acabamento']]],
 ];
 function slotsOf(key) {
@@ -203,6 +203,8 @@ const TITLES = {
   fachadas: ['Fachadas', 'A frente dos prédios da rua (vale para todos os bairros). A imagem é esticada para o tamanho do prédio: mantenha a proporção sugerida.'],
   interiores: ['Interiores', 'O fundo da tela quando o menu de um lugar está aberto (lanchonete, loja, CT…).'],
   placas: ['Placas', 'As placas redondas da rua do Modo História.'],
+  arena: ['Texturas da arena', 'Areia, espuma do mar, rede, poste, antena, alambrado, placas dos postos, nuvem e sol das arenas dos CTs. Sem imagem enviada, fica a textura de sempre. A imagem é esticada para o tamanho da original: use o tamanho sugerido.'],
+  rua: ['Texturas da rua', 'Calçadão, posto de salva-vidas, alambrado do clube, cavalete de obras e rede da quadrinha da rua do Modo História. Sem imagem enviada, fica a textura de sempre.'],
   bola: ['Bola', 'A bola no estilo Colagem (ganha a borda de papel recortado, como os atletas).'],
 };
 function render() {

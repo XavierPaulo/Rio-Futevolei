@@ -20,6 +20,12 @@ const rioTeach = i => { const t = ((V5.historia || {}).rio || [])[i]; return t &
 import { CONSUMABLES, COND, FLAG_NAMES, WEATHER, WEATHER_ON, freshCondition, rollWeather } from '../condition.js';
 import { TILT } from '../tilt.js';
 import { buildStreet, Actor, BOUNDS } from './street.js';
+import { settings } from '../ui/settings.js';
+// 5.0: no modo de controle Novo (J1) a partida usa 1 especial de cada tipo (LB ataque / RB defesa; o nível
+// vem da barra): no menu da história aparecem só esses 2 (os botões a1 e d1, que a partida usa no Novo)
+const novoStory = () => ((settings.ctrlModes || {})[1]) === 'novo';
+const NOVO_SLOTS = { a1: { label: 'Ataque', pad: 'LB' }, d1: { label: 'Defesa', pad: 'RB' } };
+const storySlotKeys = () => (novoStory() ? ['a1', 'd1'] : SLOT_KEYS);
 import { writeSave } from './save.js';
 import { interior } from './interiors.js';
 import {
@@ -768,7 +774,7 @@ export class StoryMode {
       this.panel({
         title: 'Especiais', sub: 'Especiais novos se aprendem vencendo campeonatos e as partidas do Rio Futevôlei',
         items: [
-          ...['giulia', 'zefa'].map(w => ({ label: w === 'giulia' ? 'Giulia' : 'Zefa', small: SLOT_KEYS.map(sl => spName(storySlots(sp[w])[sl])).join(' · '), act: () => this.specialsMenu(w) })),
+          ...['giulia', 'zefa'].map(w => ({ label: w === 'giulia' ? 'Giulia' : 'Zefa', small: storySlotKeys().map(sl => spName(storySlots(sp[w])[sl])).join(' · '), act: () => this.specialsMenu(w) })),
           { label: 'Voltar', act: () => this.pauseMenu() },
         ],
         onBack: () => this.pauseMenu(),
@@ -776,23 +782,25 @@ export class StoryMode {
       return;
     }
     // 5.0: 4 especiais por atleta (LB LB, X X, RB RB, B B), entre os aprendidos daquele tipo e nível
+    // (no controle Novo, 2: LB ataque e RB defesa, cada um com qualquer aprendido do tipo)
+    const opts = (who, slot) => storyOptions(sp[who], slot, novoStory() ? {} : undefined);
     const cycle = (who, slot) => {
-      const list = storyOptions(sp[who], slot), eq = storySlots(sp[who]);
+      const list = opts(who, slot), eq = storySlots(sp[who]);
       if (!list.length) return;
       eq[slot] = list[(list.indexOf(eq[slot]) + 1) % list.length];
       this.specialsMenu(who);
     };
     const row = (who, slot) => {
-      const list = storyOptions(sp[who], slot), eq = storySlots(sp[who]);
+      const list = opts(who, slot), eq = storySlots(sp[who]), sl = (novoStory() && NOVO_SLOTS[slot]) || SLOTS[slot];
       return {
-        label: `${who === 'giulia' ? 'Giulia' : 'Zefa'} · ${SLOTS[slot].label} (${SLOTS[slot].pad}): ${spName(eq[slot])}`,
+        label: `${who === 'giulia' ? 'Giulia' : 'Zefa'} · ${sl.label} (${sl.pad}): ${spName(eq[slot])}`,
         small: list.length > 1 ? `confirme para trocar · ${list.length} aprendidos` : list.length ? 'só esse aprendido' : 'ainda não aprendeu nenhum',
         disabled: list.length < 2, act: () => cycle(who, slot),
       };
     };
     this.panel({
       title: 'Especiais', sub: 'Especiais novos se aprendem vencendo campeonatos e as partidas do Rio Futevôlei',
-      items: [...SLOT_KEYS.map(sl => row(who, sl)), { label: 'Voltar', act: () => this.specialsMenu() }],
+      items: [...storySlotKeys().map(sl => row(who, sl)), { label: 'Voltar', act: () => this.specialsMenu() }],
       onBack: () => this.specialsMenu(),
     });
   }

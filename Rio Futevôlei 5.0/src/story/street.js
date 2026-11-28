@@ -79,7 +79,7 @@ function facadeTex(b, w, h) {
 
 // calçadão de ondas pretas e brancas (Copacabana / orla)
 function wavesTex() {
-  const t = canvasTex(256, 256, (g, W, H) => {
+  const t = arteTex('cenarios/rua/calcadao-ondas', 256, 256, (g, W, H) => {
     g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, W, H);
     g.strokeStyle = '#1d1a22'; g.lineWidth = 34;
     for (let y = -64; y < H + 64; y += 128) {
@@ -147,7 +147,7 @@ export function buildStreet(hood) {
   const tower = (w, h, color, x, z) => add(new THREE.BoxGeometry(w, h, w * 0.8), flat(color), x, h / 2, z);
   const lifeguard = (label, x, z) => {
     const n0 = root.children.length;
-    add(new THREE.BoxGeometry(2.4, 2, 2), new THREE.MeshBasicMaterial({ map: canvasTex(128, 96, (g, W, H) => {
+    add(new THREE.BoxGeometry(2.4, 2, 2), new THREE.MeshBasicMaterial({ map: arteTex('cenarios/rua/posto-salva-vidas', 128, 96, (g, W, H) => {
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H); g.fillStyle = '#e8281f'; g.fillRect(0, H * 0.62, W, H * 0.38);
       g.fillStyle = '#1d1a22'; g.font = '900 48px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, W / 2, H * 0.34);
     }) }), x, 3.6, z);
@@ -213,7 +213,7 @@ export function buildStreet(hood) {
     const sandBox = add(new THREE.PlaneGeometry(18, 12), flat('#ecd9a6'), -16, 0.01, -8);
     sandBox.rotation.x = -Math.PI / 2;
     // alambrado do clube
-    const fence = new THREE.MeshBasicMaterial({ map: canvasTex(256, 128, (g, W, H) => {
+    const fence = new THREE.MeshBasicMaterial({ map: arteTex('cenarios/rua/alambrado-clube', 256, 128, (g, W, H) => {
       g.strokeStyle = '#4a4a4a'; g.lineWidth = 3;
       for (let x = -H; x < W + H; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + H, H); g.moveTo(x + H, 0); g.lineTo(x, H); g.stroke(); }
       g.fillStyle = '#2a6a3a'; g.fillRect(0, 0, W, 10);
@@ -252,7 +252,7 @@ export function buildStreet(hood) {
   const works = new THREE.Group(); root.add(works);
   const cone = new THREE.ConeGeometry(0.3, 0.8, 12), orange = flat('#ff7a1a');
   for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(cone, orange); c.position.set(ROAD[0] + 1 + i * 1.8, 0.4, 6.5); works.add(c); }
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(5, 0.35, 0.1), new THREE.MeshBasicMaterial({ map: canvasTex(256, 32, (g, W, H) => {
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(5, 0.35, 0.1), new THREE.MeshBasicMaterial({ map: arteTex('cenarios/rua/placa-obras', 256, 32, (g, W, H) => {
     for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#ff4a1a'; g.fillRect(i * 32, 0, 32, H); }
     g.fillStyle = '#1d1a22'; g.font = '900 22px Nunito, sans-serif'; g.textAlign = 'center'; g.fillText('OBRAS', W / 2, 24);
   }) }));
@@ -278,7 +278,7 @@ export function buildStreet(hood) {
   }
   const netX = (cx0 + cx1) / 2;
   for (const z of [cz0 - 0.3, cz1 + 0.3]) add(new THREE.CylinderGeometry(0.07, 0.07, 2.4, 8), flat('#1fbf6a'), netX, 1.2, z);
-  const net = add(new THREE.PlaneGeometry(cz1 - cz0 + 0.6, 0.9), new THREE.MeshBasicMaterial({ map: canvasTex(256, 64, (g, W, H) => {
+  const net = add(new THREE.PlaneGeometry(cz1 - cz0 + 0.6, 0.9), new THREE.MeshBasicMaterial({ map: arteTex('cenarios/rua/rede-quadrinha', 256, 64, (g, W, H) => {
     g.strokeStyle = '#1d1a22'; g.lineWidth = 2;
     for (let x = 0; x <= W; x += 10) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
     for (let y = 0; y <= H; y += 10) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }

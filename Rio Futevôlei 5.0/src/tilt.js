@@ -26,7 +26,7 @@ export const TILT = {
 const CTL = () => ((V5.controle || {}).mira) || TILT.data.controle || {};
 Object.defineProperties(TILT, {
   turnSpeed: { get: () => (+CTL().giro || 360) * Math.PI / 180 }, // giro da seta (rad/s)
-  direct: { get: () => CTL().modo === 'direto' },                  // 5.0: mira direta (a seta vai na hora para o analógico)
+  growTime: { get: () => Math.max(0.05, num(CTL().setaTempo, +(CTL().pausaMax ?? 3))) }, // 5.0: s até a seta chegar ao tamanho máximo
   maxPause: { get: () => +(CTL().pausaMax ?? 3) },                 // s de pausa até sair sozinha
   holdMove: { get: () => +(CTL().andarSegurando ?? 0.75) },       // velocidade segurando o botão (×)
   reach: { get: () => +CTL().alcance || 0 },                       // alcance da hitbox de X / B (m; 0 = o do golpe)
@@ -42,7 +42,7 @@ export function tiltStretchCfg() {
 }
 // esticada da seta depois de t s mirando: { len (× distância), area (× raio), over (0..1 acima de 100%), p (0..1) }
 export function tiltStretch(t) {
-  const c = tiltStretchCfg(), max = Math.max(0.01, TILT.maxPause);
+  const c = tiltStretchCfg(), max = TILT.growTime; // 5.0: velocidade de crescimento editável (setaTempo)
   const k = Math.min(1, Math.max(0, t / max)) ** c.curva;
   return stretchOf(c, k);
 }

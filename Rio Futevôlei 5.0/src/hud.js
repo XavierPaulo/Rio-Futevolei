@@ -1,5 +1,5 @@
 import { SPECIAL, POINTS_TO_WIN, TRAINING } from './config.js';
-import { settings, saveSettings, DEVICES, EXH_POINTS, aimModeOf } from './ui/settings.js';
+import { settings, saveSettings, DEVICES, EXH_POINTS } from './ui/settings.js';
 import { itemIcon } from './items.js';
 import { formations, SLOTS as SP_SLOTS, SLOT_KEYS, specialsFor, storyOptions, storySlots } from './v5.js';
 import { CONSUMABLES, CONSUMABLE_IDS, WEATHER, WEATHER_PRESETS, WEATHER_ROLL, COND, FLAG_NAMES } from './condition.js';
@@ -281,7 +281,7 @@ export class Hud {
         this.toast((this.twCpu ? 'TEMPO TÉCNICO · ' : 'PAUSA TÉCNICA · ') + (res.length ? res.join(' · ') : 'ninguém consumiu nada'), 4);
         break;
       }
-      case 'set-controls': case 'set-visual': case 'set-help': case 'set-ctrlmode': case 'set-padstyle': case 'set-aim': case 'controls': case 'tips': case 'visual-cast': case 'setup-match':
+      case 'set-controls': case 'set-visual': case 'set-help': case 'set-ctrlmode': case 'set-padstyle': case 'controls': case 'tips': case 'visual-cast': case 'setup-match':
         this.push(id); break;
       case 'setup-items': this.push('items'); break;
       case 'visual': this.push('visual'); break;
@@ -306,26 +306,26 @@ export class Hud {
         if (this.storyCfg.players === 2 && seatedPlayers().length < 2) { this.toast('Falta o 2º jogador: reconheça o controle dele'); this.actions.players(); break; }
         this.close(); this.actions.storyNew(this.storyCfg); break;
       case 'vs-go': { const go = this.storyVs.go; this.close(); go(); break; }
-      case 'exh': this.variant = 'exh'; this.kids = false; this.push('exh'); break;
+      case 'exh': this.variant = 'exh'; this.seta = null; this.push('exh'); break;
+      case 'seta': this.push('seta'); break;
+      case 'seta-oculta': case 'seta-presente': this.variant = 'exh'; this.seta = id.slice(5); this.push('exh'); break;
       case 'tutorial': this.close(); this.actions.tutorial(); break;
       case 'skip-step': this.close(); this.actions.skipStep(); break;
       case 'items': this.push('items'); break;
       case 'items-all': settings.exhItems = [...CONSUMABLE_IDS]; saveSettings(); this.render(); break;
       case 'items-none': settings.exhItems = []; saveSettings(); this.render(); break;
       case 'exh-solo': case 'exh-versus': case 'exh-coop': case 'exh-multi':
-        this.variant = 'exh'; this.kids = false;
+        this.variant = 'exh';
         this.setupMode = id.slice(4);
         if ((this.setupMode === 'coop' || this.setupMode === 'multi') && settings.teamSize < 2) { settings.teamSize = 2; saveSettings(); }
         this.push('setup');
         break;
       // modo escolhido: antes da seleção, a tela de formato (1x1/2x2/3x3) e controle
       case 'solo': case 'versus': case 'coop':
-      case 'kids-solo': case 'kids-versus': case 'kids-coop':
       case 'tilt-solo': case 'tilt-versus': case 'tilt-coop':
-        // Kids Mode / Modo Tilt: os mesmos modos de partida, com outras regras (src/kids.js, src/tilt.js)
-        this.variant = id.startsWith('kids-') ? 'kids' : id.startsWith('tilt-') ? 'tilt' : null;
-        this.kids = this.variant === 'kids';
-        this.setupMode = id.replace(/^(kids|tilt)-/, '');
+        // Modo Tilt: os mesmos modos de partida, com outras regras (src/tilt.js)
+        this.variant = id.startsWith('tilt-') ? 'tilt' : null;
+        this.setupMode = id.replace(/^tilt-/, '');
         if (this.setupMode === 'coop' && settings.teamSize < 2) { settings.teamSize = 2; saveSettings(); }
         this.push('setup');
         break;
@@ -334,7 +334,6 @@ export class Hud {
         if (this.variant === 'exh') this.setupMode = seatedPlayers().length >= 2 ? 'multi' : 'solo';
         this.close(); this.actions.select(this.setupMode, this.variant); break;
       case 'two': this.push('two'); break;
-      case 'kids': this.push('kids'); break;
       case 'tilt': this.push('tilt'); break;
       case 'settings': this.push('settings'); break;
       case 'players': this.actions.players(); break; // (a tela Jogadores guarda o menu e volta para ele)
@@ -363,6 +362,13 @@ export class Hud {
       { id: 'athletes', html: 'Atletas<small>criar jogador · atletas da Colagem</small>', target: 'athletes' },
       { id: 'tutorial', html: 'Tutorial', tip: 'Aprenda os comandos' },
       { id: 'settings', html: 'Configurações', tip: 'Controles, câmera, estilo artístico e ajudas', target: 'settings' },
+      { id: 'seta', html: 'Modo Seta<small>experimental · a seta aponta para onde o atleta anda</small>', target: 'seta' },
+    ];
+    // 5.0 Modo Seta (experimental): a seta parte da direção do analógico em vez da rede; depois, o mesmo caminho da Exibição
+    if (s === 'seta') return [
+      { id: 'seta-oculta', html: 'Padrão<small>a seta só aparece quando o direcional aponta, e gira a partir dali (o jeito oficial do jogo)</small>' },
+      { id: 'seta-presente', html: 'Seta Presente<small>a seta fica sempre à vista, transparente, e fica opaca segurando o botão</small>' },
+      { id: 'back', html: 'Voltar' },
     ];
     if (s === 'play') return [
       { id: 'exh', html: 'Modo Exibição<small>uma partida rápida</small>', target: 'exh' },
@@ -544,15 +550,6 @@ export class Hud {
         { id: 'setup-items', html: 'Avançar', nav: 'next', target: 'items' },
       ];
     }
-    if (s === 'kids') {
-      const [a, b, c, d] = ['A', 'B', 'C', 'D'].map(k => this.ico(k));
-      return [
-        { id: 'kids-solo', html: `Jogar solo<small>metade da quadra: ${d} de cima · ${c} de baixo · ${a} da direita · ${b} da esquerda</small>` },
-        { id: 'kids-versus', html: `Dois jogadores: um contra o outro<small>cada jogador no seu time</small>` },
-        { id: 'kids-coop', html: `Dois jogadores: juntos no mesmo time<small>cada jogador controla um atleta, contra a CPU</small>` },
-        { id: 'back', html: 'Voltar' },
-      ];
-    }
     if (s === 'tilt') {
       const [a, b] = ['A', 'B'].map(k => this.ico(k));
       return [
@@ -567,7 +564,7 @@ export class Hud {
       { id: 'coop', html: `Juntos no mesmo time<small>cada jogador controla um atleta, contra a CPU</small>` },
       { id: 'back', html: 'Voltar' },
     ];
-    if (['settings', 'set-controls', 'set-visual', 'set-help', 'set-ctrlmode', 'set-padstyle', 'set-aim'].includes(s)) {
+    if (['settings', 'set-controls', 'set-visual', 'set-help', 'set-ctrlmode', 'set-padstyle'].includes(s)) {
       const device = n => ({
         type: 'choice', id: 'dev' + n,
         label: `${tag(n)} Controle`,
@@ -603,19 +600,8 @@ export class Hud {
         // 5.0: cada jogador (J1 a J4) com o seu dispositivo — tela Jogadores
         { id: 'players', html: `Jogadores e controles<small>${this.playersText ? this.playersText() : 'quem joga com qual controle'}</small>` },
         { id: 'set-padstyle', html: `Tipo de controle (botões)<small>${(seatedPlayers().length ? seatedPlayers() : [1]).map(n => 'J' + n + ': ' + (seats[n] && seats[n].kind === 'kb' ? 'teclado' : styleOf(n, settings.p1 === 'xbox' ? 'xbox' : 'ps') === 'ps' ? 'PlayStation' : 'Xbox')).join(' · ')}</small>`, target: 'set-padstyle' },
-        { id: 'set-aim', html: `Mira do ataque<small>${(seatedPlayers().length ? seatedPlayers() : [1]).map(n => 'J' + n + ': ' + (this.aimOf(n) === 'direto' ? 'Direta' : 'Girando')).join(' · ')}</small>`, target: 'set-aim' },
         { id: 'set-ctrlmode', html: `Modo de controle<small>${(seatedPlayers().length ? seatedPlayers() : [1]).map(n => 'J' + n + ': ' + (settings.ctrlModes[n] === 'novo' ? 'Novo' : 'Clássico')).join(' · ')}</small>`, target: 'set-ctrlmode' },
         { id: 'calibrate', html: 'Calibrar controle<small>aperte cada botão uma vez — funciona com qualquer marca</small>' },
-        { id: 'back', html: 'Voltar' },
-      ];
-      // 5.0: mira do ataque de cada jogador (Direta: a seta vai na hora para o analógico · Girando: a seta gira até lá)
-      if (s === 'set-aim') return [
-        ...(seatedPlayers().length ? seatedPlayers() : [1]).map(n => ({
-          type: 'choice', id: 'aim' + n, label: `${tag(n)} Mira do ataque<small>${this.aimOf(n) === 'direto' ? 'a seta aponta na hora para o analógico; sem direção, reto para a rede' : 'a seta gira até onde o analógico aponta'}${(settings.aimModes || {})[n] ? '' : ' · padrão do modo ' + (settings.ctrlModes[n] === 'novo' ? 'Novo' : 'Clássico')}</small>`,
-          options: [{ value: 'direto', html: 'Direta' }, { value: 'giro', html: 'Girando' }], value: this.aimOf(n),
-          change: () => { settings.aimModes = { ...settings.aimModes, [n]: this.aimOf(n) === 'direto' ? 'giro' : 'direto' }; saveSettings(); },
-          pick: v => { settings.aimModes = { ...settings.aimModes, [n]: v }; saveSettings(); },
-        })),
         { id: 'back', html: 'Voltar' },
       ];
       // 5.0: tipo de botões de cada controle (Xbox / PlayStation): ícones e nomes dos botões em todo o jogo
@@ -655,7 +641,7 @@ export class Hud {
     }
     if (s === 'pause') return [
       { id: 'resume', html: 'Continuar' },
-      ...(this.match && this.match.practice ? [{ id: 'skip-step', html: 'Pular esta etapa do tutorial' }] : []),
+      ...(this.match && this.match.practice ? [{ id: 'skip-step', html: 'Pular esta lição do tutorial' }] : []),
       { id: 'controls', html: 'Comandos<small>botões e dicas</small>', target: 'controls' },
       { id: 'settings', html: 'Configurações', target: 'settings' },
       ...(this.match && this.match.camp ? (() => {
@@ -747,8 +733,6 @@ export class Hud {
     return pads.map(gp => `${gp.id.replace(/\(.*$/, '').trim() || 'Controle'}: <b>${label[padProfile(gp).source]}</b>`).join(' · ');
   }
 
-  // 5.0: mira do jogador n (Direta / Girando), com o padrão do modo de controle
-  aimOf(n) { return aimModeOf(n, (((V5.controle || {}).mira) || {}).modo === 'direto' ? 'direto' : 'giro'); }
   // 5.0: troca o tipo de botões de um controle (o J1 também vale para os editores: settings.p1)
   setPadStyleOf(n, style) {
     setPadStyle(n, style);
@@ -796,16 +780,15 @@ export class Hud {
       timeout: '<h2>PAUSA TÉCNICA</h2><p class="sub">Escolha um consumível</p>',
       'timeout-who': `<h2>PARA QUEM?</h2><p class="sub">${this.toItem && CONSUMABLES[this.toItem] ? CONSUMABLES[this.toItem].name : ''}</p>`,
       two: '<h2>DOIS JOGADORES</h2>',
-      kids: '<h2>KIDS MODE</h2><p class="sub">O botão escolhe a metade da quadra e fica mais fácil acertar a bola</p>',
+      seta: '<h2>MODO SETA</h2><p class="sub">Experimental · a seta da mira aponta para onde o atleta anda (copia o analógico), não para a rede</p>',
       tilt: '<h2>MODO TILT</h2><p class="sub">A bola na hitbox para o tempo: gire a seta e solte o botão para bater</p>',
-      setup: `<h2>${this.variant === 'exh' ? 'EXIBIÇÃO · ' : ''}${{ solo: 'JOGAR SOLO', versus: 'UM CONTRA O OUTRO', coop: 'JUNTOS NO MESMO TIME', multi: 'MULTIPLAYER' }[this.setupMode] || 'PARTIDA'}</h2>`,
+      setup: `<h2>${this.variant === 'exh' ? (this.seta ? 'SETA ' + (this.seta === 'oculta' ? 'PADRÃO' : 'PRESENTE') + ' · ' : 'EXIBIÇÃO · ') : ''}${{ solo: 'JOGAR SOLO', versus: 'UM CONTRA O OUTRO', coop: 'JUNTOS NO MESMO TIME', multi: 'MULTIPLAYER' }[this.setupMode] || 'PARTIDA'}</h2>`,
       visual: '<h2 class="vis-title"><span>VISUAL</span> COLAGEM</h2><p class="sub">Recortes de revista colados na areia: cartaz hippie dos anos 70, capa de CD de rock e humor de quadrinho</p>',
       'visual-ideias': '<h2 class="vis-title"><span>MAIS</span> ATLETAS</h2><p class="sub">Sugestões com a mesma identidade gráfica · personalidade primeiro, o visual vem dela</p>',
       creators: '<h2>CRIAR JOGADOR</h2><p class="sub">Seus jogadores ficam em 6 vagas próprias, embaixo da grade de seleção</p>',
       settings: '<h2>CONFIGURAÇÕES</h2>',
       'set-controls': '<h2>CONTROLES</h2>',
       'set-ctrlmode': '<h2>MODO DE CONTROLE</h2><p class="sub">Cada jogador escolhe o seu</p>',
-      'set-aim': '<h2>MIRA DO ATAQUE</h2><p class="sub">Como a seta da mira se move · cada jogador escolhe a sua</p>',
       'set-padstyle': '<h2>TIPO DE CONTROLE</h2><p class="sub">Botões no padrão Xbox ou PlayStation, para cada controle</p>',
       'set-visual': '<h2>VISUAL E CÂMERA</h2>',
       'set-help': '<h2>AJUDAS</h2>',
@@ -846,10 +829,10 @@ export class Hud {
     }).join('');
     const hasChoice = items.some(it => it.type === 'choice');
     this.overlay.className = `overlay show menu ${s === 'title' ? 'title' : ''}`;
-    const grid = ['items', 'timeout-pick', 'visual-cast', 'visual-ideias'].includes(s) || (['visual', 'title', 'camp', 'play', 'athletes', 'set-controls'].includes(s) && innerHeight < 520) ? 'grid2' + (s === 'timeout-pick' ? ' tpick' : '') : (['exh', 'exh-more'].includes(s) && innerHeight < 520) ? 'rows2 compact' : (['set-ctrlmode', 'set-padstyle', 'set-aim'].includes(s) && innerHeight < 520) ? 'rows2' : ((s === 'set-help' && innerHeight < 520) || s === 'camp-more') ? 'rows2' : ''; // 5.0: tela baixa: lado a lado em vez de encolher
+    const grid = ['items', 'timeout-pick', 'visual-cast', 'visual-ideias'].includes(s) || (['visual', 'title', 'camp', 'play', 'athletes', 'set-controls'].includes(s) && innerHeight < 520) ? 'grid2' + (s === 'timeout-pick' ? ' tpick' : '') : (['exh', 'exh-more'].includes(s) && innerHeight < 520) ? 'rows2 compact' : (['set-ctrlmode', 'set-padstyle'].includes(s) && innerHeight < 520) ? 'rows2' : ((s === 'set-help' && innerHeight < 520) || s === 'camp-more') ? 'rows2' : ''; // 5.0: tela baixa: lado a lado em vez de encolher
     this.overlay.innerHTML = `<div class="menu-fit">
       ${head}
-      ${s === 'controls' || s === 'tips' ? this.controlsHTML(s === 'tips') + (s === 'controls' ? `<div class="menu-list">${body}</div>` : '') : `<div class="menu-list ${['settings', 'set-controls', 'set-ctrlmode', 'set-padstyle', 'set-aim', 'set-visual', 'set-help', 'setup-match', 'exh', 'exh-more', 'visual', 'visual-ideias', 'visual-cast', 'items', 'timeout-pick'].includes(s) ? 'wide' : ''} ${grid} ${this.extClass ? this.extClass(s) : ''}">${body}</div>`}
+      ${s === 'controls' || s === 'tips' ? this.controlsHTML(s === 'tips') + (s === 'controls' ? `<div class="menu-list">${body}</div>` : '') : `<div class="menu-list ${['settings', 'set-controls', 'set-ctrlmode', 'set-padstyle', 'set-visual', 'set-help', 'setup-match', 'exh', 'exh-more', 'visual', 'visual-ideias', 'visual-cast', 'items', 'timeout-pick'].includes(s) ? 'wide' : ''} ${grid} ${this.extClass ? this.extClass(s) : ''}">${body}</div>`}
       ${s === 'set-controls' ? `<p class="pad-test">${this.padTestHTML()}</p><p class="pads-status">${this.padsStatusHTML()}</p>` : ''}
       ${navHTML}
       <p class="menu-hint">↑↓←→ escolhe · ${this.ico('C', 1, 18)} ${hasChoice ? 'acessa / muda ▶' : 'acessa'}${hasChoice ? ` · ${this.ico('A', 1, 18)} muda ◀` : ''}${navNext.length ? ` · ${startIco} ${navNext[0][0].html.replace(/<[^>]+>/g, '')}` : ''}${navBack.length ? ` · ${this.ico('B', 1, 18)} / Esc Voltar` : ''}</p></div>`;
@@ -1077,9 +1060,7 @@ export class Hud {
     const sv = m.server;
     if (m.state === 'serve' && sv && sv.team === t.id) {
       const sn = m.pilotOf(sv) || n;
-      line2 += m.kids
-        ? ` · segure ${['D', 'C', 'A', 'B'].map(k => this.ico(k, sn, 16)).join(' ')} (a metade do campo deles) e solte para sacar`
-        : ` · segure ${this.ico('A', sn, 16)} (forte) ou ${this.ico('B', sn, 16)} (viagem) e solte para sacar`;
+      line2 += ` · segure ${this.ico('A', sn, 16)} (forte) ou ${this.ico('B', sn, 16)} (viagem) e solte para sacar`;
     }
     if (tp.length === 1) return `${who}<small>${line2}</small>`;
     if (tp.length === 2) { const fl = formations(), fm = fl[(t.formIdx || 0) % fl.length]; return `${who}${this.ico('R2', n)} formação: <b>${fm.nome}</b> · ${name(net)} na frente<br><small>${line2}</small>`; }
@@ -1098,18 +1079,12 @@ export class Hud {
     const touch = m.state === 'serve' ? 0 : (m.lastTeam === t.id && t.touches < 3 ? t.touches + 1 : 1);
     const k = a => a.length === 2 ? `${this.ico('C', n, 15)}+${this.ico(a[1], n, 15)}` : this.ico(a, n, 15);
     const special = m.teamPlayers(t.id).some(p => p.meter >= SPECIAL.max);
-    // Kids Mode: os 4 botões e a metade de cada um (no nosso campo no 1º e 2º toques)
     // Modo Tilt: os dois botões (em qualquer toque) e o carrinho
     if (m.tilt && touch) {
       const ic = a => this.ico(a, n, 15);
       const full = m.teamPlayers(t.id).some(p => p.meter >= SPECIAL.max);
       const half = m.teamPlayers(t.id).some(p => p.meter >= SPECIAL.max / 2), novo = settings.ctrlModes[n] === 'novo';
       return `<b>${touch}º toque · segure</b><span>${ic('A')} bola rápida</span><span>${ic('B')} bola precisa</span><span>${ic('C')} pulo</span><span>${ic('D')} carrinho</span>${novo ? (half ? `<span class="lg-sp">${ic('L')} ataque · ${ic('R')} defesa${full ? ' (100%)' : ' (50%)'}</span>` : '') : full ? `<span class="lg-sp">${ic('A')}${ic('A')} ataque · ${ic('B')}${ic('B')} defesa</span>` : ''}`;
-    }
-    if (m.kids) {
-      const where = touch === 1 || touch === 2 ? 'nosso campo' : 'campo deles';
-      const ic = a => this.ico(a, n, 15);
-      return `<b>${touch ? touch + 'º toque' : 'Saque'} · ${where}</b><span>${ic('D')} cima</span><span>${ic('C')} baixo</span><span>${ic('A')} direita</span><span>${ic('B')} esquerda</span>`;
     }
     // só o toque atual, numa linha discreta
     if (!touch) return `<b>Saque</b><span>${this.ico('A', n, 15)} forte</span><span>${this.ico('B', n, 15)} viagem</span>`;

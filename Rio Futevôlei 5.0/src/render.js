@@ -141,7 +141,8 @@ export class Renderer {
       mk.material.depthTest = false;
       mk.renderOrder = 8;
     }
-    // 5.0: Banana Shot — 3 alvos iguais (o de verdade é um deles, sorteado), num triângulo de 0,5 a 1 m
+    // 5.0: Banana Shot — 3 alvos iguais (o de verdade é um deles); os 2 falsos ficam a bananaAlvos.min–max m
+    // do verdadeiro, em linha reta, cada um com a sua trajetória
     this.bananaMarks = [0, 1, 2].map(() => {
       const ring = this.ring(0.26, 0.38, '#ffffff', 0.6), dot = this.flatDisc(0.1, null, '#ffffff', 0.6);
       for (const mk of [ring, dot]) { mk.material.depthTest = false; mk.renderOrder = 8; mk.visible = false; }
@@ -215,13 +216,14 @@ export class Renderer {
     this.tiltRing = top(new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95 })), 1002);
     this.tiltRing.rotation.x = -Math.PI / 2;
     this.tiltOn = false;
+    this.setaGuides = new Map(); // 5.0 Modo Seta Presente: a seta sempre à vista de cada atleta pilotado
   }
-  // 5.0: a câmera treme quando a seta da mira passa do tamanho normal (100%), mais forte quanto mais
+  // 5.0: a câmera treme enquanto o botão está segurado, desde o começo da seta e mais forte quanto mais
   // estica (até tremorMax em setaFim); soltou o botão ou acabou a pausa: some suave em tremorSome s
   tiltShake(m, dt) {
     const tp = m.tilt && m.tiltPause, c = tiltStretchCfg();
     const ts = this.tShake || (this.tShake = { v: 0, from: 0, t: 0, fading: false });
-    const target = tp && tp.held == null ? c.tremor * m.tiltStretchNow(tp).over : 0;
+    const target = tp && tp.held == null ? c.tremor * m.tiltStretchNow(tp).p : 0;
     if (target >= ts.v) { ts.v = target; ts.fading = false; return ts.v; }
     // abaixo do que estava (soltou, acabou a pausa, virou especial e a seta voltou a 70%): some aos poucos
     if (!ts.fading) { ts.fading = true; ts.from = ts.v; ts.t = 0; }
@@ -242,7 +244,7 @@ export class Renderer {
       for (const v of this.views) for (const o of [v.mesh, v.hitbox, ...v.zones]) { o.material.depthTest = !on; o.renderOrder = on ? 1001 : (o === v.mesh ? 0 : 9); }
       this.ball.material.depthTest = !on; this.ball.renderOrder = on ? 1004 : 0;
     }
-    this.tiltArrow.visible = this.tiltArea.visible = this.tiltRing.visible = on;
+    this.tiltArrow.visible = this.tiltArea.visible = this.tiltRing.visible = on && !tp.hidden; // 5.0 Seta Oculta: só depois de apontar
     if (!on) return;
     // tela escura colada na frente da câmera, cobrindo tudo
     const cam = this.camera, near = 0.5;
@@ -279,6 +281,56 @@ export class Renderer {
     this.tiltArea.material.color.set(col); this.tiltRing.material.color.set(col);
   }
 
+  // 5.0 Modo Seta Presente: a seta fica sempre à vista na direção do analógico, com a transparência do editor
+  // (partida5 controle.mira.setaOpacidade); segurando o botão fica opaca e, ao soltar, volta suave (setaTransicao s).
+  // Na pausa da mira, a seta da mira (opaca) toma o lugar dela.
+  updateSeta(m, piloted, dt) {
+    const show = m.seta === 'presente' && m.state !== 'intro';
+    const live = new Set();
+    if (show) {
+      const c = (V5.controle || {}).mira || {};
+      const base = Math.max(0, Math.min(1, c.setaOpacidade == null || c.setaOpacidade === '' ? 0.15 : +c.setaOpacidade));
+      const fade = Math.max(0.01, +c.setaTransicao || 0.4);
+      for (const { pl } of piloted) {
+        live.add(pl);
+        let gd = this.setaGuides.get(pl);
+        if (!gd) {
+          const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: base, depthTest: false, depthWrite: false }));
+          mesh.renderOrder = 8; this.root.add(mesh);
+          gd = { mesh, a: base, key: null }; this.setaGuides.set(pl, gd);
+        }
+        const paused = m.tiltPause && m.tiltPause.pl === pl;
+        const key = paused ? (m.tiltPause.special ? 'S' : m.tiltPause.key) : pl.hold && pl.hold[0] === 'S' ? 'S' : pl.hold === 'B' ? 'B' : 'A';
+        const target = paused || pl.hold ? 1 : base;
+        // sobe na hora ao apertar; desce até a transparência em setaTransicao s, suave no começo e no fim
+        if (target >= gd.a) { gd.a = target; gd.fade = null; }
+        else {
+          if (!gd.fade) gd.fade = { from: gd.a, t: 0 };
+          gd.fade.t += dt;
+          const u = Math.min(1, gd.fade.t / fade);
+          gd.a = target + (gd.fade.from - target) * 0.5 * (1 + Math.cos(Math.PI * u));
+          if (u >= 1) gd.fade = null;
+        }
+        if (gd.key !== key) {
+          gd.key = key;
+          const len = Math.max(0.8, (tiltBall(key === 'S' ? 'A' : key, false).dist || 4) * tiltStretchCfg().ini), sw = TILT.arrowW[key];
+          const hl = Math.min(0.9, len * 0.4), hw = sw * 2.2 + 0.3;
+          const sh = new THREE.Shape();
+          sh.moveTo(0, -sw / 2); sh.lineTo(len - hl, -sw / 2); sh.lineTo(len - hl, -hw / 2); sh.lineTo(len, 0);
+          sh.lineTo(len - hl, hw / 2); sh.lineTo(len - hl, sw / 2); sh.lineTo(0, sw / 2); sh.closePath();
+          const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
+          gd.mesh.geometry.dispose(); gd.mesh.geometry = g;
+          gd.mesh.material.color.set(TILT.color[key]);
+        }
+        gd.mesh.visible = !paused; // na pausa, a seta da mira (opaca)
+        gd.mesh.material.opacity = gd.a;
+        gd.mesh.position.set(pl.x, 0.055, pl.z);
+        gd.mesh.rotation.set(0, -m.setaAngOf(pl), 0);
+      }
+    }
+    for (const [pl, gd] of this.setaGuides) if (!live.has(pl)) gd.mesh.visible = false;
+  }
+
   burst(pos, color, size, life = 0.25) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.burstTex, color, transparent: true, depthWrite: false }));
     s.position.set(pos.x, pos.y, pos.z);
@@ -289,7 +341,18 @@ export class Renderer {
 
   // Arco que a bola vai percorrer, mostrado por um instante logo após o chute.
   showArc(color) {
-    const path = this.match.ball.path;
+    const ball = this.match.ball, path = ball.path;
+    if (!path || path.length < 4) return;
+    // 5.0: Banana Shot — um arco para cada um dos 3 alvos (o do alvo verdadeiro é o caminho real da bola)
+    if (ball.banana) {
+      if (this.bananaFor !== path) { this.bananaFor = path; this.bananaPts = bananaTargets(path, ball.landing()); }
+      for (const t of this.bananaPts) this.arcFrom(t.path, color);
+      return;
+    }
+    this.arcFrom(path, color);
+  }
+
+  arcFrom(path, color) {
     if (!path || path.length < 4) return;
     // só pontos válidos e distintos (a curva quebra com ponto repetido ou inválido)
     const pts = [];
@@ -355,25 +418,6 @@ export class Renderer {
     this.aimMarks.forEach((marks, i) => {
       const entry = piloted[i];
       const pl = entry && entry.pl;
-      // Kids Mode: uma área só, a metade da quadra escolhida pelo botão (△ ✕ □ ○)
-      if (m.kids && pl && pl.hold && (m.state === 'rally' || m.state === 'serve')) {
-        const serving = m.state === 'serve' && pl === m.server;
-        const zn = m.kidsZoneFor(pl, pl.hold, serving);
-        const color = m.mode === 'solo' ? pl.char.color : PLAYER_COLORS[entry.n];
-        marks.forEach((mk, k) => {
-          mk.fill.visible = mk.edge.visible = k === 4;
-          if (k !== 4) return;
-          for (const o of [mk.fill, mk.edge]) {
-            o.position.set(zn.x, 0.035, zn.z);
-            o.scale.set(zn.rx, zn.rz, 1);
-            o.material.color.set(color);
-          }
-          mk.fill.material.opacity = 0.5;
-          mk.edge.material.opacity = 0.95;
-          mk.fill.renderOrder = mk.edge.renderOrder = 6;
-        });
-        return;
-      }
       let mv = null;
       if (pl && pl.hold && (m.state === 'rally' || m.state === 'serve')) {
         const serving = m.state === 'serve' && pl === m.server;
@@ -513,6 +557,7 @@ export class Renderer {
 
     this.updateAimMarks(m, piloted);
     this.updateTilt(m);
+    this.updateSeta(m, piloted, dt);
 
     // bola
     const ball = m.ball;
@@ -526,7 +571,7 @@ export class Renderer {
     const land = ball.live && settings.assists ? ball.landing() : null;
     this.landRing.visible = this.landDot.visible = !!land && !ball.banana;
     const banana = !!land && ball.banana;
-    if (banana && this.bananaFor !== ball.path) { this.bananaFor = ball.path; this.bananaPts = bananaTargets(ball.path[0], land); }
+    if (banana && this.bananaFor !== ball.path) { this.bananaFor = ball.path; this.bananaPts = bananaTargets(ball.path, land); }
     this.bananaMarks.forEach((b, i) => { b.ring.visible = b.dot.visible = banana; });
     if (land) {
       // cor da quadra onde vai cair: vermelho/azul = quadra do jogador 1/2, branco = CPU
@@ -604,18 +649,26 @@ export class Renderer {
   }
 }
 
-// 5.0: Banana Shot — 3 alvos possíveis no chão: um triângulo (lado de 0,5 a 1 m: entre quaisquer dois alvos fica
-// entre 0,5 e 1 m) com um lado atravessado na direção da bola (o lado para onde a curva pode puxar) e a outra ponta
-// mais à frente ou mais atrás; o pouso de verdade cai num vértice sorteado
-function bananaTargets(from, land) {
-  let ux = land.x - ((from && from.x) || 0), uz = land.z - ((from && from.z) || 0);
+// 5.0: Banana Shot — 3 alvos possíveis no chão: o verdadeiro (onde a bola cai) e 2 falsos, cada falso a uma
+// distância sorteada entre bananaAlvos.min e bananaAlvos.max (m) do verdadeiro, medida em linha reta (sem área),
+// em direções separadas por pelo menos 60° (assim os falsos também não ficam colados um no outro). Cada alvo tem
+// a sua trajetória: a dos falsos sai do mesmo ponto, vai sendo levada até o alvo falso e ganha uma curva lateral
+// própria; a do verdadeiro é o caminho real da bola. A ordem é embaralhada.
+export function bananaTargets(path, land) {
+  const cfg = V5.bananaAlvos || {}, lo = Math.max(0, +cfg.min || 0.8), hi = Math.max(lo, +cfg.max || 1.5);
+  const a1 = Math.random() * Math.PI * 2, a2 = a1 + (Math.PI / 3) * (1 + Math.random() * 4); // 60° a 300° depois
+  const start = path[0] || land, end = path[path.length - 1] || land;
+  let ux = end.x - start.x, uz = end.z - start.z;
   const L = Math.hypot(ux, uz) || 1; ux /= L; uz /= L;
-  const vx = -uz, vz = ux, side = 0.5 + Math.random() * 0.5, h = side * Math.sqrt(3) / 2, ahead = Math.random() < 0.5 ? 1 : -1;
-  const tri = [
-    { x: -vx * side / 2, z: -vz * side / 2 },
-    { x: vx * side / 2, z: vz * side / 2 },
-    { x: ux * h * ahead, z: uz * h * ahead },
-  ];
-  const k = Math.floor(Math.random() * 3), ox = land.x - tri[k].x, oz = land.z - tri[k].z;
-  return tri.map(p => ({ x: p.x + ox, z: p.z + oz })).sort(() => Math.random() - 0.5);
+  const curva = +V5.bananaCurva || 1.4;
+  const fake = a => {
+    const d = lo + Math.random() * (hi - lo), x = land.x + Math.cos(a) * d, z = land.z + Math.sin(a) * d;
+    const dx = x - end.x, dz = z - end.z, n = path.length - 1 || 1;
+    const bend = (Math.random() < 0.5 ? -1 : 1) * curva * (0.3 + Math.random() * 0.5); // curva lateral própria
+    return { x, z, d, path: path.map((p, i) => {
+      const u = i / n, b = Math.sin(Math.PI * u) * bend;
+      return { x: p.x + dx * u - uz * b, y: p.y, z: p.z + dz * u + ux * b };
+    }) };
+  };
+  return [{ x: land.x, z: land.z, d: 0, real: true, path }, fake(a1), fake(a2)].sort(() => Math.random() - 0.5);
 }

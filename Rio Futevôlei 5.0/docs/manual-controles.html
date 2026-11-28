@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual de controles 5.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="editores.css">
+<style>
+/* ---------- o manual (vale na tela e no PDF) ---------- */
+.man { --menus: #7a4fd6; --jogo: #139a55; --classico: #f07a12; --novo: #1d6fe0; background: #fffdf7; color: #10233d; border-radius: 18px; padding: 26px 30px; font: 700 16px/1.45 'Nunito', sans-serif; }
+.man h1 { margin: 0; font: 400 46px/1 'Lilita One', sans-serif; color: #ff5a3c; }
+.man .ver { font: 400 24px 'Lilita One', sans-serif; color: #10233d; }
+.man .intro { font-size: 18px; margin: 10px 0 14px; }
+.man .map { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.man .map div { border-radius: 14px; padding: 10px 14px; color: #fff; background: var(--c); }
+.man .map b { display: block; font: 400 22px 'Lilita One', sans-serif; }
+.man .note { background: #f1ecdf; border-radius: 12px; padding: 8px 14px; margin: 6px 0; }
+.man section.part { margin-top: 26px; }
+.man .phead { display: flex; align-items: center; gap: 14px; border-radius: 16px; padding: 10px 16px; color: #fff; background: var(--c); }
+.man .phead .n { font: 400 48px/1 'Lilita One', sans-serif; }
+.man .phead h2 { margin: 0; font: 400 30px/1.05 'Lilita One', sans-serif; }
+.man .phead p { margin: 2px 0 0; font-size: 16px; }
+.man .card { border: 3px solid var(--c); border-radius: 16px; padding: 12px 16px; margin-top: 12px; background: #fff; break-inside: avoid; }
+.man .card h3 { margin: 0 0 6px; font: 400 22px 'Lilita One', sans-serif; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.man .tag { font: 900 13px 'Nunito', sans-serif; letter-spacing: 1px; color: #fff; background: var(--c); border-radius: 8px; padding: 2px 8px; }
+.man table { width: 100%; border-collapse: collapse; }
+.man td { padding: 6px 8px; vertical-align: middle; border-top: 1px solid #eee3cc; }
+.man tr:first-child td { border-top: 0; }
+.man td.k { width: 34%; font-weight: 900; }
+.man ol { margin: 4px 0; padding-left: 24px; }
+.man ol li { margin: 3px 0; }
+.man .txt { margin: 6px 0 0; }
+.man .tip { margin-top: 8px; background: #fff4c7; border-radius: 10px; padding: 6px 12px; }
+.man .foot { margin-top: 22px; font-size: 14px; color: #4e6378; text-align: center; }
+/* botões */
+.bt { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 15px; font: 900 15px/1 'Nunito', sans-serif; color: #fff; background: #3c4a5c; vertical-align: middle; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.bt.round { width: 30px; padding: 0; }
+.bt.key { border-radius: 7px; background: #fff; color: #10233d; border: 2px solid #10233d; box-shadow: 0 3px 0 #10233d; height: 28px; }
+.bt.dir { background: #10233d; border-radius: 9px; }
+.bt.xa { background: #3cb043; } .bt.xb { background: #e3342f; } .bt.xx { background: #1f6fe5; } .bt.xy { background: #e6a800; }
+.bt.pc { background: #1f6fe5; } .bt.po { background: #e3342f; } .bt.ps { background: #d63cb3; } .bt.pt { background: #139a55; }
+/* ---------- editor ---------- */
+.vtabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.vtabs button[aria-pressed="true"] { background: var(--zone); border-color: var(--zone); color: #fff; }
+.ecard { background: var(--surface); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.ecard h4 { margin: 0; font: 900 14px var(--body); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.ecard .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 6px; }
+.ecard input[type="text"], .ecard textarea { width: 100%; box-sizing: border-box; }
+.hint { font-size: 14px; color: var(--muted); font-weight: 700; margin: 0; }
+.prev { font-size: 14px; }
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body { background: #fff; }
+  .wrap > header, nav, .noprint { display: none !important; }
+  .wrap { padding: 0; max-width: none; }
+  .main { display: block; }
+  .man { border-radius: 0; padding: 0; background: #fff; }
+  .man section.part { break-before: page; margin-top: 0; }
+  .bt, .man .phead, .man .map div, .man .tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+body.only .wrap > header, body.only nav { display: none; }
+body.only .main { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <a class="back" href="index.html">← Editores</a>
+      <h1>Manual de <span>controles</span> 5.0</h1>
+      <p class="kicker">Ensina a andar pelos menus e a jogar, em 3 versões (Teclado, PlayStation e Xbox). Os botões seguem o editor da Partida (aba Controle); os textos se editam aqui, em "Editar textos". Para o PDF, use "Imprimir / salvar PDF".</p>
+    </div>
+    <div class="tools">
+      <span class="status" id="status"><i></i><span>carregando…</span></span>
+      <button id="undo" type="button" disabled>Desfazer tudo</button>
+      <button id="save" class="primary" type="button" disabled>Gravar no jogo</button>
+    </div>
+  </header>
+  <div class="main">
+    <nav id="nav" aria-label="Partes do manual"></nav>
+    <div class="editor" id="editor"></div>
+  </div>
+</div>
+<script type="module">
+import MANUAL from '../src/data/manual.js';
+import { V5, PAD_BUTTONS, padIndex, menuHoldTime } from '../src/v5.js';
+import { clone, esc, saver, button } from './editores.js';
+
+const original = JSON.stringify(MANUAL);
+let data = clone(MANUAL);
+const qs = new URLSearchParams(location.search);
+const VERSIONS = [['teclado', 'Teclado'], ['ps', 'PlayStation'], ['xbox', 'Xbox']];
+let ver = VERSIONS.some(v => v[0] === qs.get('v')) ? qs.get('v') : 'xbox';
+let cur = 'ver'; // 'ver' | id da parte | 'geral'
+if (qs.has('imprimir')) document.body.classList.add('only');
+
+const S = saver({
+  kind: 'manual', original, get: () => data,
+  statusEl: document.getElementById('status'), saveBtn: document.getElementById('save'), undoBtn: document.getElementById('undo'),
+  onRestore: d => { data = d; render(); },
+  onUndo: () => { data = JSON.parse(original); render(); },
+});
+const changed = () => S.dirty();
+
+// ---------- botões de cada versão ----------
+const PS_NAMES = { '✕': 'Cruz', '○': 'Círculo', '□': 'Quadrado', '△': 'Triângulo' };
+const XB_CLS = { A: 'xa', B: 'xb', X: 'xx', Y: 'xy' };
+const PS_CLS = { '✕': 'pc', '○': 'po', '□': 'ps', '△': 'pt' };
+const KB = { A: ['J'], B: ['K'], C: ['Espaço', 'L'], D: ['U'], L: ['T'], R: ['I'], L2: ['G'], R2: ['O'], start: ['Enter'], pausa: ['Esc', 'P'], sel: ['H'], voltar: ['Esc'] };
+// o botão do controle (posição física) em que a ação está, seguindo a troca do editor da Partida
+const padOf = a => PAD_BUTTONS.find(b => b.i === padIndex(a)) || null;
+function btn(tok) {
+  if (tok === 'dir') {
+    if (ver === 'teclado') return `<span class="bt key">setas</span> ou <span class="bt key">WASD</span>`;
+    return `<span class="bt dir">✥ direcional</span> ou <span class="bt dir">analógico esquerdo</span>`;
+  }
+  if (ver === 'teclado') return (KB[tok] || [tok]).map(k => `<span class="bt key">${esc(k)}</span>`).join(' ou ');
+  const act = tok === 'pausa' ? 'start' : tok === 'voltar' ? 'B' : tok;
+  const b = tok === 'sel' ? PAD_BUTTONS.find(b => b.i === 8) : padOf(act);
+  if (!b) return esc(tok);
+  if (ver === 'ps') {
+    const s = b.ps, nm = PS_NAMES[s];
+    return nm ? `<span class="bt round ${PS_CLS[s]}">${s}</span> <b>${nm}</b>` : `<span class="bt">${esc(s)}</span>`;
+  }
+  const s = b.xbox;
+  return `<span class="bt${XB_CLS[s] ? ' round ' + XB_CLS[s] : ''}">${esc(s)}</span>`;
+}
+const NUMS = () => ({ pausaMax: String(+(((V5.controle || {}).mira || {}).pausaMax ?? 3)).replace('.', ','), armado: String(+(V5.armado ?? 1.2)).replace('.', ','), segurar: String(menuHoldTime()).replace('.', ',') });
+// texto do editor → HTML: {tokens} viram botões ou números do jogo
+function fmt(t) {
+  const n = NUMS();
+  return esc(t).replace(/{(dir|start|pausa|sel|voltar|L2|R2|[ABCDLR]|pausaMax|armado|segurar)}/g, (_, k) => n[k] ?? btn(k));
+}
+
+// ---------- o manual ----------
+function manualHTML() {
+  const P = data.partes || [];
+  const card = (p, c) => `<div class="card" style="--c:var(--${p.cor})"><h3><span class="tag">${esc(p.etiqueta)}</span>${fmt(c.titulo)}</h3>
+    ${c.linhas && c.linhas.length ? `<table>${c.linhas.map(([k, v]) => `<tr><td class="k">${fmt(k)}</td><td>${fmt(v)}</td></tr>`).join('')}</table>` : ''}
+    ${c.texto && !c.passos ? `<p class="txt">${fmt(c.texto)}</p>` : ''}
+    ${c.passos && c.passos.length ? `${c.texto ? `<p class="txt">${fmt(c.texto)}</p>` : ''}<ol>${c.passos.map(s => `<li>${fmt(s)}</li>`).join('')}</ol>` : ''}
+    ${c.dica ? `<div class="tip">💡 ${fmt(c.dica)}</div>` : ''}</div>`;
+  return `<article class="man" id="man">
+    <h1>${fmt(data.titulo)}</h1><div class="ver">Rio Futevôlei 5.0 · versão ${esc(VERSIONS.find(v => v[0] === ver)[1])}</div>
+    <p class="intro">${fmt(data.intro)}</p>
+    <div class="map">${P.map(p => `<div style="--c:var(--${p.cor})"><b>${esc(p.num)} · ${fmt(p.titulo)}</b>${fmt(p.sub)}</div>`).join('')}</div>
+    <p class="note">🎨 ${fmt(data.avisoCor)}</p><p class="note">🎮 ${fmt(data.avisoBotoes)}</p>
+    ${P.map(p => `<section class="part"><div class="phead" style="--c:var(--${p.cor})"><span class="n">${esc(p.num)}</span><div><h2>${fmt(p.titulo)}</h2><p>${fmt(p.sub)}</p></div></div>
+      ${(p.cartoes || []).map(c => card(p, c)).join('')}</section>`).join('')}
+    <p class="foot">${fmt(data.rodape)}</p></article>`;
+}
+
+// ---------- edição ----------
+const inp = (v, set) => { const i = document.createElement('input'); i.type = 'text'; i.value = v ?? ''; i.oninput = () => { set(i.value); changed(); }; return i; };
+const area = (v, set, rows = 2) => { const t = document.createElement('textarea'); t.rows = rows; t.value = v ?? ''; t.oninput = () => { set(t.value); changed(); }; return t; };
+const lbl = t => { const s = document.createElement('span'); s.className = 'hint'; s.textContent = t; return s; };
+function editPart(p) {
+  const box = document.createDocumentFragment();
+  const head = document.createElement('section'); head.className = 'ecard';
+  head.append(Object.assign(document.createElement('h4'), { textContent: `Parte ${p.num}` }),
+    lbl('Título'), inp(p.titulo, v => { p.titulo = v; }), lbl('Subtítulo'), area(p.sub, v => { p.sub = v; }),
+    lbl('Etiqueta dos cartões'), inp(p.etiqueta, v => { p.etiqueta = v; }));
+  box.append(head);
+  (p.cartoes || []).forEach((c, i) => {
+    const e = document.createElement('section'); e.className = 'ecard';
+    e.append(Object.assign(document.createElement('h4'), { textContent: `Cartão ${i + 1}` }), lbl('Título'), inp(c.titulo, v => { c.titulo = v; }));
+    if (c.linhas) {
+      e.append(lbl('Tabela: botões · o que fazem'));
+      c.linhas.forEach(L => { const r = document.createElement('div'); r.className = 'pair'; r.append(inp(L[0], v => { L[0] = v; }), inp(L[1], v => { L[1] = v; })); e.append(r); });
+    }
+    if (c.texto != null) e.append(lbl('Texto'), area(c.texto, v => { c.texto = v; }, 3));
+    if (c.passos) e.append(lbl('Passos (um por linha)'), area(c.passos.join('\n'), v => { c.passos = v.split('\n').map(s => s.trim()).filter(Boolean); }, Math.max(3, c.passos.length + 1)));
+    if (c.dica != null) e.append(lbl('Dica 💡'), area(c.dica, v => { c.dica = v; }));
+    box.append(e);
+  });
+  return box;
+}
+function editGeral() {
+  const e = document.createElement('section'); e.className = 'ecard';
+  e.append(Object.assign(document.createElement('h4'), { textContent: 'Capa e rodapé' }),
+    lbl('Título'), inp(data.titulo, v => { data.titulo = v; }), lbl('Introdução'), area(data.intro, v => { data.intro = v; }, 3),
+    lbl('Aviso das cores'), area(data.avisoCor, v => { data.avisoCor = v; }), lbl('Aviso dos botões'), area(data.avisoBotoes, v => { data.avisoBotoes = v; }),
+    lbl('Rodapé'), area(data.rodape, v => { data.rodape = v; }));
+  return e;
+}
+
+// ---------- tela ----------
+const nav = document.getElementById('nav'), ed = document.getElementById('editor');
+function renderNav() {
+  nav.innerHTML = '';
+  const h = t => { const x = document.createElement('h3'); x.textContent = t; nav.append(x); };
+  const it = (key, name) => { const b = button('', () => { cur = key; render(); }); b.className = 'it'; b.setAttribute('aria-current', String(key === cur)); b.innerHTML = `<span class="nm">${esc(name)}</span>`; nav.append(b); };
+  h('Manual'); it('ver', '📖 Ver o manual');
+  h('Editar textos'); it('geral', 'Capa e rodapé'); for (const p of data.partes || []) it(p.id, `${p.num} · ${p.titulo}`);
+}
+function render() {
+  renderNav();
+  ed.innerHTML = '';
+  const bar = document.createElement('div'); bar.className = 'inline noprint vtabs';
+  for (const [k, n] of VERSIONS) { const b = button(n, () => { ver = k; render(); }); b.setAttribute('aria-pressed', String(k === ver)); bar.append(b); }
+  bar.append(button('🖨️ Imprimir / salvar PDF', () => { cur = 'ver'; render(); setTimeout(() => print(), 50); }, 'primary'));
+  if (!document.body.classList.contains('only')) ed.append(bar);
+  if (cur === 'ver') { const w = document.createElement('div'); w.innerHTML = manualHTML(); ed.append(w); return; }
+  const hint = document.createElement('p'); hint.className = 'hint noprint';
+  hint.textContent = 'Entre chaves viram botões ou números do jogo: {A} ataque · {B} defesa · {C} pulo / aperta nos menus · {D} carrinho · {L} {R} {L2} {R2} · {start} · {pausa} · {sel} · {voltar} · {dir} direcional · {pausaMax} · {armado} · {segurar}. A prévia de cada versão fica em "Ver o manual".';
+  ed.append(hint);
+  ed.append(cur === 'geral' ? editGeral() : editPart((data.partes || []).find(p => p.id === cur)));
+}
+render();
+document.title = `Manual de controles 5.0 · ${VERSIONS.find(v => v[0] === ver)[1]}`;
+window.manualPronto = true;
+</script>
+</body>
+</html>

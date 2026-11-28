@@ -33,7 +33,7 @@ Jogo de futevôlei no navegador (Three.js, sem build), feito pelo estúdio Cacho
 - Visual padrão: **Colagem** (recortes de revista, papel, pôr do sol).
 
 ## Termos do jogo (use estes nomes)
-Exibição, Campeonato, História, Tutorial, Criar Jogador, Atletas da Colagem · J1–J4 (jogadores) · modo de controle **Clássico** / **Novo** · mira **Direta** / **Girando** · saque **forte** (X) / **viagem** (B) · hitbox **inferior / tronco / superior** · especiais **50% / 100%** · **Banana Shot** (curva lateral) · **pausa técnica** e **consumíveis** · **ajudas visuais** · **cara ou coroa** · **Levantada perfeita** · barra de especial.
+Exibição, Campeonato, História, Tutorial, Criar Jogador, Atletas da Colagem · J1–J4 (jogadores) · modo de controle **Clássico** / **Novo** · mira **Padrão** (a seta aparece ao apontar; Direta, Girando e o Kids Mode foram removidos) · saque **forte** (X) / **viagem** (B) · hitbox **inferior / tronco / superior** · especiais **50% / 100%** · **Banana Shot** (curva lateral) · **pausa técnica** e **consumíveis** · **ajudas visuais** · **cara ou coroa** · **Levantada perfeita** · barra de especial.
 
 ## Onde as regras moram (5.0)
 - `src/data/partida5.js` → editor `docs/editor-partida.html` (hitbox, especiais, saque, controle, campeonato, atributos, história).

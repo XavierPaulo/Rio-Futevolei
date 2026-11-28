@@ -72,8 +72,8 @@ async function walk(win, report) {
     await shot('Jogadores (4)'); const go = win.document.querySelector('.join [data-go]'); if (go) go.click(); await wait(150); }
   // 5.0 (menus enxutos): Jogar › Exibição (Partida) › Mais opções › Consumíveis; Atletas
   const menus = [[], ['play'], ['play', 'exh'], ['play', 'exh', 'exh-more'], ['play', 'exh', 'exh-more', 'items'],
-    ['settings'], ['settings', 'set-controls'], ['settings', 'set-controls', 'set-ctrlmode'], ['settings', 'set-controls', 'set-padstyle'], ['settings', 'set-controls', 'set-aim'], ['settings', 'set-visual'], ['settings', 'set-help'], ['athletes'], ['athletes', 'visual-cast'], ['athletes', 'visual-ideias'],
-    ['play', 'story'], ['play', 'story', 'story-new'], ['athletes', 'creators']];
+    ['settings'], ['settings', 'set-controls'], ['settings', 'set-controls', 'set-ctrlmode'], ['settings', 'set-controls', 'set-padstyle'], ['settings', 'set-visual'], ['settings', 'set-help'], ['athletes'], ['athletes', 'visual-cast'], ['athletes', 'visual-ideias'],
+    ['play', 'story'], ['play', 'story', 'story-new'], ['athletes', 'creators'], ['seta'], ['seta', 'seta-presente']];
   for (const path of menus) { h.open('title'); for (const id of path) h.activate(id); await shot('Menu ' + (path.join(' › ') || 'principal')); }
   // solo = 1 jogador reconhecido; versus = 2 (lados na seleção). Especiais: como se cada um tivesse apertado Y
   const inpT = await win.eval("import('/src/input.js')"), seatsAll = { ...inpT.seats };

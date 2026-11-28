@@ -18,6 +18,17 @@ function canvasTex(w, h, draw, repeat) {
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
   return t;
 }
+// 5.0 Artes: textura desenhada por código que vira a imagem enviada no editor de artes (cenarios/arena/*),
+// quando houver; sem imagem, fica a de sempre
+function arteTex(codigo, w, h, draw, repeat) {
+  const t = canvasTex(w, h, draw, repeat);
+  quandoArte(codigo, img => {
+    const c = t.image, g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    t.needsUpdate = true;
+  });
+  return t;
+}
 
 function toonGradient() {
   const t = new THREE.DataTexture(new Uint8Array([90, 170, 255]), 3, 1, THREE.RedFormat);
@@ -90,7 +101,7 @@ export function buildCopacabana(scene) {
   scene.add(sun);
 
   // ---------- areia ----------
-  const sandTex = canvasTex(256, 256, (g, w, h) => {
+  const sandTex = arteTex('cenarios/arena/areia', 256, 256, (g, w, h) => {
     g.fillStyle = '#f3d9a4'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 2600; i++) {
       const v = Math.random();
@@ -239,7 +250,7 @@ export function buildCopacabana(scene) {
   updaters.push(t => { seaMat.uniforms.uTime.value = t; });
 
   // espuma na beira
-  const foamTex = canvasTex(512, 64, (g, w, h) => {
+  const foamTex = arteTex('cenarios/arena/espuma', 512, 64, (g, w, h) => {
     g.clearRect(0, 0, w, h);
     g.fillStyle = 'rgba(255,255,255,0.95)';
     g.beginPath();
@@ -367,7 +378,7 @@ export function buildCopacabana(scene) {
   for (let i = 0; i < 7; i++) mountain({ x: -210 + i * 70, z: -170 - (i % 2) * 40, sx: 50 + (i % 3) * 10, sy: 30 + (i % 3) * 12, sz: 30, seed: 30 + i, rocky: 0.2, parent: p });
   const grass = new THREE.Mesh(new THREE.PlaneGeometry(900, 460), toon('#7fae6a'));
   grass.rotation.x = -Math.PI / 2; grass.position.set(0, -0.05, -244); grass.userData.chao = true; p.add(grass);
-  const fence = new THREE.Mesh(new THREE.PlaneGeometry(80, 4), new THREE.MeshBasicMaterial({ map: canvasTex(256, 64, (g, W, H) => {
+  const fence = new THREE.Mesh(new THREE.PlaneGeometry(80, 4), new THREE.MeshBasicMaterial({ map: arteTex('cenarios/arena/alambrado', 256, 64, (g, W, H) => {
     g.strokeStyle = '#4a4a4a'; g.lineWidth = 2;
     for (let x = -H; x < W + H; x += 10) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + H, H); g.moveTo(x + H, 0); g.lineTo(x, H); g.stroke(); }
     g.fillStyle = '#2a6a3a'; g.fillRect(0, 0, W, 5);
@@ -419,7 +430,7 @@ export function buildCopacabana(scene) {
   addLine(lw, COURT.halfWid * 2, COURT.halfLen, 0);
 
   // postes
-  const poleTex = canvasTex(32, 256, (g, w, h) => {
+  const poleTex = arteTex('cenarios/arena/poste', 32, 256, (g, w, h) => {
     for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#19c26b' : '#ffd21a'; g.fillRect(0, i * h / 8, w, h / 8); }
   });
   for (const z of [-5.3, 5.3]) {
@@ -431,7 +442,7 @@ export function buildCopacabana(scene) {
     root.add(cap);
   }
   // rede
-  const netTex = canvasTex(1024, 96, (g, w, h) => {
+  const netTex = arteTex('cenarios/arena/rede', 1024, 96, (g, w, h) => {
     g.clearRect(0, 0, w, h);
     g.strokeStyle = 'rgba(25,20,45,0.9)';
     g.lineWidth = 1.6;
@@ -447,7 +458,7 @@ export function buildCopacabana(scene) {
   net.position.set(0, COURT.netH - 0.5, 0);
   root.add(net);
   // antenas
-  const antTex = canvasTex(16, 128, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#ff3b4f'; g.fillRect(0, i * h / 8, w, h / 8); } });
+  const antTex = arteTex('cenarios/arena/antena', 16, 128, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#ff3b4f'; g.fillRect(0, i * h / 8, w, h / 8); } });
   for (const z of [-COURT.halfWid, COURT.halfWid]) {
     const a = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.8, 6), toon('#ffffff', { map: antTex }));
     a.position.set(0, COURT.netH + 0.1, z);
@@ -534,7 +545,7 @@ export function buildCopacabana(scene) {
     const roof = new THREE.Mesh(new THREE.ConeGeometry(1.9, 0.9, 4), toon('#ffffff'));
     roof.position.y = 4.45; roof.rotation.y = Math.PI / 4;
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.6), new THREE.MeshBasicMaterial({
-      map: canvasTex(256, 76, (c, w, h) => {
+      map: arteTex('cenarios/arena/placa-posto-' + String(label).replace(/\D/g, ''), 256, 76, (c, w, h) => {
         c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
         c.fillStyle = '#e8281f'; c.font = '900 50px Nunito, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.fillText(label, w / 2, h / 2 + 3);
@@ -596,7 +607,7 @@ export function buildCopacabana(scene) {
   }
   updaters.push(t => boats.forEach((b, i) => { b.position.y = Math.sin(t * 1.2 + i) * 0.2; b.rotation.z = Math.sin(t * 0.9 + i * 2) * 0.06; b.position.x += 0.004 * (i % 2 ? 1 : -1); }));
 
-  const cloudTex = canvasTex(256, 128, (g, w, h) => {
+  const cloudTex = arteTex('cenarios/arena/nuvem', 256, 128, (g, w, h) => {
     g.fillStyle = '#ffffff';
     for (const [x, y, r] of [[70, 80, 34], [110, 60, 44], [155, 72, 38], [190, 86, 26], [45, 92, 24], [130, 92, 30]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
     g.fillStyle = 'rgba(180,215,245,0.6)'; g.fillRect(0, 100, w, 28);
@@ -612,7 +623,7 @@ export function buildCopacabana(scene) {
   updaters.push(t => clouds.forEach((c, i) => { c.position.x += 0.01 * (1 + i * 0.3); if (c.position.x > 420) c.position.x = -420; }));
 
   // sol
-  const sunTex = canvasTex(128, 128, (g, w) => {
+  const sunTex = arteTex('cenarios/arena/sol', 128, 128, (g, w) => {
     const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
     gr.addColorStop(0, 'rgba(255,255,240,1)'); gr.addColorStop(0.25, 'rgba(255,245,200,0.9)'); gr.addColorStop(1, 'rgba(255,230,160,0)');
     g.fillStyle = gr; g.fillRect(0, 0, w, w);

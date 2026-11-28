@@ -26,9 +26,6 @@ const DEFAULTS = { p1: 'ps', p2: 'ps', assists: true, legend: true, art: 'colage
   cpuLevel: 5, cpuPerAthlete: false, exhToss: 'auto',
   // 5.0: modo de controle de cada jogador: 'classico' (dois toques nos especiais) | 'novo' (LB / RB, LT troca, Select ajudas)
   ctrlModes: { 1: 'classico', 2: 'classico', 3: 'classico', 4: 'classico' },
-  // 5.0: mira do ataque de cada jogador: 'direto' | 'giro'; sem escolha = padrão (modo Novo: Direta;
-  // Clássico: o "Modelo da mira" do editor da Partida)
-  aimModes: {},
   exhPoints: 12, exhWeather: 'normal', exhArena: 'copacabana', exhItems: ['mate', 'suco', 'brownie', 'sanduiche', 'protetor', 'anestesico', 'tonico'] };
 
 export const settings = { ...DEFAULTS };
@@ -57,19 +54,12 @@ try {
   if (typeof saved.exhWeather === 'string') settings.exhWeather = saved.exhWeather;
   if (typeof saved.exhArena === 'string') settings.exhArena = saved.exhArena;
   if (lvOk(saved.cpuLevel)) settings.cpuLevel = saved.cpuLevel;
-  if (saved.aimModes && typeof saved.aimModes === 'object') for (const n of [1, 2, 3, 4]) if (saved.aimModes[n] === 'direto' || saved.aimModes[n] === 'giro') settings.aimModes = { ...settings.aimModes, [n]: saved.aimModes[n] };
   if (saved.ctrlModes && typeof saved.ctrlModes === 'object') for (const n of [1, 2, 3, 4]) if (saved.ctrlModes[n] === 'novo' || saved.ctrlModes[n] === 'classico') settings.ctrlModes = { ...settings.ctrlModes, [n]: saved.ctrlModes[n] };
   if (typeof saved.cpuPerAthlete === 'boolean') settings.cpuPerAthlete = saved.cpuPerAthlete;
   if (saved.exhToss === 'auto' || saved.exhToss === 'completo') settings.exhToss = saved.exhToss;
   if (Array.isArray(saved.exhItems)) settings.exhItems = saved.exhItems.filter(x => typeof x === 'string');
 } catch { /* armazenamento indisponível: fica o padrão */ }
 
-// 5.0: mira do jogador n agora ('direto' | 'giro'); editorDefault = o modelo do editor da Partida
-export function aimModeOf(n, editorDefault = 'giro') {
-  const v = (settings.aimModes || {})[n];
-  if (v === 'direto' || v === 'giro') return v;
-  return (settings.ctrlModes || {})[n] === 'novo' ? 'direto' : editorDefault;
-}
 export function saveSettings() {
   try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* ignora */ }
 }

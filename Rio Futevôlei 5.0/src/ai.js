@@ -95,7 +95,7 @@ export function cpuPlan(m, ti) {
   // 5.0: os 4 especiais do atleta (a1/a2 ataque, d1/d2 defesa); com 100% prefere o de 100%
   const sp5 = m.tilt && receiver.tiltSp;
   const can = slot => sp5 && sp5[slot] && MOVES[sp5[slot]] && receiver.meter >= costOf(slot);
-  const want = !m.kids && rnd() < C.special; // Kids Mode: sem especiais
+  const want = rnd() < C.special;
   const dSlot = sp5 ? (can('d2') ? 'd2' : can('d1') && rnd() < 0.5 ? 'd1' : null) : null;
   const aSlot = sp5 ? (can('a2') ? 'a2' : can('a1') && rnd() < 0.5 ? 'a1' : null) : null;
   const spMove = MOVES[receiver.char.special];
@@ -297,8 +297,7 @@ export function cpuUpdate(m, dt, ti) {
       plan.jumped = true;
     }
     const dist = Math.hypot(goal.x - pl.x, goal.z - pl.z);
-    // (Kids Mode: sem carrinho)
-    if (!m.kids && plan.kind === 'ground' && pl.state === 'ground' && !plan.dove && tLeft < 0.32 && dist > 1.3 && dist < C.diveMax) {
+    if (plan.kind === 'ground' && pl.state === 'ground' && !plan.dove && tLeft < 0.32 && dist > 1.3 && dist < C.diveMax) {
       pl.dive({ x: goal.x - pl.x, z: goal.z - pl.z });
       plan.dove = true;
     }
