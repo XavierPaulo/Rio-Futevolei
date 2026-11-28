@@ -13,7 +13,7 @@ import { settings, saveSettings } from './settings.js';
 import { LEVEL_NAMES, TIERS, tierOf, MIN_LEVEL, MAX_LEVEL } from '../difficulty.js';
 import { TILT, tiltSpecial } from '../tilt.js';
 import { HOODS } from '../story/data.js';
-import { SLOTS, SLOT_KEYS, specialsFor, choicesFor, normalizeSpecials, V5, menuHoldTime } from '../v5.js';
+import { SLOTS, SLOT_KEYS, specialsFor, choicesFor, normalizeSpecials, drawSpecials, V5, menuHoldTime } from '../v5.js';
 import { SPECIAL_INFO } from '../art/custom.js';
 import { seatedPlayers } from '../input.js';
 
@@ -30,7 +30,8 @@ const range = n => Array.from({ length: n }, (_, i) => i);
 
 export class SelectScreen {
   constructor(parent) {
-    addEventListener('resize', () => { if (this.el) this.el.querySelectorAll('.sp-panel').forEach(d => fitInto(d, d.firstElementChild)); });
+    this.fitStamp = 1; // 5.0: muda a cada resize para reencaixar o nome dos cartões
+    addEventListener('resize', () => { this.fitStamp++; if (this.el) this.el.querySelectorAll('.sp-panel').forEach(d => fitInto(d, d.firstElementChild)); });
     this.el = document.createElement('div');
     this.el.className = 'select';
     parent.appendChild(this.el);
@@ -278,6 +279,13 @@ export class SelectScreen {
     return this.mode === 'coop' ? k === 2 : !!c && this.control[c.n] === 'own' && k > 0;
   }
   isCpu(team, k) { return team === this.cpuTeam || this.isMate(team, k); }
+  // 5.0: o atleta do próprio jogador (o 1º que ele escolhe). Os outros do time (parceiro) e os da CPU
+  // ficam com especiais sorteados na tela de VS
+  isMine(team, k) {
+    if (team === this.cpuTeam || this.isMate(team, k)) return false;
+    if (this.humans) return this.humans[team][k] != null;
+    return this.cursors.some(c => c.team === team && c.slots[0] === k);
+  }
   // vagas da CPU na ordem da etapa de níveis: primeiro os parceiros, depois os adversários
   cpuSlots() {
     const out = [];
@@ -334,7 +342,7 @@ export class SelectScreen {
       if (team === this.cpuTeam) continue;
       for (const k of range(this.size)) {
         if (this.ownerOf(team, k) !== n) continue;
-        const items = (this.tilt && this.wantSp[n] ? (this.novoOf(n) ? ['a1', 'd1'] : SLOT_KEYS) : []).map(row => ({ team, k, row }));
+        const items = (this.tilt && this.wantSp[n] && this.isMine(team, k) ? (this.novoOf(n) ? ['a1', 'd1'] : SLOT_KEYS) : []).map(row => ({ team, k, row }));
         if (this.isCpu(team, k) && !this.cpuLevel) items.push({ team, k, row: 'lv' });
         if (items.length) pages.push({ team, k, items });
       }
@@ -362,8 +370,8 @@ export class SelectScreen {
   initSpecials() {
     for (const team of [0, 1]) for (const k of range(this.size)) {
       const id = this.teams[team][k], own = id && CHARACTERS[id].special;
-      const cpu = this.isCpu(team, k), last = !cpu && id && settings.lastSpecials && settings.lastSpecials[id];
-      this.tsp[team][k] = normalizeSpecials(last || {}, own, { random: cpu }); // 5.0: as últimas escolhas de cada atleta
+      const mine = this.isMine(team, k), last = mine && id && settings.lastSpecials && settings.lastSpecials[id];
+      this.tsp[team][k] = normalizeSpecials(last || {}, own, { random: !mine }); // 5.0: as últimas escolhas de cada atleta
     }
   }
   // 5.0: modo de controle do jogador (Configurações → Controles)
@@ -401,7 +409,7 @@ export class SelectScreen {
     settings.lastSpecials = settings.lastSpecials || {};
     for (const team of [0, 1]) for (const k of range(this.size)) {
       const id = this.teams[team][k];
-      if (id && !this.isCpu(team, k) && this.tsp[team][k]) settings.lastSpecials[id] = { ...this.tsp[team][k] };
+      if (id && this.isMine(team, k) && this.tsp[team][k]) settings.lastSpecials[id] = { ...this.tsp[team][k] };
     }
     saveSettings();
     this.phase = 'ready'; this.t = 0;
@@ -652,6 +660,7 @@ export class SelectScreen {
           const ch = st.id && CHARACTERS[st.id];
           card.el.querySelector('.card-name').textContent = ch ? ch.name : '?';
           card.el.querySelector('.card-name').style.color = ch ? ch.color : '';
+          card.fitW = null;
           card.el.querySelector('.card-sp').textContent = ch && !this.tilt ? `Especial: ${MOVES[ch.special].name.replace('!', '')}` : '';
           card.el.querySelectorAll('.st').forEach((row, s) => {
             const v = ch ? ch.stats[STAT_KEYS[s]] : 0;
@@ -666,6 +675,18 @@ export class SelectScreen {
           const el = card.el.querySelector('.lv-txt');
           if (el.innerHTML !== txt) { el.innerHTML = txt; card.el.dataset.tier = TIERS.indexOf(tierOf(lv)); }
           card.el.classList.toggle('lv-focus', this.isFocused(team, k, 'lv'));
+        }
+        // 5.0: nome comprido não quebra linha (o cartão não cresce): a fonte diminui até caber
+        if (card.fitW == null || card.fitW !== this.fitStamp) {
+          const nm = card.el.querySelector('.card-name');
+          nm.style.fontSize = '';
+          if (nm.clientWidth) {
+            card.fitW = this.fitStamp;
+            let fs = parseFloat(getComputedStyle(nm).fontSize);
+            const rg = document.createRange(); rg.selectNodeContents(nm);
+            const largo = () => rg.getBoundingClientRect().width > nm.getBoundingClientRect().width - 4; // folga p/ o contorno do texto
+            while (largo() && fs > 14) { fs = Math.max(14, fs - 1); nm.style.fontSize = fs + 'px'; }
+          }
         }
         // Modo Tilt: especiais de ataque e de defesa do atleta (com o foco de quem está escolhendo)
         if (this.tilt) {
@@ -788,10 +809,32 @@ export class SelectScreen {
     return { label: `J${c.n}`, color: PLAYER_COLORS[c.n] };
   }
 
+  // 5.0: especiais do parceiro e dos adversários sorteados aqui, na tela de VS (cada atleta com os seus).
+  // Os dos adversários da CPU aparecem como "???" (na partida, cada um aparece quando é usado)
+  sortearEspeciais() {
+    if (!this.tilt) return;
+    for (const team of [0, 1]) for (const k of range(this.size)) {
+      if (!this.teams[team][k]) continue;
+      if (this.isMine(team, k) && this.tsp[team][k]) continue;
+      this.tsp[team][k] = null;
+      const mates = range(this.size).filter(j => j !== k && this.isMine(team, j)).map(j => this.tsp[team][j])
+        .concat(range(k).filter(j => !this.isMine(team, j)).map(j => this.tsp[team][j])); // os do jogador e os já sorteados
+      this.tsp[team][k] = drawSpecials(mates);
+    }
+  }
+  vsSpecials(team, k) {
+    const sp = this.tsp[team][k];
+    if (!this.tilt || !sp) return '';
+    const hidden = team === this.cpuTeam;
+    const rows = !hidden && this.novoOf(this.ownerOf(team, k)) ? ['a1', 'd1'] : SLOT_KEYS;
+    const name = id => { const d = tiltSpecial(id); return d && d.name ? d.name : MOVES[id] ? MOVES[id].name.replace('!', '') : '—'; };
+    return `<ul class="vs-sp">${rows.map(r => `<li><small>${SLOTS[r].label}</small> ${hidden ? '???' : name(sp[r])}</li>`).join('')}</ul>`;
+  }
   showVs() {
     this.phase = 'vs';
     this.t = 0;
-    const side = team => this.teams[team].map(id => `<div class="vs-f"><img src="${portrait(id)}" alt=""><b style="color:${CHARACTERS[id].color}">${CHARACTERS[id].name}</b></div>`).join('');
+    this.sortearEspeciais();
+    const side = team => this.teams[team].map((id, k) => `<div class="vs-f"><img src="${portrait(id)}" alt=""><b style="color:${CHARACTERS[id].color}">${CHARACTERS[id].name}</b>${this.vsSpecials(team, k)}</div>`).join('');
     this.el.querySelector('.vs-team.left').innerHTML = side(0);
     this.el.querySelector('.vs-team.right').innerHTML = side(1);
     this.el.classList.add('vs');

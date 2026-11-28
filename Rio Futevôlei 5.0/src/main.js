@@ -23,7 +23,7 @@ import { StoryMode } from './story/story.js';
 import { newSave, readSave, writeSave } from './story/save.js';
 import { installCampUI, campDuplaPlayers, campCfgOut } from './ui/campUI.js';
 import { loadCamp, saveCamp, newTournament, nextMatch, recordResult, finish as campFinish, formatOf, PHASE_NAME, CAMP, teamName, isHuman, playersOf, humanTeams, levelOf, simulate as campSimulate, advance as campAdvanceT, recordWatched, simulateStage, campAthletes } from './camp.js';
-import { menuHoldTime } from './v5.js';
+import { menuHoldTime, normalizeSpecials, drawSpecials } from './v5.js';
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -279,8 +279,13 @@ hud.actions = {
     const C = CAMP(), flipped = !isHuman(T, nm.a);
     const us = T.teams[flipped ? nm.b : nm.a], them = T.teams[flipped ? nm.a : nm.b];
     const f = formatOf(nm.phase, T.pontos);
-    const sp = t => t.ids.map(id => (settings.lastSpecials && settings.lastSpecials[id]) || {});
-    const tiltSpecials = { 0: sp(us), ...(them.human ? { 1: sp(them) } : {}) };
+    // 5.0: cada jogador fica com os especiais do seu atleta; o parceiro e a dupla da CPU, sorteados (cada um com os seus)
+    const sp = t => {
+      const nh = t.human ? playersOf(T, t.id).length : 0, out = [];
+      t.ids.forEach((id, k) => { out[k] = k < nh ? normalizeSpecials((settings.lastSpecials && settings.lastSpecials[id]) || {}, CHARACTERS[id] && CHARACTERS[id].special) : drawSpecials(out); });
+      return out;
+    };
+    const tiltSpecials = { 0: sp(us), 1: sp(them) };
     const sides = { 0: playersOf(T, us.id), 1: them.human ? playersOf(T, them.id) : [] };
     const mm = sidesMode(sides);
     const lu = levelOf(T, us.id, nm.phase), lt = levelOf(T, them.id, nm.phase);

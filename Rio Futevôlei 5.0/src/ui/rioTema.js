@@ -52,13 +52,30 @@ function vigiarTelas() {
     el.dataset.rioTela = nome || '';
     if (!nome) return;
     el.setAttribute('data-rio-in', '');
+    el.style.setProperty('--rio-dt', '0ms');
+    el._rioT0 = performance.now(); el._rioConteudo = el.firstElementChild; el._rioFoco0 = undefined; el._rioPassou = null;
     clearTimeout(el._rioT);
     el._rioT = setTimeout(() => el.removeAttribute('data-rio-in'), 1200);
+  };
+  // 5.0: o menu é redesenhado a cada movimento do cursor. Durante a entrada, os papéis novos continuam a
+  // animação de onde estavam (atraso negativo = tempo já passado), e os que o cursor já visitou aparecem
+  // prontos (data-rio-ja) — sem sumir e voltar
+  const continuar = ov => {
+    if (!ov.hasAttribute('data-rio-in')) return;
+    const foco = ov.querySelector('.focus[data-idx]'), fi = foco ? foco.dataset.idx : null;
+    if (ov._rioFoco0 === undefined) ov._rioFoco0 = fi;
+    else if (fi !== ov._rioFoco0 && !ov._rioPassou) ov._rioPassou = new Set([ov._rioFoco0]);
+    if (ov._rioPassou && fi != null) ov._rioPassou.add(fi);
+    if (ov.firstElementChild === ov._rioConteudo) return;
+    ov._rioConteudo = ov.firstElementChild;
+    ov.style.setProperty('--rio-dt', Math.round(performance.now() - ov._rioT0) + 'ms');
+    if (ov._rioPassou) for (const e of ov.querySelectorAll('[data-idx].menu-btn, [data-idx].menu-row')) if (ov._rioPassou.has(e.dataset.idx)) e.setAttribute('data-rio-ja', '');
   };
   const olhar = () => {
     const h = window.__rf && window.__rf.hud;
     const ov = hud.querySelector('.overlay');
     if (ov) marcar(ov, ov.classList.contains('show') ? (h && h.screen ? h.screen + ':' + ((h.stack && h.stack.length) || 0) : 'menu') : '');
+    if (ov) continuar(ov);
     for (const sel of ['.select', '.join']) {
       const el = hud.querySelector(sel);
       if (el) marcar(el, el.classList.contains('show') ? sel.slice(1) + (el.classList.contains('vs') ? '-vs' : '') : '');

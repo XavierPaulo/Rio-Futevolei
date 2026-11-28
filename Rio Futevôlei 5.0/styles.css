@@ -410,7 +410,7 @@ body.art-caneta .sw.on { border-color: var(--pen-red); box-shadow: none; }
 .card canvas { display: block; width: 100%; max-width: 190px; aspect-ratio: 1; margin: -4px auto -8px; }
 .side.right .card canvas { transform: scaleX(-1); }
 .card.empty canvas { opacity: 0; }
-.card-name { font: clamp(20px, 2.2vw, 30px) 'Lilita One', sans-serif; text-align: center; -webkit-text-stroke: 1.5px var(--ink); line-height: 1.1; min-height: 1.1em; }
+.card-name { font: clamp(20px, 2.2vw, 30px) 'Lilita One', sans-serif; text-align: center; -webkit-text-stroke: 1.5px var(--ink); line-height: 1.1; min-height: 1.1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 5.0: sempre uma linha; nome comprido reduz a fonte (select.js fitName) */
 .card.empty .card-name { opacity: 0.35; }
 .card-sp { text-align: center; font-size: 11px; font-weight: 800; opacity: 0.85; min-height: 1.3em; margin-bottom: 4px; }
 .stats { display: flex; flex-direction: column; gap: 3px; }
@@ -512,6 +512,15 @@ body.art-pincel .card-lv .lv-txt b, body.art-caneta .card-lv .lv-txt b { color: 
 .vs-f { display: flex; flex-direction: column; align-items: center; }
 .vs-f img { width: clamp(120px, 17vw, 260px); filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.5)); }
 .vs-f b { font: clamp(22px, 2.6vw, 38px) 'Lilita One', sans-serif; -webkit-text-stroke: 2px var(--ink); }
+/* 5.0: especiais de cada atleta no VS (os da CPU como ???) */
+.vs-sp { list-style: none; margin: 6px 0 0; padding: 4px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.45); font: 800 14px/1.35 'Nunito', sans-serif; color: #fff; text-align: left; white-space: nowrap; }
+.vs-sp small { display: inline-block; min-width: 92px; font-size: 14px; opacity: 0.7; }
+/* tela estreita: só os nomes (na ordem LB, X, RB, B), quebrando dentro da largura do retrato */
+@media (max-width: 1200px) {
+  .vs-sp { white-space: normal; width: clamp(120px, 17vw, 260px); box-sizing: border-box; padding: 3px 6px; line-height: 1.2; }
+  .vs-sp li + li { margin-top: 2px; }
+  .vs-sp small { display: none; }
+}
 .vs-mid { display: flex; flex-direction: column; align-items: center; }
 .vs-mid b { font: clamp(80px, 14vw, 200px)/1 'Lilita One', sans-serif; color: var(--sun); -webkit-text-stroke: 5px var(--ink); text-shadow: 0 10px 0 var(--ink), 0 0 50px #ff5a3c; animation: vsPop 0.5s cubic-bezier(.2, 1.8, .4, 1); }
 .vs-mid span { font: 900 clamp(14px, 1.6vw, 20px) 'Nunito', sans-serif; letter-spacing: 6px; opacity: 0.9; }

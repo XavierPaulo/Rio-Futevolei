@@ -93,16 +93,19 @@ body.ui-rio.art-colagem .menu-row.focus .opt.on { background: var(--rio-pedra-c)
 
 /* entrada da tela: cada papel aparece num corte rápido, um depois do outro, como passe de bola */
 body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] h1,
-body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] h2 { animation: rioSobe calc(var(--rio-entrada) * 1.1) cubic-bezier(.2, 1, .3, 1) backwards; }
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] h2 { animation: rioSobe calc(var(--rio-entrada) * 1.1) cubic-bezier(.2, 1, .3, 1) backwards; animation-delay: calc(0ms - var(--rio-dt, 0ms)); }
 body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > *,
-body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-nav .menu-btn { animation: rioCorte var(--rio-entrada) cubic-bezier(.2, 1, .3, 1) backwards; }
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-nav .menu-btn { animation: rioCorte var(--rio-entrada) cubic-bezier(.2, 1, .3, 1) backwards; animation-delay: calc(0ms - var(--rio-dt, 0ms)); }
 body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(even) { animation-name: rioCorteD; }
-body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(2) { animation-delay: 40ms; }
-body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(3) { animation-delay: 80ms; }
-body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(4) { animation-delay: 120ms; }
-body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(5) { animation-delay: 160ms; }
-body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(n+6) { animation-delay: 200ms; }
-body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-nav .menu-btn { animation-delay: 160ms; }
+/* --rio-dt (rioTema.js): tempo da entrada já passado quando o menu é redesenhado pelo cursor — a animação continua de onde estava */
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(2) { animation-delay: calc(40ms - var(--rio-dt, 0ms)); }
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(3) { animation-delay: calc(80ms - var(--rio-dt, 0ms)); }
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(4) { animation-delay: calc(120ms - var(--rio-dt, 0ms)); }
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(5) { animation-delay: calc(160ms - var(--rio-dt, 0ms)); }
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(n+6) { animation-delay: calc(200ms - var(--rio-dt, 0ms)); }
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-nav .menu-btn { animation-delay: calc(160ms - var(--rio-dt, 0ms)); }
+/* o que o cursor já visitou durante a entrada fica pronto (selecionado ou normal), sem refazer o corte */
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-fit [data-idx][data-rio-ja] { animation: none; }
 @keyframes rioCorte { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-30px -30px -30px -30px); } }
 @keyframes rioCorteD { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(-30px -30px -30px -30px); } }
 @keyframes rioSobe { from { clip-path: inset(100% -40px -40px -40px); } to { clip-path: inset(-40px -40px -40px -40px); } }

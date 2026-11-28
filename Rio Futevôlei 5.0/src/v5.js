@@ -98,6 +98,19 @@ export function normalizeSpecials(pick = {}, own = null, { allowNull = true, ran
   }
   return { a1: out.a1, a2: out.a2, d1: out.d1, d2: out.d2 };
 }
+// 5.0: especiais sorteados de um atleta (parceiro / CPU), evitando os que os colegas de time já têm
+// (se a lista do botão acabar, aceita repetir). mates = [{ a1, a2, d1, d2 }, ...]
+export function drawSpecials(mates = []) {
+  const out = {};
+  const taken = new Set(mates.flatMap(m => (m ? Object.values(m) : [])).filter(Boolean));
+  for (const s of ['a2', 'd2', 'a1', 'd1']) {
+    const free = specialsFor(s).filter(id => !Object.values(out).includes(id));
+    const pool = free.filter(id => !taken.has(id));
+    const list = pool.length ? pool : free;
+    out[s] = list.length ? list[Math.floor(Math.random() * list.length)] : null;
+  }
+  return { a1: out.a1, a2: out.a2, d1: out.d1, d2: out.d2 };
+}
 
 // ---------- hitbox em 3 partes ----------
 const H = () => Math.max(0.5, +V5.alturaAtleta || 1.85);
