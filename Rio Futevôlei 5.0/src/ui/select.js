@@ -222,7 +222,7 @@ export class SelectScreen {
           <button type="button" class="arrow" data-tsp="${row}" data-d="1" data-t="${team}" data-k="${k}" aria-label="Próximo especial">▶</button>
         </div>`).join('')}</div>` : ''}
         <div class="stats">${STAT_KEYS.map(s => `<div class="st"><em>${STAT_LABELS[s]}</em><span class="segs">${'<i></i>'.repeat(10)}</span><b></b></div>`).join('')}</div>
-        ${this.isCpu(team, k) ? `<div class="card-lv">
+        ${this.isCpu(team, k) && !this.cpuLevel ? `<div class="card-lv">
           <button type="button" class="arrow" data-lvs="-1" data-t="${team}" data-k="${k}" aria-label="Nível mais fácil">◀</button>
           <span class="lv-txt"></span>
           <button type="button" class="arrow" data-lvs="1" data-t="${team}" data-k="${k}" aria-label="Nível mais difícil">▶</button>
@@ -239,7 +239,7 @@ export class SelectScreen {
             <p class="grid-label">Seus jogadores · crie em Criar Jogador</p>
             <div class="grid own-row">${CUSTOM_ROSTER.map((id, i) => slot(id, ROSTER.length + i)).join('')}</div>
             <div class="grid boss-row">${BOSSES.map((id, i) => slot(id, ROSTER.length + CUSTOM_ROSTER.length + i)).join('')}</div>
-            ${this.cpuSlots().length ? `<div class="diff lv-panel" aria-label="Níveis da CPU">
+            ${this.cpuSlots().length && !this.cpuLevel ? `<div class="diff lv-panel" aria-label="Níveis da CPU">
               <div class="diff-head"><b>${this.cpuLevel ? 'Nível da CPU' : 'Nível de cada CPU'}</b></div>
               <p class="lv-help">${this.cpuLevel ? `Todas as CPUs no nível ${this.cpuLevel} (${LEVEL_NAMES[this.cpuLevel - 1]}). Um nível por atleta: Exibição → Mais opções.` : 'Depois de escolher os atletas, ajuste o nível de cada atleta da CPU no cartão dele (1 = Turista … 12 = Lenda).'}</p>
               <button type="button" class="lv-go" data-go="1" hidden>Começar a partida</button>
@@ -669,7 +669,8 @@ export class SelectScreen {
           });
         }
         // nível do atleta da CPU (a cor segue a faixa: Iniciante … Lenda)
-        if (this.isCpu(team, k)) {
+        // 5.0: nível único já escolhido antes (tela Partida): a seleção não mostra o nível
+        if (this.isCpu(team, k) && !this.cpuLevel) {
           const lv = this.levels[team][k];
           const txt = `<b>${lv}</b><small>${LEVEL_NAMES[lv - 1]}</small>`;
           const el = card.el.querySelector('.lv-txt');
@@ -679,8 +680,11 @@ export class SelectScreen {
         // 5.0: nome comprido não quebra linha (o cartão não cresce): a fonte diminui até caber
         if (card.fitW == null || card.fitW !== this.fitStamp) {
           const nm = card.el.querySelector('.card-name');
-          nm.style.fontSize = '';
+          nm.style.fontSize = ''; nm.style.height = ''; nm.style.lineHeight = '';
           if (nm.clientWidth) {
+            // a altura da linha fica a do tamanho cheio: a fonte menor não encolhe o cartão
+            const h = nm.getBoundingClientRect().height ? nm.offsetHeight : 0;
+            if (h) { nm.style.height = h + 'px'; nm.style.lineHeight = h + 'px'; }
             card.fitW = this.fitStamp;
             let fs = parseFloat(getComputedStyle(nm).fontSize);
             const rg = document.createRange(); rg.selectNodeContents(nm);
