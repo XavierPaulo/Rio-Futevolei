@@ -167,7 +167,7 @@ function redraw() {
 }
 
 // ---------- navegação ----------
-const PARTS = [['caricatura', '😎', 'Visual dos atletas'], ['ceu', '☀️', 'Céu de cartaz'], ['tintas', '🎨', 'Tintas da revista'], ['impressao', '🖨️', 'Impressão e mosaico'], ['recorte', '✂️', 'Recortes de papel'], ['menu', '🗂️', 'Menu e atletas sugeridos']];
+const PARTS = [['caricatura', '😎', 'Visual dos atletas'], ['ceu', '☀️', 'Céu de cartaz'], ['tintas', '🎨', 'Tintas da revista'], ['impressao', '🖨️', 'Impressão e mosaico'], ['recorte', '✂️', 'Recortes de papel'], ['menu', '🗂️', 'Menu e atletas sugeridos'], ['interface', '🏖️', 'Interface carioca']];
 function renderNav() {
   const nav = document.getElementById('nav'); nav.innerHTML = '';
   for (const [k, ico, name] of PARTS) {
@@ -308,6 +308,29 @@ function partCeu() {
     row('Cor do topo', col('cor1')), row('Cor do horizonte', col('cor2')), row('Cor do sol', col('sol')),
   ))];
 }
+// 5.0: interface carioca (styles-rio.css + src/ui/rioTema.js): menus, Jogadores, seleção, placar e tutorial
+function partInterface() {
+  const I = data.interface = data.interface || {};
+  I.cores = I.cores || {};
+  const PAD = { sol: '#ffd21a', mar: '#0f8fa6', marFundo: '#0b2747', laranja: '#ff7a2e', verde: '#13914f', rosa: '#ff3d8b', pedraEscura: '#1a1622', pedraClara: '#fbf6e8', placa: '#1d4fa3' };
+  const sw = (k, label) => check(label, I[k] !== false, on => { I[k] = on; changed(); });
+  const col = (k) => { const p = document.createElement('input'); p.type = 'color'; p.value = I.cores[k] || PAD[k]; p.oninput = () => { I.cores[k] = p.value; changed(); }; return p; };
+  const n = num(I.tempoEntrada ?? 320, v => { I.tempoEntrada = v; changed(); }, { min: 80, max: 1200, step: 10 });
+  return [
+    card('Ligar', hint('Vale no estilo Colagem. Desligada, a interface volta a ser só os recortes de revista. Recarregue o jogo depois de gravar.'), fields(
+      row('Interface carioca', sw('ligado', 'ligada')),
+      row('Calçadão', sw('calcadao', 'ondas do calçadão de Copacabana em cima e embaixo das telas, sob os títulos e o placar')),
+      row('Bola no item escolhido', sw('bola', 'bola de futevôlei rolando até o item do cursor; toques usados viram bolinhas')),
+      row('Animações', sw('animacoes', 'entrada das telas, sol girando no título e no VS, raios atrás do PONTO!')),
+      row('Tempo de entrada (ms)', n),
+    )),
+    card('Cores', hint('Sol = item escolhido e títulos · Mar e Mar fundo = céu/mar das telas Jogadores e seleção · Placa = placa de rua azul (RIO, placar, Voltar) · Verde = Pronto! · Pedras = calçadão.'), fields(
+      row('Sol', col('sol')), row('Mar', col('mar')), row('Mar fundo', col('marFundo')), row('Pôr do sol (laranja)', col('laranja')),
+      row('Verde (Pronto!)', col('verde')), row('Rosa', col('rosa')), row('Placa de rua', col('placa')),
+      row('Pedra escura', col('pedraEscura')), row('Pedra clara', col('pedraClara')),
+    ), button('Voltar às cores padrão', () => { I.cores = { ...PAD }; changed(); render(); })),
+  ];
+}
 function partMenu() {
   const ath = document.createElement('div'); ath.className = 'ath';
   for (const [id, ch] of Object.entries(CHARACTERS)) {
@@ -340,7 +363,7 @@ function partMenu() {
 function render() {
   renderNav();
   const ed = document.getElementById('editor'); ed.innerHTML = '';
-  const parts = { caricatura: partCaricatura, ceu: partCeu, tintas: partTintas, impressao: partImpressao, recorte: partRecorte, menu: partMenu }[cur]();
+  const parts = { caricatura: partCaricatura, ceu: partCeu, tintas: partTintas, impressao: partImpressao, recorte: partRecorte, menu: partMenu, interface: partInterface }[cur]();
   ed.append(...parts);
   for (const k of Object.keys(data)) COL[k] = clone(data[k]);
   buildCast(); redraw();

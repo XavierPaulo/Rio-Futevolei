@@ -31,6 +31,7 @@ Responda sempre em **português**. Na dúvida, **pergunte** antes de fazer.
 - `src/data/athletes.js`, `items.js`, `brands.js`, `weather.js`, `colagem.js`, `teaser.js` — editores atletas, itens, marcas, clima, visual, teaser.
 - `src/data/artes.js` + `assets/artes/` — artes trocadas por imagem (peças dos atletas e bola na Colagem, paisagens dos CTs e bairros, fachadas, interiores, placas); catálogo e carregamento em `src/art/artes.js`; editor: `docs/editor-artes.html`.
 - `src/match.js` (partida), `src/hud.js` (menus), `src/ui/` (seleção, configurações, jogadores, campeonato), `src/story/` (modo história), `src/render.js` (desenho), `src/input.js` (controles J1–J4).
+- `styles-rio.css` + `src/ui/rioTema.js` — interface carioca por cima do estilo Colagem (calçadão, placa azul, bola no item escolhido, sol); ligada e editada em `src/data/colagem.js` → `interface` (editor: `docs/editor-visual.html` → Interface carioca). Só cor, fundo, pseudo-elemento e clip-path: nada que mude tamanho (senão o encaixe dos menus encolhe o texto).
 - `docs/teste-telas.html` — testa todas as telas em 3 tamanhos (rolagem, fora da tela, texto < 14 px). Rode depois de mudar menus.
 - `src/data/manual.js` — textos do Manual de controles; página (ver, editar e imprimir em PDF): `docs/manual-controles.html`. PDFs em `../Manual de controles 5.0/` (gerar de novo pelo botão Imprimir ou pelo Edge headless com `?v=teclado|ps|xbox&imprimir`).
 - `tools/build-itch.ps1` / "Gerar pacote itch.io.bat" — pacote para o itch.io.

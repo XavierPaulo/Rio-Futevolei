@@ -22,7 +22,28 @@
 //                barbaPorFazer; rostoHumano (olhos, nariz e boca de gente); foto = acabamento de foto de revista
 //                (cor: quanto da cor original volta, contraste, brilho, escuro = tinta das sombras, claro = papel)
 //   atletas    — atletas mostrados no menu Visual Colagem · sugestoes — ideias de atletas (nome, ref, personalidade, visual)
+//   interface  — 5.0 interface carioca (menus, jogadores, seleção, placar, tutorial) no estilo Colagem: ligado,
+//                calcadao (faixas com as ondas do calçadão de Copacabana), bola (bola de futevôlei no item escolhido),
+//                animacoes (entrada das telas e raios do sol nos avisos), tempoEntrada (ms) e cores
 export default {
+  "interface": {
+    "ligado": true,
+    "calcadao": true,
+    "bola": true,
+    "animacoes": true,
+    "tempoEntrada": 320,
+    "cores": {
+      "sol": "#ffd21a",
+      "mar": "#0f8fa6",
+      "marFundo": "#0b2747",
+      "laranja": "#ff7a2e",
+      "verde": "#13914f",
+      "rosa": "#ff3d8b",
+      "pedraEscura": "#1a1622",
+      "pedraClara": "#fbf6e8",
+      "placa": "#1d4fa3"
+    }
+  },
   "paleta": [
     "#d9261c",
     "#ff3d8b",

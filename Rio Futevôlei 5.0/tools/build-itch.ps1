@@ -6,7 +6,7 @@
 #  - menos de 1.000 arquivos e 500 MB; sem dependências de outros servidores.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$include = @('index.html', 'styles.css', 'src', 'vendor', 'assets') # só o jogo (sem editores, vídeos e ferramentas)
+$include = @('index.html', 'styles.css', 'styles-rio.css', 'src', 'vendor', 'assets') # só o jogo (sem editores, vídeos e ferramentas)
 $dist = Join-Path $root 'dist'
 $zipPath = Join-Path $dist 'rio-futevolei-5-itch.zip'
 

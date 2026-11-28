@@ -7,6 +7,8 @@
   <!-- tudo local (caminhos relativos), para rodar no itch.io sem depender de outros servidores -->
   <link rel="stylesheet" href="vendor/fonts/fonts.css">
   <link rel="stylesheet" href="styles.css">
+  <!-- 5.0: interface carioca por cima do estilo Colagem (ligada/editada em src/data/colagem.js → interface) -->
+  <link rel="stylesheet" href="styles-rio.css">
   <script type="importmap">
     { "imports": { "three": "./vendor/three/three.module.js" } }
   </script>
@@ -22,5 +24,6 @@
   <canvas id="game"></canvas>
   <div id="hud"></div>
   <script type="module" src="src/main.js"></script>
+  <script type="module" src="src/ui/rioTema.js"></script>
 </body>
 </html>
