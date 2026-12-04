@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de Música 5.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="editores.css">
+<style>
+.song { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0; }
+.song input[type=text] { flex: 1 1 260px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <a class="back" href="index.html">← Editores</a>
+      <h1>Editor de <span>Música</span> 5.0</h1>
+      <p class="kicker">A música que toca desde a abertura do jogo e segue pelos menus até a partida começar. Grave e recarregue o jogo para ouvir.</p>
+    </div>
+    <div class="tools">
+      <span class="status" id="status"><i></i><span>carregando…</span></span>
+      <button id="undo" type="button" disabled>Desfazer tudo</button>
+      <button id="save" class="primary" type="button" disabled>Gravar no jogo</button>
+    </div>
+  </header>
+  <div class="editor" id="editor"></div>
+</div>
+<script type="module">
+import MUSICA from '../src/data/musica.js';
+import { ABERTURA_KEY } from '../src/music.js';
+import { clone, saver, row, text, num, check, button } from './editores.js';
+
+const original = JSON.stringify(MUSICA);
+let data = clone(MUSICA);
+const S = saver({
+  kind: 'musica', original, get: () => data,
+  statusEl: document.getElementById('status'), saveBtn: document.getElementById('save'), undoBtn: document.getElementById('undo'),
+  onRestore: d => { data = d; render(); },
+  onUndo: () => { data = JSON.parse(original); render(); },
+});
+const changed = () => S.dirty();
+
+// ouvir aqui no editor (caminho a partir da raiz do jogo)
+let player = null;
+function listen(file) {
+  if (player) { player.pause(); player = null; }
+  if (!file) return;
+  player = new Audio('../' + file);
+  player.volume = Math.max(0, Math.min(1, data.volume ?? 0.7));
+  player.play().catch(() => alert('Não achei o arquivo ' + file));
+}
+const stopBtn = () => button('■ Parar', () => listen(null));
+
+function songRow(m, onDel) {
+  const box = document.createElement('div'); box.className = 'song';
+  box.append(
+    text(m.arquivo, v => { m.arquivo = v.trim(); changed(); }, { max: 120 }),
+    check('Ligada', m.ligada !== false, v => { m.ligada = v; changed(); }),
+    button('▶ Ouvir', () => listen(m.arquivo)),
+  );
+  if (onDel) box.append(button('Excluir', onDel, 'danger'));
+  return box;
+}
+
+function render() {
+  const ed = document.getElementById('editor');
+  ed.innerHTML = '';
+
+  const ab = document.createElement('section'); ab.className = 'card';
+  ab.innerHTML = '<h4>Abertura (só na primeira vez que o jogo roda)</h4>';
+  ab.append(row('Arquivo', songRow(data.abertura), true));
+  let heard = false; try { heard = !!localStorage.getItem(ABERTURA_KEY); } catch { /* sem armazenamento */ }
+  const st = document.createElement('p'); st.className = 'hint';
+  st.textContent = heard ? 'Neste navegador a abertura já tocou: nas próximas vezes toca uma das músicas de menus.' : 'Neste navegador a abertura ainda não tocou: ela toca na próxima vez que o jogo abrir.';
+  const again = button('Tocar a abertura de novo na próxima vez', () => { try { localStorage.removeItem(ABERTURA_KEY); } catch { /* ignora */ } render(); });
+  again.disabled = !heard;
+  const ln = document.createElement('div'); ln.className = 'inline'; ln.append(again, stopBtn());
+  ab.append(st, ln);
+  const h1 = document.createElement('p'); h1.className = 'hint';
+  h1.textContent = 'Começa com a tela de abertura e o menu inicial e some num fade quando a partida começa. Coloque o MP3 na pasta assets/musica/ do jogo e escreva o caminho (ex.: assets/musica/abertura.mp3). O navegador só libera o som depois do primeiro clique ou tecla.';
+  ab.append(h1);
+
+  const mn = document.createElement('section'); mn.className = 'card';
+  mn.innerHTML = '<h4>Músicas dos menus (nas outras vezes)</h4>';
+  if (!data.menus.length) { const e = document.createElement('p'); e.className = 'hint'; e.textContent = 'Nenhuma ainda: depois da primeira vez, os menus ficam sem música.'; mn.append(e); }
+  data.menus.forEach((m, i) => mn.append(songRow(m, () => { data.menus.splice(i, 1); changed(); render(); })));
+  mn.append(button('+ Nova música', () => { data.menus.push({ arquivo: 'assets/musica/', ligada: true }); changed(); render(); }));
+  const h2 = document.createElement('p'); h2.className = 'hint';
+  h2.textContent = 'Cada vez que o jogo abre, uma das músicas ligadas é sorteada e toca pelos menus até a partida começar.';
+  mn.append(h2);
+
+  const gl = document.createElement('section'); gl.className = 'card';
+  gl.innerHTML = '<h4>Som</h4>';
+  gl.append(
+    row('Volume (0 a 1)', num(data.volume ?? 0.7, v => { data.volume = v; if (player) player.volume = v; changed(); }, { min: 0, max: 1, step: 0.05 })),
+    row('Fade ao começar a partida (s)', num(data.fade ?? 1.5, v => { data.fade = v; changed(); }, { min: 0, max: 10, step: 0.1 })),
+    row('Repetir', check('Volta ao início se a música acabar antes da partida', data.repetir !== false, v => { data.repetir = v; changed(); })),
+  );
+  ed.append(ab, mn, gl);
+}
+render();
+</script>
+</body>
+</html>

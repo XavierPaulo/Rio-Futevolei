@@ -22,7 +22,7 @@ Responda sempre em **português**. Na dúvida, **pergunte** antes de fazer.
 ## Como rodar
 - Servidor: `powershell -ExecutionPolicy Bypass -File serve.ps1 -Port 8769` (ou "Abrir Rio Futevolei 5.0.bat").
 - Jogo: http://localhost:8769/ · Hub dos editores: http://localhost:8769/docs/
-- O servidor também grava os dados dos editores (`POST /api/dados/<atletas|marcas|itens|clima|partida|visual|teaser|artes>`, `/api/golpes`, `/api/imagem`, `/api/video`).
+- O servidor também grava os dados dos editores (`POST /api/dados/<atletas|marcas|itens|clima|partida|visual|teaser|artes|manual|musica|textos>`, `/api/golpes`, `/api/imagem`, `/api/video`).
 - Portas das outras versões: 1.x 8765 · 2.0 8766 · 3.0 8767 · 4.0 8768.
 
 ## Onde fica cada coisa
@@ -34,6 +34,8 @@ Responda sempre em **português**. Na dúvida, **pergunte** antes de fazer.
 - `styles-rio.css` + `src/ui/rioTema.js` — interface carioca por cima do estilo Colagem (calçadão, placa azul, bola no item escolhido, sol); ligada e editada em `src/data/colagem.js` → `interface` (editor: `docs/editor-visual.html` → Interface carioca). Só cor, fundo, pseudo-elemento e clip-path: nada que mude tamanho (senão o encaixe dos menus encolhe o texto).
 - `docs/teste-telas.html` — testa todas as telas em 3 tamanhos (rolagem, fora da tela, texto < 14 px). Rode depois de mudar menus.
 - `src/data/manual.js` — textos do Manual de controles; página (ver, editar e imprimir em PDF): `docs/manual-controles.html`. PDFs em `../Manual de controles 5.0/` (gerar de novo pelo botão Imprimir ou pelo Edge headless com `?v=teclado|ps|xbox&imprimir`).
+- `src/data/musica.js` + `assets/musica/` — música dos menus: abertura (só na 1ª vez que o jogo roda no navegador; flag `rio-futevolei.abertura-tocada` no localStorage) e lista de músicas dos menus para as outras vezes; toca até a partida começar (fade). Código em `src/music.js`; editor: `docs/editor-musica.html`.
+- `src/data/textos.js` — todos os textos fixos do jogo (menus, partida, tutorial, campeonato, narração e falas do Modo História), por tela, com formatação ([b] [i] [u] [s] [sombra] [cor=] [fonte=] [colorido=a,b]); o jogo troca o original pelo editado na tela (`src/textos.js`, ligado em `main.js`; não vale para texto desenhado no canvas). Editor: `docs/editor-textos.html` (também edita as lições do Tutorial em `partida5.js`). Texto novo no código: acrescente no catálogo (ou em "Outros textos" no editor).
 - `tools/build-itch.ps1` / "Gerar pacote itch.io.bat" — pacote para o itch.io.
 
 ## Dicas de teste
