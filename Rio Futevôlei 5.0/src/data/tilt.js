@@ -7,7 +7,8 @@
 //   radius raio (m) da área onde a bola cai (a Precisão do atleta encolhe)
 //   apex   altura máxima (m) · model / pace: modelo físico e velocidade da bola (como nos golpes)
 //   angle  (só air.A) ângulo de saída em graus: a altura máxima sai dele e da distância
-//   air.B  vai direto para a região do parceiro (sem pausa e sem seta; radius = metade do diâmetro)
+//   reach  5.0: alcance da hitbox para a frente e para trás (m) desta bola (sem valor: o da Partida)
+//   air.B  5.0: mirado como os outros (pausa e seta); o próximo toque do time ganha o bônus do passe no ar
 // names: nome do golpe em cada toque (1, 2, 3), no chão e no ar, por botão
 // specials: especiais que os atletas podem escolher na seleção
 //   attack  = □ □ (dois toques rápidos) · defense = ○ ○ — precisam da barra cheia
@@ -25,15 +26,17 @@ export default {
       "radius": 1.7,
       "apex": 2.8,
       "model": "arrasto",
-      "pace": "rapida"
+      "pace": "rapida",
+      "reach": 1.2
     },
     "B": {
       "name": "Bola precisa",
       "dist": 3.6,
       "radius": 0.6,
-      "apex": 4.8,
+      "apex": 3.5,
       "model": "backspin",
-      "pace": "lenta"
+      "pace": "lenta",
+      "reach": 1.35
     }
   },
   "air": {
@@ -43,14 +46,17 @@ export default {
       "radius": 1.7,
       "angle": 36,
       "model": "arrasto",
-      "pace": "rapida"
+      "pace": "rapida",
+      "reach": 1.2
     },
     "B": {
       "name": "No parceiro",
+      "dist": 3.6,
       "radius": 1,
-      "apex": 4.2,
+      "apex": 4.5,
       "model": "backspin",
-      "pace": "normal"
+      "pace": "normal",
+      "reach": 1.6
     }
   },
   "names": {

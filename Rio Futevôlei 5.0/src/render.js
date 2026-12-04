@@ -216,7 +216,6 @@ export class Renderer {
     this.tiltRing = top(new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95 })), 1002);
     this.tiltRing.rotation.x = -Math.PI / 2;
     this.tiltOn = false;
-    this.setaGuides = new Map(); // 5.0 Modo Seta Presente: a seta sempre à vista de cada atleta pilotado
   }
   // 5.0: a câmera treme enquanto o botão está segurado, desde o começo da seta e mais forte quanto mais
   // estica (até tremorMax em setaFim); soltou o botão ou acabou a pausa: some suave em tremorSome s
@@ -279,56 +278,6 @@ export class Renderer {
     arrow.rotation.set(0, -tp.angle, 0);
     for (const o of [this.tiltArea, this.tiltRing]) { o.position.set(a.x, 0.05, a.z); o.scale.set(a.r, a.r, 1); }
     this.tiltArea.material.color.set(col); this.tiltRing.material.color.set(col);
-  }
-
-  // 5.0 Modo Seta Presente: a seta fica sempre à vista na direção do analógico, com a transparência do editor
-  // (partida5 controle.mira.setaOpacidade); segurando o botão fica opaca e, ao soltar, volta suave (setaTransicao s).
-  // Na pausa da mira, a seta da mira (opaca) toma o lugar dela.
-  updateSeta(m, piloted, dt) {
-    const show = m.seta === 'presente' && m.state !== 'intro';
-    const live = new Set();
-    if (show) {
-      const c = (V5.controle || {}).mira || {};
-      const base = Math.max(0, Math.min(1, c.setaOpacidade == null || c.setaOpacidade === '' ? 0.15 : +c.setaOpacidade));
-      const fade = Math.max(0.01, +c.setaTransicao || 0.4);
-      for (const { pl } of piloted) {
-        live.add(pl);
-        let gd = this.setaGuides.get(pl);
-        if (!gd) {
-          const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: base, depthTest: false, depthWrite: false }));
-          mesh.renderOrder = 8; this.root.add(mesh);
-          gd = { mesh, a: base, key: null }; this.setaGuides.set(pl, gd);
-        }
-        const paused = m.tiltPause && m.tiltPause.pl === pl;
-        const key = paused ? (m.tiltPause.special ? 'S' : m.tiltPause.key) : pl.hold && pl.hold[0] === 'S' ? 'S' : pl.hold === 'B' ? 'B' : 'A';
-        const target = paused || pl.hold ? 1 : base;
-        // sobe na hora ao apertar; desce até a transparência em setaTransicao s, suave no começo e no fim
-        if (target >= gd.a) { gd.a = target; gd.fade = null; }
-        else {
-          if (!gd.fade) gd.fade = { from: gd.a, t: 0 };
-          gd.fade.t += dt;
-          const u = Math.min(1, gd.fade.t / fade);
-          gd.a = target + (gd.fade.from - target) * 0.5 * (1 + Math.cos(Math.PI * u));
-          if (u >= 1) gd.fade = null;
-        }
-        if (gd.key !== key) {
-          gd.key = key;
-          const len = Math.max(0.8, (tiltBall(key === 'S' ? 'A' : key, false).dist || 4) * tiltStretchCfg().ini), sw = TILT.arrowW[key];
-          const hl = Math.min(0.9, len * 0.4), hw = sw * 2.2 + 0.3;
-          const sh = new THREE.Shape();
-          sh.moveTo(0, -sw / 2); sh.lineTo(len - hl, -sw / 2); sh.lineTo(len - hl, -hw / 2); sh.lineTo(len, 0);
-          sh.lineTo(len - hl, hw / 2); sh.lineTo(len - hl, sw / 2); sh.lineTo(0, sw / 2); sh.closePath();
-          const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
-          gd.mesh.geometry.dispose(); gd.mesh.geometry = g;
-          gd.mesh.material.color.set(TILT.color[key]);
-        }
-        gd.mesh.visible = !paused; // na pausa, a seta da mira (opaca)
-        gd.mesh.material.opacity = gd.a;
-        gd.mesh.position.set(pl.x, 0.055, pl.z);
-        gd.mesh.rotation.set(0, -m.setaAngOf(pl), 0);
-      }
-    }
-    for (const [pl, gd] of this.setaGuides) if (!live.has(pl)) gd.mesh.visible = false;
   }
 
   burst(pos, color, size, life = 0.25) {
@@ -557,7 +506,6 @@ export class Renderer {
 
     this.updateAimMarks(m, piloted);
     this.updateTilt(m);
-    this.updateSeta(m, piloted, dt);
 
     // bola
     const ball = m.ball;

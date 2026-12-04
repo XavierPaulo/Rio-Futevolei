@@ -8,13 +8,13 @@
 //     (no teclado, Esc ou P) · {sel} View/Share · {voltar} B nos menus (no teclado, Esc) · {dir} direcional
 //   e números do jogo: {pausaMax} s de mira até bater sozinho · {armado} s que o especial fica guardado ·
 //   {segurar} s segurando Start para o Pronto!
-//   partes: id, num, titulo, sub, cor (menus | jogo | classico | novo), etiqueta (o selo de cada cartão)
+//   partes: id, num, titulo, sub, cor (menus | jogo | classico | novo = Modo Padrão), etiqueta (o selo de cada cartão)
 //   cartoes: titulo; linhas = [[botões, texto]] (tabela); passos = [texto] (lista numerada);
 //            texto (parágrafo); dica (caixa 💡)
 export default {
   "titulo": "Manual de controles",
   "intro": "Este manual tem 4 partes. Leia na ordem. As partes 3 e 4 são dois jeitos diferentes de soltar os especiais: você usa só um deles por vez.",
-  "avisoCor": "Cada parte tem uma cor. Laranja é só do Modo Clássico. Azul é só do Modo Novo. Viu laranja, esquece o azul (e o contrário).",
+  "avisoCor": "Cada parte tem uma cor. Laranja é só do Modo Clássico. Azul é só do Modo Padrão. Viu laranja, esquece o azul (e o contrário).",
   "avisoBotoes": "Se o jogo mostrar outros símbolos nos botões, escolha o tipo certo na tela Jogadores ({D} troca entre Xbox e PlayStation).",
   "partes": [
     {
@@ -111,9 +111,9 @@ export default {
           "passos": [
             "No menu inicial, vá em Configurações.",
             "Entre em Controles e depois em Modo de controle.",
-            "Na linha do seu número (J1, J2…), aperte {C} ou {A} para trocar entre Clássico e Novo."
+            "Na linha do seu número (J1, J2…), aperte {C} ou {A} para trocar entre Clássico e Padrão."
           ],
-          "dica": "Cada jogador escolhe o seu. O jogo começa no Clássico."
+          "dica": "Cada jogador escolhe o seu. O jogo começa no Padrão."
         }
       ]
     },
@@ -121,7 +121,7 @@ export default {
       "id": "jogo",
       "num": "2",
       "titulo": "Jogar: o básico",
-      "sub": "Tudo daqui funciona igual no Modo Clássico e no Modo Novo.",
+      "sub": "Tudo daqui funciona igual no Modo Clássico e no Modo Padrão.",
       "cor": "jogo",
       "etiqueta": "NOS DOIS MODOS",
       "cartoes": [
@@ -197,7 +197,7 @@ export default {
         {
           "titulo": "A barra de especial",
           "texto": "Cada atleta tem uma barra que enche durante o jogo. Com 50% da barra você já pode usar um especial de 50% (mais fraco). Com a barra cheia (100%) você pode usar um especial de 100% (mais forte). Tem especial de ataque e especial de defesa. A defesa especial no 1º ou 2º toque vai direto no parceiro e deixa o próximo toque dele mais forte.",
-          "dica": "Como soltar o especial depende do modo que você escolheu: parte 3 (Clássico) ou parte 4 (Novo)."
+          "dica": "Como soltar o especial depende do modo que você escolheu: parte 3 (Clássico) ou parte 4 (Padrão)."
         }
       ]
     },
@@ -255,10 +255,10 @@ export default {
     {
       "id": "novo",
       "num": "4",
-      "titulo": "Modo Novo",
-      "sub": "Especial com um botão só. Use esta parte só se você escolheu Novo.",
+      "titulo": "Modo Padrão",
+      "sub": "Especial com um botão só. Use esta parte só se você escolheu Padrão.",
       "cor": "novo",
-      "etiqueta": "MODO NOVO",
+      "etiqueta": "MODO PADRÃO",
       "cartoes": [
         {
           "titulo": "Os 2 botões de especial",
@@ -303,7 +303,7 @@ export default {
         {
           "titulo": "Ajudas visuais",
           "texto": "{sel} liga e desliga as ajudas: o caminho da bola, o alvo no chão e a nota de cada toque.",
-          "dica": "No Modo Novo o {L2} não liga ajudas: ele é usado para trocar o especial."
+          "dica": "No Modo Padrão o {L2} não liga ajudas: ele é usado para trocar o especial."
         },
         {
           "titulo": "Na escolha dos especiais",

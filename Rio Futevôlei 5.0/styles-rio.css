@@ -81,8 +81,8 @@ body.ui-rio.rio-bola.rio-anima.art-colagem .menu-btn.focus::before, body.ui-rio.
 body.ui-rio.art-colagem .menu-nav .nav-next, body.ui-rio.art-colagem .menu-btn.go { background: var(--rio-verde); color: #fff; }
 body.ui-rio.art-colagem .menu-nav .nav-next.focus, body.ui-rio.art-colagem .menu-btn.go.focus { background: var(--rio-sol); color: var(--rio-pedra-e); }
 body.ui-rio.art-colagem .menu-nav .nav-back:not(.focus) { background: var(--rio-placa); color: #fff; }
-body.ui-rio.art-colagem .menu-nav { border-top-style: solid; border-top-color: transparent; }
-body.ui-rio.rio-calcadao.art-colagem .menu-nav { background: var(--rio-onda) center top / 30px 6px repeat-x; }
+body.ui-rio.art-colagem .menu-nav { border-bottom-style: solid; border-bottom-color: transparent; /* 5.0: barra no topo: a onda fica embaixo dela */ }
+body.ui-rio.rio-calcadao.art-colagem .menu-nav { background: var(--rio-onda) center bottom / 30px 6px repeat-x; }
 /* dica de comandos: faixa de papel preto, como etiqueta de barraca */
 body.ui-rio.art-colagem .menu-hint {
   padding: 0; color: var(--rio-pedra-c); background: var(--rio-pedra-e);

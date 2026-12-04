@@ -26,6 +26,8 @@ export const MODEL_IDS = Object.keys(MODELS);
 // Velocidade da bola de cada golpe (traj.pace): o mesmo caminho (altura máxima e destino)
 // percorrido mais depressa ou mais devagar.
 export const PACE = {
+  ultra: { name: 'Ultra', rate: 1.75 }, // 5.0: Forte e Ultra, para golpes ainda mais rápidos
+  forte: { name: 'Forte', rate: 1.5 },
   rapida: { name: 'Rápida', rate: 1.3 },
   normal: { name: 'Normal', rate: 1 },
   lenta: { name: 'Lenta', rate: 0.7 },

@@ -7,6 +7,7 @@ import { buildCopacabana } from './scene/copacabana.js';
 import { Renderer } from './render.js';
 import { Hud } from './hud.js';
 import { Sfx } from './audio.js';
+import { Music } from './music.js';
 import { CHARACTERS } from './art/characters.js';
 import { settings, saveSettings } from './ui/settings.js';
 import { SelectScreen } from './ui/select.js';
@@ -23,7 +24,10 @@ import { StoryMode } from './story/story.js';
 import { newSave, readSave, writeSave } from './story/save.js';
 import { installCampUI, campDuplaPlayers, campCfgOut } from './ui/campUI.js';
 import { loadCamp, saveCamp, newTournament, nextMatch, recordResult, finish as campFinish, formatOf, PHASE_NAME, CAMP, teamName, isHuman, playersOf, humanTeams, levelOf, simulate as campSimulate, advance as campAdvanceT, recordWatched, simulateStage, campAthletes } from './camp.js';
-import { menuHoldTime, normalizeSpecials, drawSpecials } from './v5.js';
+import { menuHoldTime, normalizeSpecials, drawSpecials, V5 } from './v5.js';
+import { instalaTextos } from './textos.js';
+
+instalaTextos(); // 5.0: textos editados no editor de textos (src/data/textos.js) trocam os originais na tela
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -53,6 +57,8 @@ const hud = new Hud();
 // golpes gravados no editor de golpes entram na hora, mesmo no meio da partida
 listenEditor(() => hud.toast('Golpes atualizados pelo editor'));
 const sfx = new Sfx();
+const music = new Music(); // 5.0: música dos menus (abertura na 1ª vez), até a partida começar
+music.boot();
 const select = new SelectScreen(document.getElementById('hud'));
 const creator = new CreatorScreen(document.getElementById('hud'));
 
@@ -74,6 +80,7 @@ let storyOverT = 0;   // espera depois do último ponto antes de voltar ao rotei
 let mode = 'menu';    // menu | play | paused
 let slowIdx = 0;      // treino: câmera lenta, índice em SLOW_STEPS (só com TRAINING ligado)
 const slowFactor = () => SLOW_STEPS[slowIdx];
+const tutFactor = () => (tutorial ? tutorial.timeFactor : 1); // 5.0 Tutorial: fim da lição desacelera até parar
 
 // levels: nível de cada atleta da CPU, escolhido no cartão dele na seleção ({ time: [nível por atleta] })
 // opts: regras da 4.0 passadas à Match (tiltSpecials, pointsToWin, weather, drain, timeouts,
@@ -115,6 +122,10 @@ function setupPorts() {
   menuPort.source = menuSource();
   // o direcional é relativo à tela: a câmera diz para onde "cima/direita" apontam na quadra
   for (const p of Object.values(ports)) p.view = (x, z) => view.rig.toWorld(x, z);
+  // 5.0: nenhum toque passa de uma tela para a outra — a porta nova lê na hora o que já está apertado e descarta
+  // (senão o botão que apertou o Pronto! continuava apertado e valia como toque na tela seguinte: escolhia a Giulia)
+  menuPort.poll(); for (const p of Object.values(ports)) p.poll();
+  menuPort.consume(); for (const p of Object.values(ports)) p.consume();
   // ícones: teclado, Xbox ou PlayStation pelo nome do controle (desconhecido: o estilo das Configurações)
   const fb = settings.p1 === 'xbox' ? 'xbox' : 'ps';
   const styles = { 1: styleOf(1, fb), 2: styleOf(2, fb), 3: styleOf(3, fb), 4: styleOf(4, fb) };
@@ -160,26 +171,25 @@ hud.actions = {
   select(matchMode, variant = null) {
     sfx.unlock();
     const styles = setupPorts(matchMode);
-    const seta = variant === 'exh' ? hud.seta || null : null; // 5.0 Modo Seta (experimental): 'oculta' | 'presente'
     mode = 'select';
     select.open({
       mode: matchMode, size: settings.teamSize, control: { 1: settings.control1, 2: settings.control2 }, ports, styles, sfx,
       tilt: true, // cada atleta escolhe o especial de ataque e o de defesa
       // 5.0 Exibição: nível único da CPU (tela Partida) ou um por atleta (Mais opções)
       cpuLevel: variant === 'exh' && !settings.cpuPerAthlete ? settings.cpuLevel : null,
-      onDone: (teams, levels, tiltSpecials, sides) => hud.actions.start(matchMode, teams, levels, variant, tiltSpecials, sides, seta),
-      onCancel: () => { setupPorts('solo'); mode = 'menu'; hud.open('title'); if (variant === 'exh') { hud.push(seta ? 'seta' : 'play'); hud.variant = 'exh'; hud.seta = seta; hud.push('exh'); } },
+      onDone: (teams, levels, tiltSpecials, sides) => hud.actions.start(matchMode, teams, levels, variant, tiltSpecials, sides),
+      onCancel: () => { setupPorts('solo'); mode = 'menu'; hud.open('title'); if (variant === 'exh') { hud.push('play'); hud.variant = 'exh'; hud.push('exh'); } },
     });
   },
   // sides (5.0 multi, 3 ou 4 jogadores): { 0: [jogadores], 1: [...] } escolhidos na seleção
-  start(matchMode, teamIds, levels = {}, variant = null, tiltSpecials = null, sides = null, seta = null) {
+  start(matchMode, teamIds, levels = {}, variant = null, tiltSpecials = null, sides = null) {
     sfx.unlock();
     document.getElementById('hud').classList.remove('story-on');
     if (sides) matchMode = sidesMode(sides);
-    game = { mode: DEBUG_DEMO ? 'demo' : matchMode, teams: teamIds, levels, variant, tiltSpecials, sides, seta };
+    game = { mode: DEBUG_DEMO ? 'demo' : matchMode, teams: teamIds, levels, variant, tiltSpecials, sides };
     // Modo Exibição: pontos, clima (o aleatório é sorteado a cada partida) e consumíveis das pausas
     const exh = variant === 'exh' ? { arena: settings.exhArena, pointsToWin: settings.exhPoints, weather: weatherOf(settings.exhWeather), drain: true, timeouts: 2, consumables: settings.exhItems.filter(k => CONSUMABLE_IDS.includes(k)) } : {};
-    newMatch(game.mode, game.teams, game.levels, { tiltSpecials, ...exh, ...(sides ? { sides } : {}), seta });
+    newMatch(game.mode, game.teams, game.levels, { tiltSpecials, ...exh, ...(sides ? { sides } : {}) });
     match.tossAuto = variant === 'exh' && settings.exhToss !== 'completo'; // 5.0: Exibição — sorteio automático (Mais opções)
     setupPorts();
     mode = 'play';
@@ -209,7 +219,7 @@ hud.actions = {
   storyNew(cfg) { const sv = newSave(cfg.slot, cfg.players, cfg.difficulty); writeSave(sv); enterStory(sv); },
   storyLoad(slot) { const sv = readSave(slot); if (sv) enterStory(sv); else hud.open('title'); },
   skipStep() { if (tutorial) tutorial.skip(); setupPorts(); mode = 'play'; },
-  again() { this.start(game.mode, game.teams, game.levels, game.variant, game.tiltSpecials, game.sides, game.seta); },
+  again() { this.start(game.mode, game.teams, game.levels, game.variant, game.tiltSpecials, game.sides); },
   resume() { setupPorts(); mode = 'play'; },
   quit() {
     // história: sair do tutorial segue o roteiro; desistir da partida conta como derrota
@@ -396,6 +406,21 @@ function openSwapBag() {
   };
   mode = 'paused';
   hud.open('swapbag');
+}
+// 5.0: troca de especiais na troca de lado da Exibição e do Campeonato (não no Tutorial, na demo nem na partida só da CPU)
+function swapSpecialsOn() {
+  if (match.story || match.demo || match.practice || tutorial || !match.tilt) return false;
+  const T = V5.trocaEspeciais || {};
+  if (match.camp ? (match.camp.watch || T.campeonato === false) : T.exibicao === false) return false;
+  return swapSpecialsList().length > 0;
+}
+// os atletas dos times dos jogadores (o parceiro da CPU também), na ordem dos times
+const swapSpecialsList = () => match.teams.filter(t => t.human).flatMap(t => match.teamPlayers(t.id));
+function openSwapSpecials() {
+  const m = match, tech = !m.camp && m.consumables.length;
+  hud.swapSp = { m, list: swapSpecialsList(), i: 0, after: () => { if (tech && match === m) openTechPause(); else hud.actions.resume(); } };
+  mode = 'paused';
+  hud.open('swap-sp');
 }
 function openTechPause() {
   const humans = match.teams.filter(t => t.human).map(t => t.id);
@@ -594,6 +619,7 @@ function frame(now) {
   if (!exportMode) frameStep(dt);
 }
 function frameStep(dt) {
+  if (match && !match.demo && (mode === 'play' || mode === 'paused')) music.stop(); // 5.0: a partida começou: a música dos menus some
   menuPort.poll();
   for (const p of Object.values(ports)) p.poll();
   const escTapped = keyboard.tapped.has('Escape');
@@ -662,7 +688,7 @@ function frameStep(dt) {
       tutorial.input(ports);
       consumeAll();
     } else {
-      acc += dt * match.timeScale * slowFactor();
+      acc += dt * match.timeScale * slowFactor() * tutFactor();
       while (acc >= DT) {
         match.step(DT, ports);
         consumeAll();
@@ -676,6 +702,9 @@ function frameStep(dt) {
     if (match.story) story.onMatchEvent(e, match);
     if (e.type === 'over' && match.story) storyOverT = 3;
     if (e.type === 'swap' && match.story && mode === 'play') openSwapBag();
+    // 5.0 Exibição e Campeonato: na troca de lado, os jogadores podem trocar os especiais (editor da Partida →
+    // Especiais 50% e 100% → Troca de especiais na partida); na Exibição, depois vem a pausa técnica
+    else if (e.type === 'swap' && mode === 'play' && swapSpecialsOn()) openSwapSpecials();
     // 5.0 Exibição: a pausa técnica acontece na troca de lado (cada atleta escolhe 1 consumível; a CPU também consome)
     else if (e.type === 'swap' && !match.story && !match.demo && !match.camp && mode === 'play' && match.consumables.length) openTechPause();
     // 5.0: fim de set (melhor de 3): intervalo e depois a escolha / o sorteio do próximo set
@@ -714,7 +743,7 @@ function frameStep(dt) {
   weatherFx.update(mode === 'paused' ? 0 : dt);
   beachLife.update(mode === 'paused' || (match && match.tiltPause) ? 0 : dt);
 
-  const animDt = mode === 'play' ? dt * slowFactor() : dt;
+  const animDt = mode === 'play' ? dt * slowFactor() * tutFactor() : dt;
   time += animDt;
   if (mode !== 'paused') {
     view.update(animDt, time);
@@ -731,5 +760,5 @@ function frameStep(dt) {
 requestAnimationFrame(frame);
 
 // ganchos de depuração
-window.__rf = { get match() { return match; }, get mode() { return mode; }, hud, scene, camera, view, select, arena, story, finishStoryMatch: won => finishStoryMatch(won), newMatch: (...a) => newMatch(...a), renderer,
+window.__rf = { get match() { return match; }, get mode() { return mode; }, hud, music, scene, camera, view, select, arena, story, finishStoryMatch: won => finishStoryMatch(won), newMatch: (...a) => newMatch(...a), renderer,
   setExportMode: on => { exportMode = !!on; }, frameStep: dt => frameStep(dt) };

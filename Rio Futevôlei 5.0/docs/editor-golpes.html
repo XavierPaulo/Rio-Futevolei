@@ -180,7 +180,7 @@ button:disabled { opacity: .45; cursor: default; }
   <section id="pane-tilt" class="ia" hidden aria-labelledby="tab-tilt">
     <div class="card">
       <h4>Golpes do Modo Tilt</h4>
-      <p class="hint">Em qualquer toque: □ (X no Xbox) e ○ (B no Xbox), no chão e no ar. Segurando o botão a hitbox aparece; a bola entrando nela para o tempo e a seta aponta para onde a bola vai (○ no ar vai direto para o parceiro, sem pausa). 5.0: a parte da hitbox em que a bola entra escolhe o nome e a animação do golpe (editor da Partida); os nomes por toque abaixo são os de reserva. Especiais: LB LB / X X ataque e RB RB / B B defesa (editor da Partida). Grava em src/data/tilt.js.</p>
+      <p class="hint">Em qualquer toque: □ (X no Xbox) e ○ (B no Xbox), no chão e no ar. Segurando o botão a hitbox aparece; a bola entrando nela para o tempo e a seta aponta para onde a bola vai (5.0: ○ no ar também é mirado; o próximo toque do time ganha o bônus do passe no ar, no editor da Partida). 5.0: a parte da hitbox em que a bola entra escolhe o nome e a animação do golpe (editor da Partida); os nomes por toque abaixo são os de reserva. Especiais: LB LB / X X ataque e RB RB / B B defesa (editor da Partida). Grava em src/data/tilt.js.</p>
     </div>
     <div class="ia-cols" id="tilt-edit"></div>
   </section>
@@ -320,7 +320,7 @@ const MODELS = {
 const LEGACY = { simetrica: 'balistica', impulso: 'topspin', assimetrica: 'arrasto', plato: 'backspin', linear: 'cravada', suave: 'largadinha' };
 const modelOf = id => (MODELS[id] ? id : LEGACY[id] || 'balistica');
 // velocidade da bola do golpe (traj.pace), igual a PACE em src/engine/trajectory.js
-const PACE = { rapida: { name: 'Rápida', rate: 1.3 }, normal: { name: 'Normal', rate: 1 }, lenta: { name: 'Lenta', rate: 0.7 } };
+const PACE = { ultra: { name: 'Ultra', rate: 1.75 }, forte: { name: 'Forte', rate: 1.5 }, rapida: { name: 'Rápida', rate: 1.3 }, normal: { name: 'Normal', rate: 1 }, lenta: { name: 'Lenta', rate: 0.7 } };
 // Física: o próprio motor do jogo (src/engine/trajectory.js), carregado pelo módulo do
 // visualizador. Até ele chegar, as curvas mostram "carregando".
 let TRAJ = null;
@@ -1506,8 +1506,8 @@ document.getElementById('sim-run').addEventListener('click', async e => {
 // ---------- Modo Tilt (src/data/tilt.js; lido por src/tilt.js) ----------
 // padrão igual a src/data/tilt.js; no modo local é lido do código
 const TILTD = {
-  ground: { A: { name: 'Bola rápida', dist: 9, radius: 1.7, apex: 2.8, model: 'arrasto', pace: 'rapida' }, B: { name: 'Bola precisa', dist: 3.6, radius: 0.6, apex: 4.8, model: 'backspin', pace: 'lenta' } },
-  air: { A: { name: 'Cortada 45°', dist: 9, radius: 1.7, angle: 45, model: 'balistica', pace: 'rapida' }, B: { name: 'No parceiro', radius: 1, apex: 4.2, model: 'backspin', pace: 'normal' } },
+  ground: { A: { name: 'Bola rápida', dist: 9, radius: 1.7, apex: 2.8, model: 'arrasto', pace: 'rapida', reach: 1.35 }, B: { name: 'Bola precisa', dist: 3.6, radius: 0.6, apex: 4.8, model: 'backspin', pace: 'lenta', reach: 1.35 } },
+  air: { A: { name: 'Cortada 45°', dist: 9, radius: 1.7, angle: 45, model: 'balistica', pace: 'rapida', reach: 1.35 }, B: { name: 'No parceiro', dist: 3.6, radius: 1, apex: 4.2, model: 'backspin', pace: 'normal', reach: 1.35 } },
   names: {
     1: { ground: { A: 'Domínio de peito', B: 'Domínio de pé' }, air: { A: 'Cabeça', B: 'Shark (bloqueio)' } },
     2: { ground: { A: 'Passe de ombro', B: 'Na fita' }, air: { A: 'Ataque de segunda', B: 'Levantada de cabeça' } },
@@ -1581,7 +1581,7 @@ const TILT_COLOR = { A: '#ff3b4f', B: '#3d8bff', S: '#ffc21a', D: '#ff8a1f' };
 const tiltKind = base => (base.startsWith('specialDefs.') ? 'S' : base === 'carrinho' ? 'D' : base.split('.')[1]);
 // 5.0: área como está no jogo (tracejada) na vista de cima, quando mudou
 function tiltGhostTop(base, p) {
-  if (!baseline || !LOCAL || base === 'air.B') return '';
+  if (!baseline || !LOCAL) return '';
   const B = JSON.parse(baseline).TILTD, o0 = base.split('.').reduce((o, k) => (o == null ? o : o[k]), B), o = getPath(base);
   if (!o0 || !o || (+o0.dist === +o.dist && +o0.radius === +o.radius)) return '';
   const X = x => CM + (x + 9) * CS, Z = z => CM + (z + 4.5) * CS;
@@ -1594,8 +1594,7 @@ function tiltPreview(base) {
   // 5.0: o especial cai na área da bola simples do tipo × a precisão do nível (mostra a do 100%)
   if (kind === 'S' && P5 && P5.niveis) { const tp = ((P5.especiais || {})[base.split('.')[1]] || {}).tipo === 'defesa' ? 'B' : 'A'; r = Math.max(0.05, (+(TILTD.ground[tp] || {}).radius || 1.5) * (+(P5.niveis['100'] || {}).area || 1)); }
   let tx, tz, ring = '', label;
-  if (base === 'air.B') { const mt = mateFor(p[0], p[1]); tx = mt.x; tz = mt.z; label = 'PARCEIRO'; }
-  else {
+  { // 5.0: ○ no ar também é mirado (sem ir direto no parceiro)
     const d = Math.max(0, +b.dist || 0);
     tx = p[0] + d; tz = p[1];
     // o carrinho não tem seta para girar: vai sempre reto, rumo à rede
@@ -1630,7 +1629,7 @@ function tiltSideSpec(base, src) {
   if (fixedBand) o = { ...o, band: [0, (+(P5.hitboxEspecial || {}).ate || 1.4) * (+P5.alturaAtleta || 1.85)] };
   const airA = base === 'air.A', airB = base === 'air.B', hb = Array.isArray(o.band);
   const y0 = hb ? Math.min(base === 'carrinho' ? 0.4 : 3, (o.band[0] + o.band[1]) / 2) : base.startsWith('air.') ? 2.2 : 0.8;
-  const dist = airB ? Math.abs(mateFor(TSP_X, -1.2).x - TSP_X) : Math.max(0.5, +o.dist || 1);
+  const dist = Math.max(0.5, +o.dist || 1); // 5.0: ○ no ar também é mirado (usa dist)
   // □ no ar: como no jogo, a bola sobe d·tan(ângulo)/4 acima do contato
   const apex = airA ? y0 + dist * Math.tan((+o.angle || 45) * Math.PI / 180) / 4 : +o.apex || 3;
   return { o, fixedBand, airA, airB, hb, y0, dist, apex, col: TILT_COLOR[tiltKind(base)], traj: { model: o.model, apex, launch: o.launch || 0, bend: 0, pace: o.pace } };
@@ -1662,9 +1661,9 @@ function drawTiltSide(canvas, G0) {
     g.fillStyle = c; g.beginPath(); g.arc(x, y, r * dpr, 0, 7); g.fill();
     if (ring) { g.strokeStyle = col('--surface'); g.lineWidth = 2 * dpr; g.stroke(); }
   };
-  // 5.0: hitbox em 3 partes de X / B (cores e alturas do editor da Partida) com o alcance de "Segurar e mirar"
+  // 5.0: hitbox em 3 partes de X / B (cores e alturas do editor da Partida) com o alcance da própria bola
   if (!s.hb && P5 && P5.zonas) {
-    const H = +P5.alturaAtleta || 1.85, reach = holdReach(), feet = base.startsWith('air.') ? Math.max(0, s.y0 - 1.3) : 0;
+    const H = +P5.alturaAtleta || 1.85, reach = +s.o.reach || holdReach(), feet = base.startsWith('air.') ? Math.max(0, s.y0 - 1.3) : 0;
     let lo = 0;
     for (const k of ['inferior', 'tronco', 'superior']) {
       const z = P5.zonas[k], hi = Math.max(lo + 0.05, (+z.ate || 0) * H);
@@ -1712,8 +1711,8 @@ function drawTiltSide(canvas, G0) {
     // alças: pico (altura máxima / ângulo) e destino final (distância)
     const end = ph.pts[ph.pts.length - 1], ey = Math.max(0.15, end.y);
     dot(PX(peak.x), PY(peak.y), s.col, 6, true);
-    if (!s.airB) dot(PX(end.x), PY(ey), s.col, 7, true);
-    canvas._handles = { peak: [PX(peak.x), PY(peak.y)], end: s.airB ? null : [PX(end.x), PY(ey)] };
+    dot(PX(end.x), PY(ey), s.col, 7, true); // 5.0: ○ no ar também tem distância
+    canvas._handles = { peak: [PX(peak.x), PY(peak.y)], end: [PX(end.x), PY(ey)] };
     if (info) info.innerHTML = `Destino a <b>${fmt(s.dist)} m</b> · tempo no ar <b>${fmt((ph.sc.T || 0) / (ph.sc.rate || 1))} s</b> · altura máxima <b>${fmt(peak.y)} m</b>${netHit ? ' · <b style="color:var(--warn)">bate na rede</b>' : ''}${ghostTxt}`;
   }
   dot(PX(TSP_X), PY(s.y0), col('--fg'), 6);
@@ -1723,7 +1722,7 @@ function tiltViews(base, hb) {
   return `<div class="tsp-views">
       <div><h4 class="sub-h">Vista de cima · seta e área</h4><div data-tlprev="${base}">${tiltPreview(base)}</div></div>
       <div><h4 class="sub-h">Vista de lado · trajetória até o destino${hb ? ' e hitbox' : ''}</h4><canvas data-tside="${base}" class="tsp-side" aria-label="Trajetória da bola até o destino"></canvas>
-        <p class="hint" data-tsinfo></p><p class="hint">Arraste ${base === 'air.B' ? '' : 'o ponto do destino (distância) e '}o do pico (${base === 'air.A' ? 'ângulo de saída' : 'altura máxima'})${hb ? (base.startsWith('specialDefs.') ? '; a bolinha verde muda o alcance' : '; as bolinhas verdes mudam a hitbox (altura mínima, máxima e alcance)') : ''}.</p></div>
+        <p class="hint" data-tsinfo></p><p class="hint">Arraste o ponto do destino (distância) e o do pico (${base === 'air.A' ? 'ângulo de saída' : 'altura máxima'})${hb ? (base.startsWith('specialDefs.') ? '; a bolinha verde muda o alcance' : '; as bolinhas verdes mudam a hitbox (altura mínima, máxima e alcance)') : ''}.</p></div>
     </div>`;
 }
 function renderTiltTab() {
@@ -1753,11 +1752,11 @@ function renderTiltTab() {
     return `<div class="card tsp-edit"><h4>${pos === 'ground' ? `Segurar ${TILT_BTN[k]} · no chão` : `${PB('C')} + ${PB(k)} · ${k === 'A' ? 'ataque' : 'defesa'} no ar`}</h4>
       ${tiltViews(p, false)}
       ${txtF(p + '.name', 'Nome da bola')}
-      ${airB ? numF(p + '.radius', 'Raio da área no parceiro', 'm (diâmetro = 2 × raio)', 0.2, 3, 0.05)
-        : numF(p + '.dist', 'Distância', 'm, na direção da seta', 1, 18, 0.1) + numF(p + '.radius', 'Raio da área', 'm', 0.2, 4, 0.05)}
+      ${numF(p + '.dist', 'Distância', 'm, na direção da seta', 1, 18, 0.1) + numF(p + '.radius', 'Raio da área', 'm', 0.2, 4, 0.05)}
       ${airA ? numF(p + '.angle', 'Ângulo de saída', 'graus (a altura máxima sai dele)', 10, 75, 1) : numF(p + '.apex', 'Altura máxima', 'm', 0.5, 9, 0.05)}
+      ${numF(p + '.reach', 'Alcance da hitbox', 'm, para a frente e para trás (a largura é igual em todos)', 0.5, 4, 0.05)}
       ${trajF(p, o)}
-      ${airB ? '<p class="hint">Vai direto para a região do parceiro, sem pausa e sem seta.</p>' : ''}
+      ${airB ? '<p class="hint">Mirado com a seta, como os outros; o próximo toque do time ganha o bônus do passe no ar (editor da Partida).</p>' : ''}
     </div>`;
   };
   const names = `<div class="card"><h4>Nome do golpe em cada toque</h4><div class="tl-scroll"><table class="mtable tl-names"><thead><tr><th>Toque</th><th>Chão □</th><th>Chão ○</th><th>Ar □</th><th>Ar ○</th></tr></thead><tbody>
@@ -1800,7 +1799,7 @@ function renderTiltTab() {
     <div class="row"><label>Padrão</label><div class="ctl"><button type="button" data-tlsp="reset" data-id="${id}" ${dis}>Voltar ao padrão</button></div></div>
   </div>`;
   const ctl = `<div class="card tsp-edit"><h4>Segurar ${PB('A')} / ${PB('B')} e mirar (5.0)</h4>
-    <p class="hint">Alcance da hitbox, andar segurando, giro da seta e pausa máxima agora ficam no <a href="editor-partida.html">editor da Partida 5.0</a> → aba <b>Controle (botões)</b>, junto com o resto de cada botão. Alcance de agora: ${fmt(holdReach())} m.</p>
+    <p class="hint">Andar segurando, giro da seta e pausa máxima agora ficam no <a href="editor-partida.html">editor da Partida 5.0</a> → aba <b>Controle (botões)</b>, junto com o resto de cada botão. 5.0: o alcance da hitbox agora é de cada golpe (campo Alcance da hitbox em cada card); o da Partida (${fmt(holdReach())} m) só vale para quem não tiver o seu.</p>
     <p class="hint">As 3 partes da hitbox (alturas e cores) e os golpes de cada parte ficam no <a href="editor-partida.html">editor da Partida 5.0</a>; elas aparecem nas vistas de lado abaixo. Tracejado cinza nas vistas = como está no jogo agora, para comparar com o que você mudou.</p></div>`;
   box.innerHTML = ctl + ball('ground', 'A') + ball('ground', 'B') + ball('air', 'A') + ball('air', 'B') + carCard + names +
     `<div class="card"><h4>Especiais da 5.0</h4><p class="hint">Quais especiais entram em cada botão (LB LB e X X ataque, RB RB e B B defesa) e o nível de cada um (50% ou 100%) ficam no <a href="editor-partida.html">editor da Partida 5.0</a>, aba Especiais. Aqui se edita a trajetória de cada um.</p></div>` + spEdit;

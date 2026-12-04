@@ -50,6 +50,8 @@
 .pd-ico .pad-pill { display: inline-block; min-width: 26px; padding: 1px 6px; border-radius: 8px; background: #1d1a2b; color: #fff; font: 900 13px/18px var(--body); text-align: center; }
 .act-card h4 { display: flex; align-items: center; gap: 8px; }
 @media (max-width: 560px) { .sp-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.pdg-ed { margin: 8px 0; padding-top: 34px; } .pdg-ed-pad { position: relative; width: min(560px, 100%); cursor: crosshair; } .pdg-ed-pad img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.pdg-ed-b { position: absolute; transform: translate(-50%, -50%); min-width: 26px; padding: 1px 5px; border-radius: 9px; background: #1d1a2b; color: #fff; font: 800 12px/16px sans-serif; text-align: center; border: 2px solid #fff; pointer-events: none; } .pdg-ed-b.on { background: #e2231a; }
 </style>
 </head>
 <body>
@@ -85,6 +87,7 @@ import { settings } from '../src/ui/settings.js';
 import { clone, esc, saver, row, text, num, select, check, color, button, pad, padPicker, padStyle } from './editores.js';
 import { V5, PAD_BUTTONS, PAD_ACTIONS, ACTION_DEFAULT, padIndex } from '../src/v5.js';
 import { padGlyph } from '../src/ui/padIcons.js';
+import { DIAGRAM_DEFAULT } from '../src/ui/padDiagram.js';
 const P = a => pad(a), P2 = a => `${pad(a)} ${pad(a)}`; // nomes dos botões no controle escolhido
 
 const original = JSON.stringify(P5);
@@ -165,10 +168,12 @@ if (!data.controle) data.controle = {};
 { const C = data.controle;
   C.botoes = { ...ACTION_DEFAULT, ...(C.botoes || {}) };
   if (C.menuSegurar === undefined) C.menuSegurar = 2; // 5.0: padrão de controle dos menus
+  if (C.modoPadrao !== 'classico') C.modoPadrao = 'novo'; // 5.0: o jogo começa no modo Padrão (antigo Novo)
+  C.desenho = { ...clone(DIAGRAM_DEFAULT), ...(C.desenho || {}) }; C.desenho.pontos = { ...DIAGRAM_DEFAULT.pontos, ...(C.desenho.pontos || {}) }; // 5.0: arte do joystick
   C.andar = { velocidade: 5.4, aceleracao: 38, ...(C.andar || {}) };
   C.pulo = { forca: 5.4, ...(C.pulo || {}) };
   C.carrinho = { velocidade: 7.4, duracao: 0.42, recuperacao: 0.6, ...(C.carrinho || {}) };
-  C.mira = { giro: 360, pausaMax: 3, andarSegurando: 0.75, alcance: 1.35, setaInicio: 0.7, setaFim: 1.4, setaCurva: 2, setaTempo: 3, areaInicio: 0.8, areaFim: 1.3, tremorMax: 0.2, tremorSome: 0.5, setaOpacidade: 0.15, setaTransicao: 0.4, ...(TILT.controle || {}), ...(C.mira || {}) }; }
+  C.mira = { giro: 360, pausaMax: 3, andarSegurando: 0.75, alcance: 1.35, setaInicio: 0.7, setaFim: 1.4, setaCurva: 2, setaTempo: 3, areaInicio: 0.8, areaFim: 1.3, tremorMax: 0.2, tremorSome: 0.5, ...(TILT.controle || {}), ...(C.mira || {}) }; delete C.mira.setaOpacidade; delete C.mira.setaTransicao; } // 5.0: o Modo Seta foi removido
 const heightOf = id => +data.alturas[id] || H();
 const spName = id => (TILT.specialDefs[id] && TILT.specialDefs[id].name) || (MOVES[id] ? MOVES[id].name.replace('!', '') : id);
 
@@ -260,12 +265,13 @@ function secHitbox(ed) {
     ed.append(c);
   }
   ed.append(card('Ataque depois de passes e Banana Shot', fields(
-    col(row('Bônus por passe', slider(Math.round((+data.bonusPasse || 0) * 100), v => { data.bonusPasse = v / 100; changed(); }, { min: 0, max: 60, step: 1, unit: '%' }))),
+    col(row('Bônus por passe', slider(Math.round((+data.bonusPasse || 0) * 100), v => { data.bonusPasse = v / 100; changed(); }, { min: 0, max: 60, step: 1, unit: '%' })),
+      row('Bônus do passe no ar (B com pulo)', slider(Math.round((+data.bonusPassePulo || 0) * 100), v => { data.bonusPassePulo = v / 100; changed(); }, { min: 0, max: 100, step: 1, unit: '%' }))),
     col(row('Curva do Banana Shot', slider(+data.bananaCurva || 1.4, v => { data.bananaCurva = v; changed(); }, { min: 0, max: 4, step: 0.1, unit: 'm' })))),
     fields(
       col(row('Alvo falso: distância mínima', slider(+BA().min, v => { BA().min = v; changed(); }, { min: 0, max: 4, step: 0.05, unit: 'm' }))),
       col(row('Alvo falso: distância máxima', slider(+BA().max, v => { BA().max = v; changed(); }, { min: 0, max: 4, step: 0.05, unit: 'm' })))),
-    hint('A cada passe antes do ataque, a bola do ataque fica esta porcentagem mais precisa e mais forte, acumulando: com 25%, atacar no 2º toque dá +25% e no 3º toque +50%. Assim não compensa atacar sempre logo no 1º ou 2º toque. A curva é quanto a bola do Banana Shot desvia para o lado no meio do caminho. No Banana Shot a ajuda visual mostra 3 alvos, cada um com a sua trajetória: o verdadeiro e 2 falsos, cada falso sorteado entre a distância mínima e a máxima do verdadeiro, em linha reta.')));
+    hint('A cada passe antes do ataque, a bola do ataque fica esta porcentagem mais precisa e mais forte, acumulando: com 25%, atacar no 2º toque dá +25% e no 3º toque +50%. Assim não compensa atacar sempre logo no 1º ou 2º toque. O passe com B no ar é mirado e dá ao próximo toque do time mais o bônus do passe no ar (soma ao bônus por passe, só nesse toque). A curva é quanto a bola do Banana Shot desvia para o lado no meio do caminho. No Banana Shot a ajuda visual mostra 3 alvos, cada um com a sua trajetória: o verdadeiro e 2 falsos, cada falso sorteado entre a distância mínima e a máxima do verdadeiro, em linha reta.')));
   { const A = data.aproximacao;
     ed.append(card('Chegar até a bola', fields(
       col(row('Desliza se a bola estiver a mais de', slider(+A.perto, v => { A.perto = v; changed(); }, { min: 0.1, max: 1.5, step: 0.05, unit: 'm' })),
@@ -366,6 +372,14 @@ function secEspeciais(ed) {
   }
   ed.append(card('', el('div', 'title-row', '<h2>⭐ Especiais 50% e 100%</h2>'), slots,
     hint(`Na seleção ("Escolha sua dupla"), o jogador escolhe para cada atleta qual especial de ataque vai no ${P2('L')} (50%) e qual no ${P2('A')} (100%), e qual de defesa vai no ${P2('R')} (50%) e qual no ${P2('B')} (100%). O mesmo especial não pode estar nos dois botões do mesmo tipo. A CPU recebe especiais sorteados (a parceira pode ser trocada na seleção).`)));
+
+  // 5.0: troca de especiais na troca de lado (Exibição e Campeonato)
+  data.trocaEspeciais = data.trocaEspeciais || { exibicao: true, campeonato: true };
+  const TE = data.trocaEspeciais;
+  ed.append(card('Troca de especiais na partida', fields(
+    row('Exibição', check('trocar os especiais na troca de lado', TE.exibicao !== false, v => { TE.exibicao = v; changed(); })),
+    row('Campeonato', check('trocar os especiais na troca de lado', TE.campeonato !== false, v => { TE.campeonato = v; changed(); }))),
+    hint('Em cada troca de lado, a partida para e abre a tela "Troque os especiais": um atleta por vez (os dos jogadores e o parceiro da CPU), cada botão com qualquer especial ligado em "Cada especial" (não só os do próprio atleta). No modo de controle Padrão são 2 (ataque e defesa); no Clássico, os 4 botões. Na Exibição, a pausa técnica vem logo depois. No Modo História a troca de lado continua com a tela dela (só os especiais aprendidos).')));
 
   // força e precisão por nível, com prévia
   const simA = (TILT.ground && TILT.ground.A && +TILT.ground.A.radius) || 1.7, simB = (TILT.ground && TILT.ground.B && +TILT.ground.B.radius) || 1.2;
@@ -629,6 +643,40 @@ function secControle(ed) {
     padDiagram(),
     row('Botões', button('Voltar os botões ao padrão', () => { C.botoes = { ...ACTION_DEFAULT }; changed(); render(); }))));
 
+  // 5.0: modo de controle com que o jogo começa (o jogador ainda troca em Configurações → Controles → Modo de controle)
+  ed.append(card('Modo de controle inicial',
+    row('O jogo começa no', select([['novo', 'Padrão (especial no ' + btnName(+C.botoes.L) + ' / ' + btnName(+C.botoes.R) + ')'], ['classico', 'Clássico (especial com dois toques)']], C.modoPadrao, v => { C.modoPadrao = v; changed(); })),
+    hint('Vale para todos os jogadores (J1 a J4). Quem já escolheu outro modo no jogo volta para este uma vez quando ele muda aqui; depois a escolha de cada jogador fica salva.')));
+
+  // 5.0: arte do joystick da escolha do modo de controle e da tela de Comandos — clique na imagem para pôr o botão escolhido
+  { const D = C.desenho;
+    const KEYS = [...PAD_BUTTONS.map(b => [String(b.i), `${b[padSt()]} · ${b.lugar}`]), ['dpad', 'Direcional']];
+    let sel = '0';
+    const prev = el('div', 'pdg-ed');
+    const paint = () => {
+      const W = +D.largura || 1518, Hh = +D.altura || 993;
+      prev.innerHTML = `<div class="pdg-ed-pad" style="aspect-ratio:${W} / ${Hh}"><img src="../${esc(D.imagem)}" alt="" draggable="false">${Object.entries(D.pontos).map(([k, [x, y]]) => `<span class="pdg-ed-b ${k === sel ? 'on' : ''}" style="left:${(x / W * 100).toFixed(2)}%;top:${(y / Hh * 100).toFixed(2)}%">${k === 'dpad' ? '✥' : k === '10' ? 'LS' : k === '11' ? 'RS' : esc(btnName(+k).replace(' (apertar)', ''))}</span>`).join('')}</div>`;
+      prev.querySelector('.pdg-ed-pad').onclick = e => {
+        const r = e.currentTarget.getBoundingClientRect();
+        D.pontos[sel] = [Math.round((e.clientX - r.left) / r.width * W), Math.round((e.clientY - r.top) / r.height * Hh)];
+        changed(); paint(); xy();
+      };
+    };
+    const xs = num(0, v => { D.pontos[sel] = [v, D.pontos[sel][1]]; changed(); paint(); }, { min: -400, max: 4000 });
+    const ys = num(0, v => { D.pontos[sel] = [D.pontos[sel][0], v]; changed(); paint(); }, { min: -400, max: 4000 });
+    const xy = () => { xs.value = D.pontos[sel][0]; ys.value = D.pontos[sel][1]; };
+    xy(); paint();
+    ed.append(card('Desenho do controle (Modo de controle e Comandos)',
+      row('Mostrar', check('mostrar o joystick (desligado: a lista de botões de antes)', D.mostrar !== false, v => { D.mostrar = v; changed(); })),
+      fields(col(row('Imagem', text(D.imagem, v => { D.imagem = v; changed(); paint(); }, { max: 120 })),
+        row('Largura da imagem', num(+D.largura, v => { D.largura = v; changed(); paint(); }, { min: 1, max: 8000 })),
+        row('Altura da imagem', num(+D.altura, v => { D.altura = v; changed(); paint(); }, { min: 1, max: 8000 }))),
+        col(row('Botão', select(KEYS, sel, v => { sel = v; xy(); paint(); })), row('X (px)', xs), row('Y (px)', ys),
+          row('Posições', button('Voltar as posições ao padrão', () => { D.pontos = clone(DIAGRAM_DEFAULT.pontos); changed(); paint(); xy(); })))),
+      prev,
+      hint('Onde fica o ícone de cada botão em cima da arte. Escolha o botão e clique no lugar dele na imagem (ou digite X e Y em pixels da imagem; Y negativo = acima da imagem, para os gatilhos LT / RT, que ficam atrás do controle). A imagem fica na pasta do jogo (assets/ui/); largura e altura são as da imagem em pixels. No teclado, a tela de Comandos continua com a lista de teclas.')));
+  }
+
   // mover
   ed.append(card('', el('h4', '', '<span class="pd-ico"><span class="pad-pill">✥</span></span> Mover · analógico esquerdo e direcional (fixos)'),
     fields(col(row('Velocidade de corrida', slider(+C.andar.velocidade, v => { C.andar.velocidade = v; changed(); }, { min: 2, max: 9, step: 0.1, unit: 'm/s' }))),
@@ -637,13 +685,12 @@ function secControle(ed) {
 
   // ataque e defesa (segurar e mirar)
   ed.append(actCard('A', 'Ataque', 'Segure: a hitbox em 3 partes aparece; quando a bola entra nela o jogo para e você mira com o analógico (soltar bate). Bola rápida, longa e menos precisa. Dois toques rápidos = especial de ataque 100% (também durante a mira). Com o pulo, golpe no ar. No saque: saque forte. Nos menus: muda a opção para a esquerda.'));
-  ed.append(actCard('B', 'Defesa', 'Segure: igual ao ataque, mas a bola sai alta, curta e precisa (no ar vai direto para o parceiro). Dois toques rápidos = especial de defesa 100% (levantada perfeita no 1º e 2º toque). No saque: saque viagem. Nos menus: leva o cursor ao Voltar.'));
+  ed.append(actCard('B', 'Defesa', 'Segure: igual ao ataque, mas a bola sai alta, curta e precisa (no ar também é mirado e dá o bônus do passe no ar). Dois toques rápidos = especial de defesa 100% (levantada perfeita no 1º e 2º toque). No saque: saque viagem. Nos menus: leva o cursor ao Voltar.'));
   ed.append(card('Segurar ataque / defesa e mirar', fields(
-    col(row('Alcance da hitbox', slider(+C.mira.alcance, v => { C.mira.alcance = v; changed(); }, { min: 0.6, max: 3, step: 0.05, unit: 'm' })),
-      row('Andar segurando', slider(+C.mira.andarSegurando, v => { C.mira.andarSegurando = v; changed(); }, { min: 0, max: 1, step: 0.05, unit: '× normal' }))),
+    col(row('Andar segurando', slider(+C.mira.andarSegurando, v => { C.mira.andarSegurando = v; changed(); }, { min: 0, max: 1, step: 0.05, unit: '× normal' }))),
     col(row('Giro da seta', slider(+C.mira.giro, v => { C.mira.giro = v; changed(); }, { min: 60, max: 1080, step: 10, unit: '°/s' })),
       row('Pausa máxima mirando', slider(+C.mira.pausaMax, v => { C.mira.pausaMax = v; changed(); }, { min: 0.5, max: 8, step: 0.1, unit: 's' })))),
-    hint('Modelo Padrão (o oficial): a seta parte da direção para onde o atleta anda, só aparece quando o direcional aponta e gira a partir dali. Alcance: até onde, para a frente e para trás, a hitbox pega a bola. Andar segurando: velocidade enquanto segura o botão. Modelo Giro: a seta gira pelo caminho mais curto até onde o analógico aponta. Modelo Direta: a seta aponta na hora para onde o analógico está; sem direção, todo golpe (especiais também) começa reto para a rede, e soltando o analógico a seta fica na última direção. Giro da seta: quão rápido a seta gira no modelo Giro (360 = uma volta por segundo). Pausa máxima: depois disso o golpe sai sozinho. As alturas das 3 partes ficam na aba Hitbox; a trajetória de cada bola, no editor de Golpes.')));
+    hint('Modelo Padrão (o oficial): a seta parte da direção para onde o atleta anda, só aparece quando o direcional aponta e gira a partir dali. O alcance da hitbox de cada golpe fica no editor de golpes (aba "Golpes do jogo"). Andar segurando: velocidade enquanto segura o botão. Modelo Giro: a seta gira pelo caminho mais curto até onde o analógico aponta. Modelo Direta: a seta aponta na hora para onde o analógico está; sem direção, todo golpe (especiais também) começa reto para a rede, e soltando o analógico a seta fica na última direção. Giro da seta: quão rápido a seta gira no modelo Giro (360 = uma volta por segundo). Pausa máxima: depois disso o golpe sai sozinho. As alturas das 3 partes ficam na aba Hitbox; a trajetória de cada bola, no editor de Golpes.')));
 
   // 5.0: a seta estica durante a pausa (e a câmera treme passando do tamanho normal)
   const pct = v => Math.round(v * 100) + '%';
@@ -666,12 +713,6 @@ function secControle(ed) {
       row('Tremor some em', slider(+C.mira.tremorSome, v => { C.mira.tremorSome = v; changed(); }, { min: 0.05, max: 2, step: 0.05, unit: 's' })))),
     hint('Na pausa da mira (golpes de X e B e especiais), a seta começa em "Seta no começo" × a distância da bola e estica até "Seta no fim da pausa" × em "Tempo para a seta crescer" (menos tempo = cresce mais rápido; se for maior que a pausa máxima, a seta não chega ao fim). A bola cai sempre na ponta da seta, e a área onde ela cai cresce junto. Soltando antes, vale o tamanho daquele momento. Trocar pelo especial no meio da mira volta a seta ao começo. A CPU segue a mesma regra: escolhe o tamanho que leva a bola aonde ela quer. Enquanto o botão está segurado, a câmera treme desde o começo, mais forte quanto mais estica, até o tremor máximo (como referência: golpe forte 0,08, especial 0,35). Ao soltar, o tremor some aos poucos.'),
     curveHint));
-
-  // 5.0: Modo Seta (experimental, no menu inicial)
-  ed.append(card('Modo Seta (experimental)', fields(
-    col(row('Transparência da Seta Presente', slider(+C.mira.setaOpacidade, v => { C.mira.setaOpacidade = v; changed(); }, { min: 0, max: 1, step: 0.05, unit: 'opaca (0 a 1)' }))),
-    col(row('Volta à transparência em', slider(+C.mira.setaTransicao, v => { C.mira.setaTransicao = v; changed(); }, { min: 0.05, max: 2, step: 0.05, unit: 's' })))),
-    hint('No Modo Seta a seta aponta para onde o atleta anda (copia o analógico) em vez da rede, e na mira gira a partir dali (como na mira Girando). Padrão (a antiga Seta Oculta, agora o modelo oficial da mira): a seta só aparece na mira quando o direcional aponta uma direção. Seta Presente: a seta fica sempre à vista com esta transparência (0,15 = 15%), fica opaca enquanto o botão está segurado e volta suavemente no tempo escolhido.')));
 
   // pulo
   const jh = () => { const v = +C.pulo.forca; return `sobe cerca de ${(v * v / 18).toFixed(2).replace('.', ',')} m e fica ${(2 * v / 9).toFixed(2).replace('.', ',')} s no ar`; };
@@ -796,7 +837,11 @@ function secTutorial(ed) {
   T.licoes.forEach((L, i) => ed.append(card(`Lição ${i + 1} · ${esc(TUT_INFO[L.id] || L.id)}`, fields(
     col(row('Título', text(L.titulo, v => { L.titulo = v; changed(); }, { max: 40 })),
       row('Repetições', slider(+L.repeticoes || 1, v => { L.repeticoes = v; changed(); }, { min: 1, max: 5, step: 1, unit: 'vezes' }))),
-    col(row('Texto', area(L.texto, v => { L.texto = v; })))))));
+    col(row(L.textoClassico != null || L.id === 'especial' ? 'Texto (modo Padrão)' : 'Texto', area(L.texto, v => { L.texto = v; })),
+      row('Texto no modo Clássico', area(L.textoClassico || '', v => { if (v.trim()) L.textoClassico = v; else delete L.textoClassico; })),
+      hint('Só aparece para quem joga no modo de controle Clássico. Vazio = o texto de cima vale para os dois modos.'))))));
+  ed.append(card('Fim de cada lição', row('Freio até parar', slider(T.freio ?? 1.8, v => { T.freio = v; changed(); }, { min: 0, max: 4, step: 0.1, unit: 's' })),
+    hint('Ao concluir uma lição, o tempo do jogo (atletas e bola) desacelera suave até parar nesse tempo; depois abre o cartão "Muito bem!". 0 = para na hora.')));
   ed.append(card('Cartão final', fields(
     col(row('Título', text(T.fim.titulo, v => { T.fim.titulo = v; changed(); }, { max: 40 }))),
     col(row('Texto', area(T.fim.texto, v => { T.fim.texto = v; }))))));

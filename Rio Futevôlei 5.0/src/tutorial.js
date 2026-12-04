@@ -8,6 +8,8 @@
 import { SPECIAL } from './config.js';
 import { V5 } from './v5.js';
 import { portrait } from './ui/portraits.js';
+import { formata } from './textos.js';
+import { settings } from './ui/settings.js';
 
 const OK_KEY = 'C'; // o botão de confirmar dos menus (A no Xbox, ✕ no PlayStation, a tecla de pulo no teclado)
 const turned = e => Math.abs(Math.atan2(Math.sin(e.tilt.angle - e.tilt.base), Math.cos(e.tilt.angle - e.tilt.base))) > 0.6;
@@ -50,7 +52,18 @@ export class Tutorial {
   get lesson() { return this.lessons[this.i]; }
   get check() { return this.lesson ? CHECKS[this.lesson.id] : null; }
   // o jogo para enquanto um cartão está aberto (início, lição concluída, fim)
-  get blocking() { return this.phase !== 'play'; }
+  get blocking() { return this.phase !== 'play' && this.phase !== 'slow'; }
+  // lição concluída: o tempo do jogo (atletas e bola) desacelera suave até parar em "freio" s
+  // (src/data/partida5.js → tutorial.freio); depois abre o cartão. main.js multiplica o tempo por isto.
+  get timeFactor() {
+    if (this.phase === 'slow') return 0.5 * (1 + Math.cos(Math.PI * Math.min(1, this.slowT / this.slowDur)));
+    return this.phase === 'done' ? 0 : 1;
+  }
+  brake() {
+    const d = +((V5.tutorial || {}).freio ?? 1.8);
+    if (!(d > 0)) { this.phase = 'done'; return; }
+    this.phase = 'slow'; this.slowT = 0; this.slowDur = d;
+  }
 
   nextLesson() {
     this.i++;
@@ -65,9 +78,12 @@ export class Tutorial {
     this.phase = 'intro';
     this.render();
   }
+  // 5.0: texto da lição no modo de controle do jogador 1 (Clássico usa textoClassico, se a lição tiver)
+  textOf(L) { return ((settings.ctrlModes || {})[1] === 'classico' && L.textoClassico) ? L.textoClassico : L.texto; }
   // texto com {A} {B}… trocados pelos ícones do controle do jogador 1
   fmt(t, size) {
-    return String(t || '').replace(/{(R2|L2|[ABCDLR])}/g, (_, k) => this.hud.ico(k, 1, size));
+    return formata(String(t || '')).replace(/{(R2|L2|[ABCDLR])}/g, // 5.0: [b], [cor=…] etc. (editor de textos)
+      (_, k) => this.hud.ico(k, 1, size));
   }
   render() {
     const L = this.lesson, ok = this.fmt(`{${OK_KEY}}`, 30);
@@ -84,7 +100,7 @@ export class Tutorial {
     if (this.phase === 'intro') {
       this.el.className = 'tut tut-card';
       this.el.innerHTML = `<div class="tut-head">${head(of)}</div>
-        <h2>${this.fmt(L.titulo, 32)}</h2><p>${this.fmt(L.texto, 32)}</p>
+        <h2>${this.fmt(L.titulo, 32)}</h2><p>${this.fmt(this.textOf(L), 32)}</p>
         <div class="tut-ok">Leu? ${ok} para começar</div>`;
     } else if (this.phase === 'done') {
       this.el.className = 'tut tut-card done';
@@ -94,19 +110,19 @@ export class Tutorial {
     } else {
       // praticando: o texto fica embaixo, menor
       this.el.className = 'tut tut-mini';
-      this.el.innerHTML = `<b>${this.fmt(L.titulo, 18)}${reps > 1 ? ` <em>${this.count} / ${reps}</em>` : ''}</b><p>${this.fmt(L.texto, 20)}</p>`;
+      this.el.innerHTML = `<b>${this.fmt(L.titulo, 18)}${reps > 1 ? ` <em>${this.count} / ${reps}</em>` : ''}</b><p>${this.fmt(this.textOf(L), 20)}</p>`;
     }
   }
   // um acerto da lição; completou as repetições: lição concluída
   score() {
     this.count++;
-    if (this.count >= Math.max(1, +this.lesson.repeticoes || 1)) { this.phase = 'done'; this.hud.pop('ISSO!', 'good'); }
+    if (this.count >= Math.max(1, +this.lesson.repeticoes || 1)) { this.brake(); this.hud.pop('ISSO!', 'good'); }
     else this.hud.pop('ISSO!', 'good');
     this.render();
   }
   // pausa → "Pular esta lição"
   skip() {
-    if (this.phase === 'play' || this.phase === 'intro') { this.phase = 'done'; this.render(); }
+    if (this.phase === 'play' || this.phase === 'intro' || this.phase === 'slow') { this.phase = 'done'; this.render(); }
   }
   // cartão aberto: o botão de confirmar avança (o jogo está parado)
   input(ports) {
@@ -128,6 +144,11 @@ export class Tutorial {
   }
   update(dt) {
     const ck = this.check, pl = this.pl;
+    if (this.phase === 'slow') { // desacelerando: terminou o freio, abre o cartão de lição concluída
+      this.slowT += dt;
+      if (this.slowT >= this.slowDur) { this.phase = 'done'; this.render(); }
+      return;
+    }
     if (this.phase !== 'play' || !ck) return;
     if (pl && this.last) { this.moved += Math.hypot(pl.x - this.last.x, pl.z - this.last.z); this.last = { x: pl.x, z: pl.z }; }
     if (ck.moved && this.moved > ck.moved) this.score();

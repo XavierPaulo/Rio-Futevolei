@@ -15,9 +15,15 @@
 //                  verdadeiro, em linha reta (sem área), cada um com a sua trajetória
 //   bonusPasse     a cada passe antes do ataque, + esta fração de precisão e força (acumula: 0.25 = +25% no
 //                  2º toque e +50% no 3º)
+//   bonusPassePulo passe com B no ar (mirado): o próximo toque do time ganha + esta fração de precisão e força,
+//                  somada ao bonusPasse (vale só nesse toque)
 //   aterrissagem   depois de um pulo, o atleta fica parado ao tocar o chão: max (s, agilidade 1) − porPonto
 //                  por ponto de agilidade acima de 1, nunca menos que min (s); arredonda em 0,00 s
-//   controle       aba Controle do editor: menuSegurar (s segurando Start nos menus = Pronto! direto),
+//   controle       aba Controle do editor: modoPadrao (modo de controle com que o jogo começa: 'novo' = o modo
+//                  "Padrão" (antigo Novo: especial no LB / RB) | 'classico'), desenho (arte do joystick na escolha
+//                  do modo de controle e na tela de Comandos: mostrar, imagem, largura/altura da imagem em px e pontos
+//                  = botão → [x, y] em px da imagem, onde vai o ícone; y negativo = acima da imagem),
+//                  menuSegurar (s segurando Start nos menus = Pronto! direto),
 //                  botoes (ação do jogo → botão do controle, pelo índice padrão:
 //                  0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 8 View · 9 Menu · 10 LS · 11 RS),
 //                  andar (velocidade m/s, aceleracao), pulo (forca = velocidade de subida m/s),
@@ -26,8 +32,6 @@
 //                  giro °/s, pausaMax s, andarSegurando ×, alcance m; a seta estica na pausa de
 //                  setaInicio a setaFim × a distância da bola em setaTempo s (velocidade de crescimento), com curva (t/setaTempo)^setaCurva, e a área de areaInicio
 //                  a areaFim × o raio; segurando, a câmera treme desde o início até tremorMax em setaFim e some em tremorSome s depois)
-//                  Modo Seta (experimental, menu inicial): na versão Presente a seta fica sempre à vista com
-//                  setaOpacidade (0..1) e fica opaca segurando o botão, voltando em setaTransicao s
 //   aproximacao    bola entrou na hitbox longe do corpo: o atleta desliza até ela antes do toque — perto (m: a
 //                  esta distância ou menos não desliza), velocidade (m/s), min e max (s de deslize)
 //   caraOuCoroa    sorteio no início da partida (e do set decisivo): quem ganha escolhe o saque ou o lado; o outro
@@ -46,6 +50,9 @@
 //   especiais      id → { tipo: ataque | defesa, ativo } — na seleção, cada atleta escolhe qual especial
 //                  do tipo vai no botão de 50% e qual no de 100% (sem repetir): LB LB = ataque 50% ·
 //                  X X = ataque 100% · RB RB = defesa 50% · B B = defesa 100%
+//   trocaEspeciais na troca de lado, a tela "Troque os especiais" (os atletas das duplas dos jogadores, o parceiro
+//                  da CPU também, escolhendo entre todos os especiais ligados): exibicao / campeonato = ligado
+//                  (true) ou desligado (false). No Modo História a troca de lado já tem a sua tela (só os aprendidos)
 //   custo          quanto da barra cada nível gasta (e precisa ter)
 //   niveis         força, precisão e hitbox do especial por nível (hitbox = tamanho da hitbox do especial, 1 = inteira):
 //                  area = fração do raio da área onde a bola cai
@@ -67,8 +74,10 @@
 //   saque          forte (X) e viagem (B), cada um: o LS desloca o alvo até "profundidade" m (frente/trás) e "lateral" m
 //                  (lados); forca (× velocidade: 0,1 = +10%) e banana (chance de Banana Shot, 0 a 1)
 //   tutorial       lições do Tutorial (menu inicial e Modo História), em ordem; cada uma: titulo, texto ({A} {B} {C} {D} {L} {R}
-//                  {L2} {R2} viram os ícones do controle), repeticoes (quantas vezes fazer para concluir); fim = o cartão
-//                  final. As lições "parceiro" e "noAr" são em dupla (a parceira é da CPU)
+//                  {L2} {R2} viram os ícones do controle; textoClassico = texto só para quem joga no modo de controle
+//                  Clássico — sem ele, vale o texto para os dois modos), repeticoes (quantas vezes fazer para concluir); fim = o cartão
+//                  final. As lições "parceiro" e "noAr" são em dupla (a parceira é da CPU). freio = segundos em que o
+//                  tempo do jogo desacelera até parar ao concluir uma lição (0 = para na hora)
 //   atributos      o que cada atributo (1 a 10) faz no jogo: valor = base (com o atributo em 5) + (atributo − 5) ×
 //                  porPonto. forca.velocidadeBola (× na velocidade da bola dos golpes e do saque) · agilidade
 //                  .velocidadeQuadra (× na corrida) e .recuperacao (× no tempo para voltar a agir depois do golpe,
@@ -90,7 +99,7 @@ export default {
       },
       "recuperacao": {
         "base": 1.05,
-        "porPonto": -0.05
+        "porPonto": -0.02
       }
     },
     "precisao": {
@@ -315,6 +324,10 @@ export default {
       "ativo": false
     }
   },
+  "trocaEspeciais": {
+    "exibicao": true,
+    "campeonato": true
+  },
   "custo": {
     "50": 50,
     "100": 100
@@ -489,10 +502,11 @@ export default {
     ]
   },
   "bonusPasse": 0.35,
+  "bonusPassePulo": 0.25,
   "bananaCurva": 1.4,
   "bananaAlvos": {
     "min": 0.8,
-    "max": 1.5
+    "max": 2.5
   },
   "aterrissagem": {
     "max": 2,
@@ -500,6 +514,67 @@ export default {
     "min": 0.16
   },
   "controle": {
+    "modoPadrao": "novo",
+    "desenho": {
+      "mostrar": true,
+      "imagem": "assets/ui/controle.png",
+      "largura": 1518,
+      "altura": 993,
+      "pontos": {
+        "0": [
+          1163,
+          373
+        ],
+        "1": [
+          1258,
+          282
+        ],
+        "2": [
+          1062,
+          282
+        ],
+        "3": [
+          1157,
+          190
+        ],
+        "4": [
+          352,
+          58
+        ],
+        "5": [
+          1166,
+          58
+        ],
+        "6": [
+          300,
+          -40
+        ],
+        "7": [
+          1218,
+          -40
+        ],
+        "8": [
+          613,
+          255
+        ],
+        "9": [
+          907,
+          255
+        ],
+        "10": [
+          383,
+          270
+        ],
+        "11": [
+          960,
+          478
+        ],
+        "dpad": [
+          565,
+          490
+        ]
+      }
+    },
     "botoes": {
       "A": 2,
       "B": 1,
@@ -536,14 +611,12 @@ export default {
       "areaInicio": 0.8,
       "areaFim": 1.3,
       "tremorMax": 0.2,
-      "tremorSome": 0.5,
-      "setaOpacidade": 0.15,
-      "setaTransicao": 0.4
+      "tremorSome": 0.5
     }
   },
   "aproximacao": {
-    "perto": 0.45,
-    "velocidade": 8,
+    "perto": 0.25,
+    "velocidade": 2.5,
     "min": 0.05,
     "max": 0.16
   },
@@ -554,7 +627,7 @@ export default {
     "limiteBola": 0.1
   },
   "aposToque": {
-    "opacidade": 0.5
+    "opacidade": 0.85
   },
   "campeonato": {
     "nome": "Campeonato Rio Futevôlei",
@@ -622,25 +695,25 @@ export default {
       {
         "id": "andar",
         "titulo": "Andar",
-        "texto": "Use o direcional para andar pela areia.",
+        "texto": "Use o [colorido=#ff3d6e,#3dd5ff]direcional[/colorido] para andar pela areia.",
         "repeticoes": 1
       },
       {
         "id": "rapida",
         "titulo": "Bola rápida",
-        "texto": "Segure {A}. Quando a bola entrar na hitbox, o tempo para. Solte {A}: a bola sai rápida e longa.",
+        "texto": "Segure {A}. Quando a bola entrar na[colorido=#ff3d6e,#3dd5ff] hitbox[/colorido], o tempo para. Solte {A}: a bola sai forte e distante.",
         "repeticoes": 2
       },
       {
         "id": "precisa",
         "titulo": "Bola precisa",
-        "texto": "Segure {B} e solte na pausa: a bola sai alta, curta e precisa.",
+        "texto": "Segure {B} e solte na pausa: a bola sai [b]alta[/b], [u]curta [/u]e [i]precisa[/i].",
         "repeticoes": 2
       },
       {
         "id": "mirar",
         "titulo": "Mirar",
-        "texto": "Segure {A} ou {B}. Na pausa, aponte o direcional para um lado e solte.",
+        "texto": "Segure {A} ou {B}. Na pausa, [colorido=#ff3d6e,#3dd5ff]aponte [/colorido]o direcional para um lado e solte.",
         "repeticoes": 2
       },
       {
@@ -652,13 +725,13 @@ export default {
       {
         "id": "cortada",
         "titulo": "Pulo e cortada",
-        "texto": "{C} pula. No ar, segure {A}: a bola desce a 45° para onde a seta aponta.",
+        "texto": "{C} pula. No ar, segure {A}: a bola desce a com [cor=#ff2e43][b]força [/b][/cor]para onde a seta aponta.",
         "repeticoes": 2
       },
       {
         "id": "noAr",
         "titulo": "Passe no ar",
-        "texto": "{C} pula. No ar, {B} manda a bola direto para a parceira, sem pausa.",
+        "texto": "{C} pula. No ar, {B} aponte para a parceira. Hitbox grande e bola alta. ",
         "repeticoes": 1
       },
       {
@@ -674,9 +747,10 @@ export default {
         "repeticoes": 1
       }
     ],
+    "freio": 1.8,
     "fim": {
       "titulo": "Tutorial concluído!",
-      "texto": "Em dupla, {R2} troca a formação e {L2} liga as ajudas visuais. Agora é treinar e jogar!"
+      "texto": "Em dupla, {R2} troca a formação. Agora é treinar e jogar!"
     }
   }
 };

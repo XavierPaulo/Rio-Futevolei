@@ -46,10 +46,7 @@ export class Match {
   //   (tutorial: a CPU sempre saca) · conds = condições iniciais { time: [cond por atleta] }
   constructor(rosters, { mode = 'solo', level = DEFAULT_LEVEL, params = null, control = {}, levels = {}, tilt = false, tiltSpecials = {},
     pointsToWin = POINTS_TO_WIN, weather = [], drain = false, timeouts = 0, consumables = [], practice = false, conds = {}, condScale = 1, gearBuffs = {},
-    sets = null, swaps = null, tempos = 0, camp = null, sides = null, ctrl = {}, seta = null } = {}) {
-    // 5.0 Modo Seta (experimental, menu inicial): a seta parte da direção do analógico (não da rede) e gira dela
-    //   'oculta' = só aparece quando o direcional aponta · 'presente' = sempre visível em transparência
-    this.seta = seta === 'oculta' || seta === 'presente' ? seta : null;
+    sets = null, swaps = null, tempos = 0, camp = null, sides = null, ctrl = {} } = {}) {
     this.mode = mode;
     this.ctrl = ctrl || {}; // 5.0: modo de controle de cada jogador ({ 1: 'classico' | 'novo', … })
     this.tilt = !!tilt && mode !== 'demo';
@@ -300,7 +297,7 @@ export class Match {
     this.clock = (this.clock || 0) + dt; // relógio da partida (dois toques do Modo Tilt)
     // Modo Tilt: tempo parado enquanto o jogador mira (só a seta se mexe)
     if (this.tiltPause) { this.stepTiltPause(dt); return; }
-    this.stepSeta(); // 5.0: a direção da seta segue o analógico (Modo Seta e mira Padrão)
+    this.stepSeta(); // 5.0: a direção da seta segue o analógico (mira Padrão)
     for (const pl of this.players) if (tickBuffs(pl, dt)) { refreshMods(pl); this.emit('buffEnd', { player: pl }); }
     if (this.slowT > 0) {
       this.slowT -= dt / Math.max(this.timeScale, 0.05);
@@ -312,7 +309,7 @@ export class Match {
   }
 
   portOf(n) { return this.ports[n] || IDLE; }
-  // 5.0 Modo Seta: a direção da seta de cada atleta pilotado copia o analógico (sem direção: fica a última)
+  // 5.0 mira Padrão: a direção da seta de cada atleta pilotado copia o analógico (sem direção: fica a última)
   stepSeta() {
     for (const { pl, n } of this.piloted()) {
       const input = this.portOf(n);
@@ -320,8 +317,8 @@ export class Match {
       else if (pl.setaAng == null) pl.setaAng = Math.atan2(0, -pl.side);
     }
   }
-  // 5.0: a seta deste atleta: a do Modo Seta (menu inicial) ou a da mira Padrão (a oficial, a antiga Seta Oculta)
-  setaOf(pl) { return this.seta || 'oculta'; }
+  // 5.0: a seta deste atleta: a da mira Padrão (a oficial, a antiga Seta Oculta; o Modo Seta foi removido)
+  setaOf(pl) { return 'oculta'; }
   setaAngOf(pl) { return pl.setaAng != null ? pl.setaAng : Math.atan2(0, -pl.side); }
 
   // 5.0: RT troca a formação da dupla (qualquer jogador da dupla pode apertar).
@@ -473,7 +470,7 @@ export class Match {
   tiltMove(pl, key, air = pl.state === 'air') {
     const touchNo = Math.min(this.touchNoFor(pl), 3);
     const mv = MOVES[pickMove(key, air, touchNo)];
-    return { ...mv, id: mv.id, name: tiltName(touchNo, air, key) || mv.name, anim: mv.anim, band: zoneBand(heightOf(pl.char)), reach: TILT.reach || mv.reach, zoned: true };
+    return { ...mv, id: mv.id, name: tiltName(touchNo, air, key) || mv.name, anim: mv.anim, band: zoneBand(heightOf(pl.char)), reach: this.ballReach(key, air) || mv.reach, zoned: true };
   }
   // o golpe da parte da hitbox em que a bola está (sorteado pelos pesos)
   zonedMove(pl, key, air, touchNo) {
@@ -481,8 +478,11 @@ export class Match {
     const g = zoneMove(zone, touchNo);
     const anim = (g && g.anim) || 'chest';
     const base = MOVES[this.baseMoveId(anim, key, air, touchNo)] || MOVES[pickMove(key, air, touchNo)];
-    return { ...base, id: base.id, name: (g && g.nome) || base.name, anim, band: zoneBand(heightOf(pl.char)), reach: TILT.reach || base.reach, zone };
+    return { ...base, id: base.id, name: (g && g.nome) || base.name, anim, band: zoneBand(heightOf(pl.char)), reach: this.ballReach(key, air) || base.reach, zone };
   }
+  // 5.0: alcance da hitbox (frente/trás) de cada bola (X / B, no chão e no ar; editor de golpes → reach);
+  // sem valor próprio, o de "Segurar e mirar" do editor da Partida (controle.mira.alcance)
+  ballReach(key, air) { const b = (air ? TILT.data.air : TILT.data.ground) || {}; return +((b[key] || {}).reach) || TILT.reach; }
   // especial do slot (a1 LB LB, a2 X X, d1 RB RB, d2 B B) escolhido na seleção
   tiltSpecialId(pl, slot) {
     const id = pl.tiltSp && pl.tiltSp[slot];
@@ -527,7 +527,7 @@ export class Match {
     return !!(mv && mv.id && typeOfSpecial(mv.id) === 'defesa' && touchNo < 3 && mate && mate !== pl);
   }
   // jogador humano segurando X/B (ou com especial armado) e a bola entrou na hitbox: o tempo para
-  // para mirar. B no ar vai direto para o parceiro; especial com o botão já solto sai na direção automática.
+  // para mirar (5.0: B no ar também é mirado, e dá o bônus do passe no ar); especial com o botão já solto sai na direção automática.
   tryTiltCatch(pl) {
     const armed = pl.armed && this.clock <= pl.armed.until ? pl.armed.hold : null;
     const hk = pl.hold || armed;
@@ -547,7 +547,6 @@ export class Match {
     if (this.setaOf(pl) === 'oculta') { const input = this.portOf(tp.n); tp.hidden = Math.hypot(input.x, input.z) <= 0.3; }
     pl.armed = null;
     if (special && (!pl.hold || this.defToMate(pl, mv, touchNo))) { this.tiltHit(tp); return true; } // já soltou (ou defesa para o parceiro): sem mira
-    if (!special && air && key === 'B') { this.tiltHit(tp); return true; }
     this.tiltPause = tp;
     this.emit('tilt', { player: pl, key, special, air, name: special ? mv.name.replace('!', '') : `${mv.name} · ${tiltBall(key, air).name}` });
     return true;
@@ -625,7 +624,10 @@ export class Match {
   tiltStretchNow(tp) { return tiltStretch(tp.held != null ? tp.held : Math.min(tp.t, TILT.maxPause)); }
   commitTilt() {
     const tp = this.tiltPause;
-    tp.stretch = this.tiltStretchNow(tp);
+    // 5.0 mira Padrão: soltou sem ter direcionado (a seta nem apareceu) = aponta para a rede, reto
+    // (com a distância e a área normais da bola: 100%, sem a esticada da seta)
+    if (tp.hidden) tp.angle = Math.atan2(0, -tp.pl.side);
+    tp.stretch = tp.hidden ? null : this.tiltStretchNow(tp);
     this.tiltPause = null;
     this.emit('tiltEnd', { player: tp.pl });
     this.tiltHit(tp);
@@ -713,14 +715,9 @@ export class Match {
     const c = tiltBall(tl.key, tl.air);
     // 5.0: a CPU erra a direção um pouco (o erro de mira do nível)
     if (pl.ai && !tl.special) tl.angle += (Math.random() * 2 - 1) * this.paramsOf(pl).aimErr * 0.25;
-    if (tl.air && tl.key === 'B') {
-      // ○ no ar: direto para a região do parceiro
-      const mate = this.partnerOf(pl);
-      const at = mate && mate !== pl ? { x: mate.x, z: mate.z } : { x: pl.side * 3, z: 0 };
-      res.traj = { to: tiltPoint({ ...at, r: c.radius }, miss, Math.random, pl.side), model: c.model, apex: c.apex, launch: c.launch || 0, pace: c.pace, bend: c.bend || 0 };
-      res.deceptive = false;
-      return;
-    }
+    // 5.0: ○ no ar não vai mais direto para o parceiro: é mirado como os outros (dist e radius de air.B)
+    // e o próximo toque do time ganha o bônus do passe no ar (src/data/partida5.js → bonusPassePulo)
+    if (tl.air && tl.key === 'B') res.airPass = true;
     // □ no ar: sai no ângulo dado (45°) — sem ar, a bola sobe d·tan(θ)/4 até o pico
     let apex = tl.air && tl.key === 'A' ? this.ball.pos.y + c.dist * Math.tan((c.angle || 45) * Math.PI / 180) / 4 : c.apex;
     // 5.0: a parte da hitbox mexe na bola (src/data/partida5.js → zonas.*.efeito):
@@ -1122,6 +1119,13 @@ export class Match {
       }
     } else {
       pl.meter = Math.min(SPECIAL.max, pl.meter + SPECIAL.perTouch * pl.mods.meter); // 5.0: igual em todo toque
+      // 5.0: passe com B no ar: o próximo toque do time ganha + bonusPassePulo de precisão e força
+      // (soma ao bônus por passe; vale só nesse toque, como a levantada perfeita)
+      const bp = +V5.bonusPassePulo || 0;
+      if (res.airPass && bp > 0) {
+        const mates = this.teamPlayers(pl.team).filter(p => p !== pl);
+        for (const p of mates.length ? mates : [pl]) p.setBonus = { team: pl.team, bonus: bp, hitbox: 1 };
+      }
       this.emit('callout', { text: mv.name, small: true, team: pl.team });
     }
     if (mv.fall) pl.fallAfter = mv.fall;

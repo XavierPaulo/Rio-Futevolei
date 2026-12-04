@@ -27,6 +27,7 @@ const MODE_NAME = { solo: 'Jogar solo', versus: 'Um contra o outro', coop: 'Junt
 const SIZE_NAME = { 1: '1 contra 1', 2: '2 contra 2', 3: '3 contra 3' };
 const TITLE = { 1: 'ESCOLHA SEU ATLETA', 2: 'ESCOLHA SUA DUPLA', 3: 'ESCOLHA SUA TRINCA' };
 const range = n => Array.from({ length: n }, (_, i) => i);
+const HELD_KEYS = ['C', 'A', 'B', 'D', 'L', 'R', 'start', 'ok', 'esc', 'up', 'down', 'left', 'right']; // 5.0: botões que não podem vir apertados da tela anterior
 
 export class SelectScreen {
   constructor(parent) {
@@ -75,11 +76,12 @@ export class SelectScreen {
     this.tsp = [range(size).map(() => null), range(size).map(() => null)]; // { attack, defense } por atleta
     this.spFocus = {}; this.spDone = {};
     this.active = true;
+    this.armed = false; // 5.0: só lê os controles depois que todos soltarem os botões da tela anterior
     this.slots = [...ROSTER, ...CUSTOM_ROSTER, ...BOSSES];
     this.phase = 'pick'; // pick → cpu → ready → vs
     this.t = 0;
     this.teams = [range(size).map(() => null), range(size).map(() => null)];
-    const c = (n, team, slots, idx) => ({ n, team, slots, idx, done: false, shake: 0 });
+    const c = (n, team, slots, idx) => ({ n, team, slots, idx: -1, home: idx, done: false, shake: 0 }); // 5.0: ninguém pré-selecionado (idx -1 = cursor fora da grade)
     // no cooperativo cada jogador escolhe o seu atleta; o 3º da trinca (da CPU) fica com o jogador 1
     this.cursors = mode === 'versus' ? [c(1, 0, range(size), 0), c(2, 1, range(size), 1)]
       : mode === 'coop' ? [c(1, 0, size === 3 ? [0, 2] : [0], 0), c(2, 0, [1], 1)]
@@ -157,7 +159,7 @@ export class SelectScreen {
     this.applySides();
   }
   applySides() {
-    const size = this.size, c = (n, team, slots, idx) => ({ n, team, slots, idx, done: false, shake: 0 });
+    const size = this.size, c = (n, team, slots, idx) => ({ n, team, slots, idx: -1, home: idx, done: false, shake: 0 }); // 5.0: ninguém pré-selecionado (idx -1 = cursor fora da grade)
     this.humans = { 0: this.players.filter(n => this.sideOf[n] === 0), 1: this.players.filter(n => this.sideOf[n] === 1) };
     this.sides = { 0: [...this.humans[0]], 1: [...this.humans[1]] };
     this.cursors = [];
@@ -442,6 +444,8 @@ export class SelectScreen {
 
   // ---------- lógica ----------
   moveCursor(c, dx, dy) {
+    // 5.0: a tela abre sem ninguém em destaque; o 1º toque no direcional só mostra o cursor
+    if (c.idx < 0) { c.idx = c.home; return; }
     let i = c.idx;
     // fileiras de 6: oficiais (2), jogadores criados (1) e, embaixo de tudo, os 2 chefes
     const bossStart = ROSTER.length + CUSTOM_ROSTER.length, rows = bossStart / COLS;
@@ -469,6 +473,7 @@ export class SelectScreen {
 
   pick(c) {
     if (c.done || this.phase !== 'pick') return;
+    if (c.idx < 0) { c.idx = c.home; this.beep(true, 0.3); return; } // 5.0: sem cursor na grade, A só mostra o cursor (não escolhe)
     const id = this.slots[c.idx];
     if (!this.canPick(c, id)) { c.shake = 0.3; this.beep(false); return; }
     this.teams[c.team][this.nextSlot(c)] = id;
@@ -529,6 +534,12 @@ export class SelectScreen {
   update(dt, time) {
     if (!this.active) return;
     this.t += dt;
+    // 5.0: nenhum toque da tela anterior passa para esta, nunca — enquanto algum botão continuar apertado desde a
+    // tela anterior, a seleção não lê os controles (só depois que todos soltarem)
+    if (!this.armed) {
+      this.armed = !Object.values(this.ports || {}).some(p => p && HELD_KEYS.some(a => p.down(a)));
+      if (!this.armed) { if (this.phase !== 'side') this.render(time); return; }
+    }
     if (this.phase === 'side') { this.updateSide(); return; }
     if (this.phase === 'pick') {
       for (const c of this.cursors) {

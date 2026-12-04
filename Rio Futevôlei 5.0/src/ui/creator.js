@@ -52,8 +52,8 @@ export class CreatorScreen {
     this.editing = !!id;
     this.onClose = onClose;
     this.sfx = sfx;
-    this.idx = 0;
     this.step = 0; // 5.0: etapa do formulário (aparência → roupa → jogo)
+    this.idx = this.nextIdx(); // 5.0: a tela abre com o cursor no Avançar / Pronto!
     this.msg = '';
     this.poseI = 0;
     this.poseT = 0;
@@ -93,6 +93,8 @@ export class CreatorScreen {
       last ? { type: 'action', act: 'save', label: 'Pronto!', nav: 'next' } : { type: 'action', act: 'next', label: 'Avançar', nav: 'next' },
     ];
   }
+  // 5.0: índice do Avançar / Pronto! da etapa (o cursor começa nele)
+  nextIdx() { const i = this.rows().findIndex(r => r.nav === 'next'); return i < 0 ? 0 : i; }
   allRows() {
     const r = this.r;
     const opt = (key, label, list, extra = {}) => ({ type: 'choice', key, label, list, ...extra });
@@ -150,8 +152,8 @@ export class CreatorScreen {
     if (row.type === 'name') { const inp = this.el.querySelector('input[name=nome]'); if (inp) inp.focus(); return; }
     if (row.type !== 'action') return this.change(1);
     if (row.act === 'cancel') return this.close(false);
-    if (row.act === 'prev') { this.step = Math.max(0, (this.step || 0) - 1); this.idx = 0; this.msg = ''; return this.render(); }
-    if (row.act === 'next') { this.step = Math.min(this.steps().length - 1, (this.step || 0) + 1); this.idx = 0; this.msg = ''; return this.render(); }
+    if (row.act === 'prev') { this.step = Math.max(0, (this.step || 0) - 1); this.idx = this.nextIdx(); this.msg = ''; return this.render(); }
+    if (row.act === 'next') { this.step = Math.min(this.steps().length - 1, (this.step || 0) + 1); this.idx = this.nextIdx(); this.msg = ''; return this.render(); }
     if (row.act === 'delete') { deleteRecipe(this.r.id); return this.close(true); }
     if (row.act === 'save') {
       this.r.name = (this.r.name || '').trim().slice(0, 12);
@@ -167,7 +169,7 @@ export class CreatorScreen {
   back() {
     const inp = this.el.querySelector('input[name=nome]');
     if (inp && document.activeElement === inp) { inp.blur(); return; }
-    if (this.step > 0) { this.step--; this.idx = 0; this.msg = ''; this.render(); return; }
+    if (this.step > 0) { this.step--; this.idx = this.nextIdx(); this.msg = ''; this.render(); return; }
     this.close(false);
   }
 
@@ -280,9 +282,10 @@ export class CreatorScreen {
       const ic = a => padIcon(a, styleOf(1, settings.p1 === 'xbox' ? 'xbox' : 'ps'), 18); // 5.0: dispositivo do J1
       const navBtn = (row, i) => `<button type="button" class="cr-btn cr-${row.nav} ${i === this.idx ? 'focus' : ''}" data-act="row" data-row="${i}">${row.nav === 'back' ? ic('B') + ' ' : ''}${row.label}${row.nav === 'next' ? ' ' + (/^(full|kb1|kb2)$/.test(styleOf(1, 'ps')) ? '<kbd class="key-cap">Enter</kbd>' : ic('start')) : ''}</button>`;
       const navs = rows.map((row, i) => [row, i]).filter(([row]) => row.nav);
-      form.innerHTML = `<div class="fit-in"><p class="cr-step">Etapa ${step + 1} de ${steps.length} · <b>${steps[step].name}</b></p>${html}
-        ${steps[step].rows.some(r => r.type === 'stat') ? `<p class="cr-points ${left ? 'warn' : ''}">Pontos sobrando: <b>${left}</b> de ${STAT_TOTAL}</p>` : ''}${this.msg ? `<p class="cr-msg">${this.msg}</p>` : ''}
-        <div class="cr-nav"><span>${navs.filter(([r]) => r.nav === 'back').map(([r, i]) => navBtn(r, i)).join('')}</span><span>${navs.filter(([r]) => r.nav === 'next').map(([r, i]) => navBtn(r, i)).join('')}</span></div></div>`;
+      // 5.0: Voltar e Avançar / Pronto! no topo, antes das opções
+      form.innerHTML = `<div class="fit-in"><p class="cr-step">Etapa ${step + 1} de ${steps.length} · <b>${steps[step].name}</b></p>
+        <div class="cr-nav"><span>${navs.filter(([r]) => r.nav === 'back').map(([r, i]) => navBtn(r, i)).join('')}</span><span>${navs.filter(([r]) => r.nav === 'next').map(([r, i]) => navBtn(r, i)).join('')}</span></div>${html}
+        ${steps[step].rows.some(r => r.type === 'stat') ? `<p class="cr-points ${left ? 'warn' : ''}">Pontos sobrando: <b>${left}</b> de ${STAT_TOTAL}</p>` : ''}${this.msg ? `<p class="cr-msg">${this.msg}</p>` : ''}</div>`;
       fitInto(form, form.firstElementChild); // 5.0: nada de rolagem
     }
     const ch = buildCharacter(r);
