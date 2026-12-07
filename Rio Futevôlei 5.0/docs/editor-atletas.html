@@ -55,6 +55,9 @@ nav button[aria-current="true"] { border-color: var(--zone); background: var(--s
 .duo figure.on { border-color: var(--zone); }
 .duo canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; }
 .duo figcaption { font-weight: 900; font-size: 13px; }
+/* 5.0: prévia sempre visível ao rolar */
+.previa-fixa { position: sticky; top: 0; z-index: 30; box-shadow: 0 12px 18px -12px rgba(16, 35, 61, .5); }
+.previa-fixa .duo figure { max-width: min(210px, 26vh); }
 .team-row { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px; align-items: center; margin-top: 10px; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
 .row { display: grid; grid-template-columns: minmax(110px, 40%) minmax(0, 1fr); gap: 8px; align-items: center; margin: 6px 0; }
@@ -95,6 +98,7 @@ nav button[aria-current="true"] { border-color: var(--zone); background: var(--s
 <script type="module">
 import ATH from '../src/data/athletes.js';
 import TILT from '../src/data/tilt.js';
+import PARTIDA from '../src/data/partida5.js';
 import { OPTIONS, buildCharacter } from '../src/art/custom.js';
 import { drawAthlete } from '../src/art/draw.js';
 import { poseFor } from '../src/art/poses.js';
@@ -117,6 +121,14 @@ const TEAM_LABELS = {
 const teamLabel = k => TEAM_LABELS[k] || [HOODS[k] ? HOODS[k].ct + ' · ' + HOODS[k].name : k, 'Rio Futevôlei e desafio diário'];
 const STATS = [['forca', 'Força'], ['agilidade', 'Agilidade'], ['precisao', 'Precisão'], ['pique', 'Pique']];
 const spName = id => (TILT.specialDefs[id] && TILT.specialDefs[id].name) || id;
+// 5.0: a lista de especiais de cada tipo vem de src/data/partida5.js → especiais (TILT.specials não existe mais).
+// O especial atual do atleta sempre aparece, mesmo se for do outro tipo ou estiver desligado.
+const spOpts = (tipo, cur) => {
+  const E = PARTIDA.especiais || {};
+  const ids = Object.keys(E).filter(id => E[id].tipo === tipo);
+  if (cur && !ids.includes(cur)) ids.unshift(cur);
+  return ids.map(id => [id, spName(id) + (!E[id] ? '' : E[id].tipo !== tipo ? ' (é de ' + E[id].tipo + ')' : E[id].ativo === false ? ' (desligado)' : '')]);
+};
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---------- estado de gravação ----------
@@ -219,7 +231,7 @@ function render() {
   ed.innerHTML = '';
 
   // dupla desenhada
-  const top = document.createElement('section'); top.className = 'card';
+  const top = document.createElement('section'); top.className = 'card previa-fixa'; // 5.0: sempre visível ao rolar
   const [lab, use] = teamLabel(curTeam);
   top.innerHTML = `<h4>${esc(lab)} · ${esc(use)}</h4><div class="stage"><div class="duo" id="duo"></div><div id="who"></div></div>`;
   ed.append(top);
@@ -238,8 +250,8 @@ function render() {
   const nin = document.createElement('input'); nin.type = 'text'; nin.value = a.name; nin.maxLength = 28;
   nin.oninput = () => { a.name = nin.value || 'Atleta'; dirty(); renderNav(); figs.forEach((f, i) => { if (f.id === curId) duo.children[i].querySelector('figcaption').textContent = a.name; }); };
   name.append(nin); who.append(name);
-  who.append(select('Especial de ataque', TILT.specials.attack.map(id => [id, spName(id)]), a.attack, change(v => { a.attack = v; }, true)));
-  who.append(select('Especial de defesa', TILT.specials.defense.map(id => [id, spName(id)]), a.defense, change(v => { a.defense = v; }, true)));
+  who.append(select('Especial de ataque', spOpts('ataque', a.attack), a.attack, change(v => { a.attack = v; }, true)));
+  who.append(select('Especial de defesa', spOpts('defesa', a.defense), a.defense, change(v => { a.defense = v; }, true)));
   const hint = document.createElement('p'); hint.className = 'hint';
   hint.textContent = 'A CPU usa estes especiais quando a barra enche. Clique no outro atleta da dupla para editá-lo.';
   who.append(hint);

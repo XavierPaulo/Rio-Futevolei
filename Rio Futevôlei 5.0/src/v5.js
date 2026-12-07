@@ -1,8 +1,8 @@
 // 5.0: regras da partida lidas de src/data/partida5.js (editor da partida).
 //   hitbox em 3 partes (inferior, tronco, superior) proporcionais à altura do atleta; a parte em que
 //   a bola entra e o toque (1, 2, 3) escolhem o golpe (nome e animação; a bola é a do botão).
-//   4 especiais por atleta: a1 (LB LB, ataque 50%), a2 (X X, ataque 100%), d1 (RB RB, defesa 50%),
-//   d2 (B B, defesa 100%); o jogador escolhe qual especial do tipo vai em cada botão.
+//   especiais: LB = ataque e RB = defesa, com um toque; o nível vem da barra (a1 / d1 = 50%, a2 / d2 = 100%;
+//   no controle Padrão o mesmo especial fica nos dois níveis, e LT / RT trocam).
 import DATA from './data/partida5.js';
 import { P } from './config.js';
 
@@ -10,10 +10,10 @@ export const V5 = JSON.parse(JSON.stringify(DATA)); // vivo: o editor pode troca
 export const ZONE_KEYS = ['inferior', 'tronco', 'superior'];
 // os 4 especiais: botão do jogo (ações da porta), tipo, nível e rótulos
 export const SLOTS = {
-  a1: { tipo: 'ataque', nivel: 50, key: 'L', label: 'Ataque 50%', pad: 'LB LB' },
-  a2: { tipo: 'ataque', nivel: 100, key: 'A', label: 'Ataque 100%', pad: 'X X' },
-  d1: { tipo: 'defesa', nivel: 50, key: 'R', label: 'Defesa 50%', pad: 'RB RB' },
-  d2: { tipo: 'defesa', nivel: 100, key: 'B', label: 'Defesa 100%', pad: 'B B' },
+  a1: { tipo: 'ataque', nivel: 50, key: 'L', label: 'Ataque 50%', pad: 'LB' },
+  a2: { tipo: 'ataque', nivel: 100, key: 'A', label: 'Ataque 100%', pad: 'LB' },
+  d1: { tipo: 'defesa', nivel: 50, key: 'R', label: 'Defesa 50%', pad: 'RB' },
+  d2: { tipo: 'defesa', nivel: 100, key: 'B', label: 'Defesa 100%', pad: 'RB' },
 };
 export const SLOT_KEYS = ['a1', 'a2', 'd1', 'd2'];
 
@@ -31,9 +31,9 @@ export const PAD_BUTTONS = [
 export const PAD_ACTIONS = ['A', 'B', 'C', 'D', 'L', 'R', 'L2', 'R2', 'start'];
 export const ACTION_DEFAULT = { A: 2, B: 1, C: 0, D: 3, L: 4, R: 5, L2: 6, R2: 7, start: 9 };
 export const ACTION_NAMES = {
-  A: 'ataque (segure) · dois toques = ataque 100% · saque forte · muda a opção ◀ nos menus', B: 'defesa (segure) · dois toques = defesa 100% · saque viagem · cursor no Voltar nos menus',
-  C: 'pulo · acessa / muda a opção ▶ nos menus', D: 'carrinho', L: 'especial de ataque 50% (dois toques)', R: 'especial de defesa 50% (dois toques)',
-  L2: 'ajudas visuais', R2: 'formação da dupla', start: 'pausa · cursor no Avançar / Pronto! nos menus (segurar = Pronto! direto)',
+  A: 'ataque (segure) · saque forte · muda a opção ◀ nos menus', B: 'defesa (segure) · saque viagem · cursor no Voltar nos menus',
+  C: 'pulo · acessa / muda a opção ▶ nos menus', D: 'carrinho', L: 'especial de ataque (um toque)', R: 'especial de defesa (um toque)',
+  L2: 'troca o especial de ataque', R2: 'troca o especial de defesa', start: 'pausa · cursor no Avançar / Pronto! nos menus (segurar = Pronto! direto)',
 };
 const num = (v, d) => (v === undefined || v === null || v === '' || !isFinite(+v) ? d : +v);
 // botão (índice padrão) de cada ação

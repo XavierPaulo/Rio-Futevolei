@@ -56,16 +56,13 @@ export const DESCRICOES = {
   // criar jogador
   'edit:': 'Edita este jogador criado.',
   // configurações
-  'set-controls': 'O controle de cada jogador, o tipo de botões, o modo de controle e a calibração.',
+  'set-controls': 'O controle de cada jogador, o tipo de botões e a calibração.',
   'set-visual': 'Estilo artístico, ângulo e movimento da câmera.',
   'set-help': 'Ajudas visuais, legenda dos golpes, hitbox, sorteio automático e diagnóstico da CPU.',
   'set-controls:players': 'Abre a tela Jogadores: cada jogador (J1 a J4) entra com o seu controle ou com o teclado.',
   'set-padstyle': 'Mostra os botões no padrão Xbox ou PlayStation, para cada controle.',
-  'set-ctrlmode': 'Clássico: especiais com dois toques no mesmo botão. Padrão: especiais nos botões de ombro.',
   calibrate: 'Para controles de outras marcas: aperte cada botão quando pedir e o jogo aprende o mapa.',
   'pst': 'Muda os ícones e os nomes dos botões mostrados no jogo para este jogador.',
-  'ctrl': 'Clássico: especiais com dois toques no mesmo botão. Padrão: especiais nos botões de ombro.',
-  'ctrl-pad': 'Mostra no desenho do controle os botões do modo escolhido.',
   'set-visual:art': 'Muda a arte do jogo inteiro: Pincel, Cartoon ou Colagem.',
   view: 'Lateral: a quadra de lado. Por trás: a câmera atrás da sua dupla, como no tênis.',
   camera: 'Seguindo a bola: a câmera acompanha o lance. Fixa: a quadra inteira, parada.',

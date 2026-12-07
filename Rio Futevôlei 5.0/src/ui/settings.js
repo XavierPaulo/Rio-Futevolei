@@ -16,7 +16,8 @@ const ART_VERSION = 3; // 2: o Pincel virou o padrão · 3 (5.0): a Colagem viro
 //   teamSize   — atletas por time: 1 (1 contra 1), 2 (duplas) ou 3 (trincas)
 //   control1/2 — o que cada jogador controla: 'team' (o time inteiro, trocando de atleta)
 //                ou 'own' (só o seu atleta; os outros do time ficam com a CPU)
-const CTRL_DEFAULT = (V5.controle && V5.controle.modoPadrao) === 'classico' ? 'classico' : 'novo';
+// 5.0: só existe o modo de controle Padrão (o Clássico, de dois toques, foi removido; valor interno 'novo')
+const CTRL_DEFAULT = 'novo';
 const DEFAULTS = { p1: 'ps', p2: 'ps', assists: true, legend: true, art: 'colagem', view: 'lateral', camera: 'follow', hitbox: false, tossAuto: false, artVersion: ART_VERSION, difficulty: 5,
   teamSize: 2, control1: 'team', control2: 'team',
   // nível de cada atleta da CPU, por vaga (1º, 2º, 3º), lembrado entre partidas:
@@ -26,9 +27,11 @@ const DEFAULTS = { p1: 'ps', p2: 'ps', assists: true, legend: true, art: 'colage
   // 5.0 (menus enxutos): cpuLevel = nível único da CPU (tela Partida); cpuPerAthlete = um nível por atleta
   // (ajustado na seleção, como antes); exhToss = sorteio da Exibição: 'auto' (padrão) | 'completo' (cara ou coroa)
   cpuLevel: 5, cpuPerAthlete: false, exhToss: 'auto',
-  // 5.0: modo de controle de cada jogador: 'classico' (dois toques nos especiais) | 'novo' (na tela: "Padrão"; LB / RB,
-  // LT troca, Select ajudas). O jogo começa no modo de controle.modoPadrao (editor da Partida → aba Controle)
+  // 5.0: modo de controle de cada jogador: sempre 'novo' (na tela: "Padrão"; LB / RB especiais, LT / RT trocam,
+  // Select formação)
   ctrlModes: { 1: CTRL_DEFAULT, 2: CTRL_DEFAULT, 3: CTRL_DEFAULT, 4: CTRL_DEFAULT }, ctrlDefault: CTRL_DEFAULT,
+  // 5.0 Multiplayer: lado escolhido por cada jogador na tela "Escolham o lado" ({ 1: 0 | 1 | -1 }; -1 = não quero jogar agora)
+  sideChoice: {},
   exhPoints: 12, exhWeather: 'normal', exhArena: 'copacabana', exhItems: ['mate', 'suco', 'brownie', 'sanduiche', 'protetor', 'anestesico', 'tonico'] };
 
 export const settings = { ...DEFAULTS };
@@ -57,10 +60,10 @@ try {
   if (typeof saved.exhWeather === 'string') settings.exhWeather = saved.exhWeather;
   if (typeof saved.exhArena === 'string') settings.exhArena = saved.exhArena;
   if (lvOk(saved.cpuLevel)) settings.cpuLevel = saved.cpuLevel;
-  // 5.0: escolha salva com outro modo de fábrica (antes era o Clássico) não vale mais: todos começam no padrão atual
-  if (saved.ctrlDefault === CTRL_DEFAULT && saved.ctrlModes && typeof saved.ctrlModes === 'object') for (const n of [1, 2, 3, 4]) if (saved.ctrlModes[n] === 'novo' || saved.ctrlModes[n] === 'classico') settings.ctrlModes = { ...settings.ctrlModes, [n]: saved.ctrlModes[n] };
+  // 5.0: o modo de controle salvo (inclusive o antigo Clássico) não vale mais: todos jogam no Padrão
   if (typeof saved.cpuPerAthlete === 'boolean') settings.cpuPerAthlete = saved.cpuPerAthlete;
   if (saved.exhToss === 'auto' || saved.exhToss === 'completo') settings.exhToss = saved.exhToss;
+  if (saved.sideChoice && typeof saved.sideChoice === 'object') for (const n of [1, 2, 3, 4]) if ([-1, 0, 1].includes(saved.sideChoice[n])) settings.sideChoice = { ...settings.sideChoice, [n]: saved.sideChoice[n] };
   if (Array.isArray(saved.exhItems)) settings.exhItems = saved.exhItems.filter(x => typeof x === 'string');
 } catch { /* armazenamento indisponível: fica o padrão */ }
 

@@ -35,6 +35,11 @@ export class Player {
     this.boostT = 0;       // nota "Ótimo": próximo toque potencializado
     this.setBonus = null;  // 5.0: levantada perfeita (defesa especial do parceiro) — vale no próximo toque
     this.landT = 0;        // 5.0: parado depois de aterrissar de um pulo (pela agilidade)
+    // 5.0: incapacitado (especial pulando ou carrinho) — o desenho mostra o atleta de joelhos se levantando
+    this.downTotal = 0; this.downCause = null; // tempo total no chão e o motivo ('special' | 'dive' | outro)
+    this.landTotal = 0; this.landCause = null; // tempo total parado ao aterrissar e o motivo ('special')
+    this.fallCause = null;  // motivo da queda marcada para a aterrissagem (fallAfter)
+    this.airSpecial = false; // usou especial neste pulo
   }
 
   canAct() { return (this.state === 'ground' || this.state === 'air') && this.pushT <= 0 && !(this.landT > 0); }
@@ -65,15 +70,18 @@ export class Player {
     this.state = 'down';
     this.downKind = 'back';
     this.timer = time;
+    this.downTotal = time; this.downCause = 'knock';
     this.hold = null;
     this.telegraph = null;
   }
 
   // Empurrado para trás (nota "Ruim").
-  pushBack(dist) {
-    const T = 0.28;
+  // 5.0: dir (+1 / -1 no eixo x) e T (s) opcionais — o especial de ataque sem defesa especial empurra
+  // sempre para o fundo da própria quadra (dir = side), no tempo do editor da Partida
+  pushBack(dist, dir = -this.facing, T = 0.28) {
+    T = Math.max(0.05, T);
     this.pushT = T;
-    this.pushV = -this.facing * dist / T;
+    this.pushV = dir * dist / T;
     this.hold = null;
     this.telegraph = null;
   }
@@ -104,8 +112,9 @@ export class Player {
       if (this.swing.kind !== 'dive' && this.swing.t > P.swingTotal * md.recover && !holdInAir) this.swing = null;
     }
     if (this.pushT > 0) {
+      const st = Math.min(dt, this.pushT); // 5.0: não passa da distância do empurrão
       this.pushT -= dt;
-      this.x += this.pushV * dt;
+      this.x += this.pushV * st;
       want = null;
     }
     switch (this.state) {
@@ -116,6 +125,7 @@ export class Player {
         if (this.timer <= 0) {
           this.state = 'down';
           this.timer = P.diveRecover * md.recover;
+          this.downTotal = this.timer; this.downCause = 'dive'; // 5.0: incapacitado depois do carrinho
           this.vx = this.vz = 0;
           this.swing = null;
         }
@@ -140,7 +150,8 @@ export class Player {
           if (this.fallAfter > 0) {
             this.state = 'down';
             this.timer = this.fallAfter * md.recover;
-            this.fallAfter = 0;
+            this.downTotal = this.timer; this.downCause = this.fallCause || (this.airSpecial ? 'special' : 'fall');
+            this.fallAfter = 0; this.fallCause = null; this.airSpecial = false;
             this.downKind = 'back';
             this.swing = null;
             this.vx *= 0.3; this.vz *= 0.3;
@@ -148,6 +159,8 @@ export class Player {
             this.state = 'ground';
             // 5.0: tocou o chão — fica parado um tempo, menor quanto maior a agilidade
             this.landT = landFreeze((this.stats || this.char.stats || {}).agilidade);
+            // 5.0: especial pulando sem queda: o tempo parado também mostra o atleta de joelhos se levantando
+            this.landTotal = this.landT; this.landCause = this.airSpecial ? 'special' : null; this.airSpecial = false;
             this.vx = 0; this.vz = 0;
           }
         }

@@ -1,5 +1,5 @@
 // 5.0: regras da partida — hitbox em 3 partes, golpes de cada parte, especiais de 50% e 100%,
-// formações (RT), saque e tempos dos botões. Editado pelo editor da partida
+// formações (Select), saque e tempos dos botões. Editado pelo editor da partida
 // (docs/editor-partida.html), que regrava o arquivo a partir da linha do export: o que vem depois
 // dela é JSON puro.
 //   alturaAtleta   altura padrão do atleta (m): as partes da hitbox são frações da altura de cada um
@@ -13,25 +13,39 @@
 //   bananaCurva    quanto a bola do Banana Shot curva para o lado (m, no meio do caminho)
 //   bananaAlvos    ajuda visual do Banana Shot: cada um dos 2 alvos falsos fica entre min e max m do alvo
 //                  verdadeiro, em linha reta (sem área), cada um com a sua trajetória
-//   bonusPasse     a cada passe antes do ataque, + esta fração de precisão e força (acumula: 0.25 = +25% no
+//   bonusPasse     a cada passe antes do ataque, + esta fração de precisão e força (acumula: com 0.25, +25% no
 //                  2º toque e +50% no 3º)
 //   bonusPassePulo passe com B no ar (mirado): o próximo toque do time ganha + esta fração de precisão e força,
 //                  somada ao bonusPasse (vale só nesse toque)
+//   contraEspecial 5.0: especial de ataque só é pego com especial de defesa. Quem toca a bola de um especial de
+//                  ataque do adversário com qualquer outra coisa (golpe normal, carrinho ou especial de ataque) é
+//                  empurrado para trás: distanciaMax (m) − forca × reducaoPorPonto (m), nunca menos que distanciaMin,
+//                  em tempo (s); e a bola sai espirrada (direção sorteada, sem mira): cai a até raio m de quem tocou,
+//                  com altura máxima sorteada entre alturaMin e alturaMax (m). O toque conta. aviso = texto na tela.
+//                  ativo = false desliga a regra (volta a ser como antes)
+//   incapacitado   5.0: animação de quem não pode se mover depois de um especial pulando ou de um carrinho: deitado
+//                  (fração do tempo no chão), depois de joelhos se levantando. ativo = false = deitado o tempo todo
 //   aterrissagem   depois de um pulo, o atleta fica parado ao tocar o chão: max (s, agilidade 1) − porPonto
 //                  por ponto de agilidade acima de 1, nunca menos que min (s); arredonda em 0,00 s
-//   controle       aba Controle do editor: modoPadrao (modo de controle com que o jogo começa: 'novo' = o modo
-//                  "Padrão" (antigo Novo: especial no LB / RB) | 'classico'), desenho (arte do joystick na escolha
-//                  do modo de controle e na tela de Comandos: mostrar, imagem, largura/altura da imagem em px e pontos
+//   controle       aba Controle do editor (só existe o modo de controle Padrão: LB / RB especiais,
+//                  LT / RT trocam, Select formação): desenho (arte do joystick
+//                  na tela de Comandos: mostrar, imagem, largura/altura da imagem em px e pontos
 //                  = botão → [x, y] em px da imagem, onde vai o ícone; y negativo = acima da imagem),
 //                  menuSegurar (s segurando Start nos menus = Pronto! direto),
 //                  botoes (ação do jogo → botão do controle, pelo índice padrão:
 //                  0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 8 View · 9 Menu · 10 LS · 11 RS),
 //                  andar (velocidade m/s, aceleracao), pulo (forca = velocidade de subida m/s),
-//                  carrinho (velocidade m/s, duracao s, recuperacao s) e mira (segurar X/B: a mira Padrão (a antiga
-//                  Seta Oculta): a seta parte da direção do analógico, só aparece quando o direcional aponta e gira dali;
-//                  giro °/s, pausaMax s, andarSegurando ×, alcance m; a seta estica na pausa de
-//                  setaInicio a setaFim × a distância da bola em setaTempo s (velocidade de crescimento), com curva (t/setaTempo)^setaCurva, e a área de areaInicio
-//                  a areaFim × o raio; segurando, a câmera treme desde o início até tremorMax em setaFim e some em tremorSome s depois)
+//                  carrinho (velocidade m/s, duracao s, recuperacao s) e mira (segurar X/B: pausaMax s, andarSegurando ×,
+//                  alcance m; a mira Padrão (a antiga Seta Oculta): a seta parte da direção do analógico, só aparece
+//                  quando o direcional aponta e gira dali)
+//                  mira.seta.A / .B / .S (aba "Setas de ataque" do editor): cada seta (A ataque, B defesa, S especial)
+//                  com os seus valores — cor (seta e área), giro °/s, crescimento (inicio → fim × a distância da bola em
+//                  tempo s, progresso (t/tempo)^curva; área de areaInicio a areaFim × o raio), tremor da câmera
+//                  (tremorMax enquanto cresce, some em tremorSome s), largura m, ponta (pontaComprimento m, pontaFracao,
+//                  pontaLargura × corpo + pontaExtra m), comprimentoMin m, recuoPonta (× raio), opacidade, areaOpacidade,
+//                  aroOpacidade, aroEspessura (× raio), aparecer / sumir (s para a seta inteira aparecer e sumir aos
+//                  poucos; 0 = de uma vez), origem da rotação ('atleta' = pés, 'bola' = chão embaixo da
+//                  bola) e afastamento (m entre a origem e o começo da seta, só visual)
 //   aproximacao    bola entrou na hitbox longe do corpo: o atleta desliza até ela antes do toque — perto (m: a
 //                  esta distância ou menos não desliza), velocidade (m/s), min e max (s de deslize)
 //   caraOuCoroa    sorteio no início da partida (e do set decisivo): quem ganha escolhe o saque ou o lado; o outro
@@ -47,26 +61,30 @@
 //                  nivelVariacao: só para campeonatos antigos (fase de grupos), salvos antes do mata-mata
 //   golpesZona     zona → toque (1, 2, 3) → golpes possíveis { nome, anim, chance (peso) }
 //                  anim: kick, poke, thigh (coxa), chest, shoulder, header
-//   especiais      id → { tipo: ataque | defesa, ativo } — na seleção, cada atleta escolhe qual especial
-//                  do tipo vai no botão de 50% e qual no de 100% (sem repetir): LB LB = ataque 50% ·
-//                  X X = ataque 100% · RB RB = defesa 50% · B B = defesa 100%
+//   especiais      id → { tipo: ataque | defesa, ativo } — na seleção, cada atleta escolhe um especial
+//                  de ataque (LB) e um de defesa (RB), com um toque; o nível (50% ou 100%) vem da barra e
+//                  LT / RT trocam o especial na partida
 //   trocaEspeciais na troca de lado, a tela "Troque os especiais" (os atletas das duplas dos jogadores, o parceiro
 //                  da CPU também, escolhendo entre todos os especiais ligados): exibicao / campeonato = ligado
 //                  (true) ou desligado (false). No Modo História a troca de lado já tem a sua tela (só os aprendidos)
 //   custo          quanto da barra cada nível gasta (e precisa ter)
+//   barra          5.0: quanto a barra de especial enche: porToque = a cada toque (ataque e defesa valem o mesmo),
+//                  porPonto = a cada ponto ganho (0 = desligado: o ponto não dá barra, senão quem só ataca enche mais
+//                  rápido). Os dois são multiplicados pelo Pique do atleta (atributos.pique.barraEspecial)
 //   niveis         força, precisão e hitbox do especial por nível (hitbox = tamanho da hitbox do especial, 1 = inteira):
 //                  area = fração do raio da área onde a bola cai
 //                  (1 = a da bola simples do tipo: X para ataque, B para defesa), velocidade = × na bola
 //                  (o golpe simples é × 1)
 //   hitboxEspecial a hitbox inteira dos especiais: do pé até "ate" × altura
-//   duploToque     s entre os dois toques do especial
 //   defesaEspecial nível do botão (50 / 100) → a "levantada perfeita": a defesa especial no 1º/2º toque vai
 //                  direto no parceiro (sem mira) e o próximo toque dele ganha + bonus de precisão e força
 //                  (soma ao bonusPasse) e a hitbox × hitbox
-//   duploMira      s de espera, depois de soltar o botão na mira de um golpe normal, por um 2º toque que
-//                  troca o golpe pelo especial do botão (X X / B B com a bola já na hitbox)
-//   armado         s que o especial fica armado depois de soltar o 2º toque (sai na direção automática)
-//   formacoes      RT troca, nesta ordem; posições (m) da rede (x) e do meio (z, + = lado da câmera)
+//   armado         s que o especial fica armado depois de soltar o LB / RB (sai na direção automática)
+//   previaEspeciais 5.0: prévia em loop de cada especial (movimento do atleta, hitbox e trajetória da bola) —
+//                  selecao = na tela de especiais (entre a escolha dos atletas e o VS), pausa = na troca de lado
+//                  ("Troque os especiais") e na pausa técnica; velocidade = × da animação; espera = s parado no fim
+//                  antes de repetir; hitbox / trajetoria / areaQueda = mostrar ou não cada ajuda
+//   formacoes      Select troca, nesta ordem; posições (m) da rede (x) e do meio (z, + = lado da câmera)
 //                  de quem fica na rede e de quem fica no fundo; "recebendo" = no saque do adversário
 //   historia       Modo História: especiais que a Giulia e a Zefa sabem no início (inicio), os que o
 //                  campeonato do CT da Urca ensina e os que cada uma das 10 vitórias do Rio Futevôlei
@@ -74,8 +92,7 @@
 //   saque          forte (X) e viagem (B), cada um: o LS desloca o alvo até "profundidade" m (frente/trás) e "lateral" m
 //                  (lados); forca (× velocidade: 0,1 = +10%) e banana (chance de Banana Shot, 0 a 1)
 //   tutorial       lições do Tutorial (menu inicial e Modo História), em ordem; cada uma: titulo, texto ({A} {B} {C} {D} {L} {R}
-//                  {L2} {R2} viram os ícones do controle; textoClassico = texto só para quem joga no modo de controle
-//                  Clássico — sem ele, vale o texto para os dois modos), repeticoes (quantas vezes fazer para concluir); fim = o cartão
+//                  {L2} {R2} {sel} viram os ícones do controle), repeticoes (quantas vezes fazer para concluir); fim = o cartão
 //                  final. As lições "parceiro" e "noAr" são em dupla (a parceira é da CPU). freio = segundos em que o
 //                  tempo do jogo desacelera até parar ao concluir uma lição (0 = para na hora)
 //   atributos      o que cada atributo (1 a 10) faz no jogo: valor = base (com o atributo em 5) + (atributo − 5) ×
@@ -226,7 +243,12 @@ export default {
         {
           "nome": "Domínio de pé",
           "anim": "poke",
-          "chance": 100
+          "chance": 50
+        },
+        {
+          "nome": "Domínio de coxa",
+          "anim": "thigh",
+          "chance": 50
         }
       ],
       "2": [
@@ -332,6 +354,10 @@ export default {
     "50": 50,
     "100": 100
   },
+  "barra": {
+    "porToque": 9,
+    "porPonto": 3
+  },
   "niveis": {
     "50": {
       "area": 0.7,
@@ -347,8 +373,6 @@ export default {
   "hitboxEspecial": {
     "ate": 1.4
   },
-  "duploToque": 0.8,
-  "duploMira": 0.25,
   "defesaEspecial": {
     "50": {
       "bonus": 0.25,
@@ -360,6 +384,30 @@ export default {
     }
   },
   "armado": 1.2,
+  "contraEspecial": {
+    "ativo": true,
+    "distanciaMax": 4,
+    "reducaoPorPonto": 0.25,
+    "distanciaMin": 0.5,
+    "tempo": 0.45,
+    "raio": 6,
+    "alturaMin": 2,
+    "alturaMax": 5,
+    "aviso": "ESPIRROU!"
+  },
+  "incapacitado": {
+    "ativo": true,
+    "deitado": 0.3
+  },
+  "previaEspeciais": {
+    "selecao": true,
+    "pausa": true,
+    "velocidade": 1,
+    "espera": 0.6,
+    "hitbox": true,
+    "trajetoria": true,
+    "areaQueda": true
+  },
   "formacoes": [
     {
       "nome": "Rede e fundo",
@@ -514,7 +562,6 @@ export default {
     "min": 0.16
   },
   "controle": {
-    "modoPadrao": "novo",
     "desenho": {
       "mostrar": true,
       "imagem": "assets/ui/controle.png",
@@ -600,18 +647,92 @@ export default {
       "recuperacao": 0.6
     },
     "mira": {
-      "giro": 360,
       "pausaMax": 3,
       "andarSegurando": 0.75,
       "alcance": 1.35,
-      "setaInicio": 0.7,
-      "setaFim": 1.4,
-      "setaCurva": 2,
-      "setaTempo": 1,
-      "areaInicio": 0.8,
-      "areaFim": 1.3,
-      "tremorMax": 0.2,
-      "tremorSome": 0.5
+      "seta": {
+        "A": {
+          "cor": "#39ff88",
+          "giro": 420,
+          "inicio": 0.58,
+          "fim": 1.3,
+          "tempo": 1,
+          "curva": 2.4,
+          "areaInicio": 0.8,
+          "areaFim": 1.3,
+          "tremorMax": 0.05,
+          "tremorSome": 0.5,
+          "largura": 0.8,
+          "pontaComprimento": 1.15,
+          "pontaFracao": 0.4,
+          "pontaLargura": 1.6,
+          "pontaExtra": 0.3,
+          "comprimentoMin": 0.8,
+          "recuoPonta": 0.5,
+          "opacidade": 0.66,
+          "areaOpacidade": 0.28,
+          "aroOpacidade": 0.68,
+          "aroEspessura": 0.08,
+          "aparecer": 1,
+          "sumir": 0.1,
+          "origem": "atleta",
+          "afastamento": 0.7
+        },
+        "B": {
+          "cor": "#b45cff",
+          "giro": 250,
+          "inicio": 0.5,
+          "fim": 1.33,
+          "tempo": 0.8,
+          "curva": 2,
+          "areaInicio": 1.09,
+          "areaFim": 2.07,
+          "tremorMax": 0.05,
+          "tremorSome": 0.5,
+          "largura": 0.5,
+          "pontaComprimento": 0.9,
+          "pontaFracao": 0.4,
+          "pontaLargura": 2.2,
+          "pontaExtra": 0.3,
+          "comprimentoMin": 0.8,
+          "recuoPonta": 0.5,
+          "opacidade": 0.92,
+          "areaOpacidade": 0.28,
+          "aroOpacidade": 0.95,
+          "aroEspessura": 0.08,
+          "aparecer": 0.3,
+          "sumir": 0.1,
+          "origem": "atleta",
+          "afastamento": 0.75
+        },
+        "S": {
+          "cor": "#ff8a1f",
+          "giro": 360,
+          "inicio": 0.3,
+          "fim": 1.2,
+          "tempo": 0.6,
+          "curva": 2,
+          "areaInicio": 1.33,
+          "areaFim": 0.68,
+          "tremorMax": 0.08,
+          "tremorSome": 0.5,
+          "largura": 0.45,
+          "pontaComprimento": 0.9,
+          "pontaFracao": 0.4,
+          "pontaLargura": 2.2,
+          "pontaExtra": 0.3,
+          "comprimentoMin": 0.8,
+          "recuoPonta": 0.5,
+          "opacidade": 0.79,
+          "areaOpacidade": 0.28,
+          "aroOpacidade": 0.95,
+          "aroEspessura": 0.08,
+          "aparecer": 0.3,
+          "sumir": 0.1,
+          "origem": "atleta",
+          "afastamento": 1.45
+        }
+      }
     }
   },
   "aproximacao": {
@@ -743,14 +864,14 @@ export default {
       {
         "id": "especial",
         "titulo": "Especial",
-        "texto": "Sua barra está cheia! Toque duas vezes {L} (ataque) ou {R} (defesa).",
+        "texto": "Sua barra está cheia! Toque {L} (ataque) ou {R} (defesa) para usar o especial.",
         "repeticoes": 1
       }
     ],
     "freio": 1.8,
     "fim": {
       "titulo": "Tutorial concluído!",
-      "texto": "Em dupla, {R2} troca a formação. Agora é treinar e jogar!"
+      "texto": "Em dupla, {sel} troca a formação. Agora é treinar e jogar!"
     }
   }
 };

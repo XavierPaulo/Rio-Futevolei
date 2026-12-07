@@ -16,6 +16,7 @@ import { HOODS } from '../story/data.js';
 import { SLOTS, SLOT_KEYS, specialsFor, choicesFor, normalizeSpecials, drawSpecials, V5, menuHoldTime } from '../v5.js';
 import { SPECIAL_INFO } from '../art/custom.js';
 import { seatedPlayers } from '../input.js';
+import { SpecialPreview, previewOn } from './spPreview.js';
 
 // vagas: 0..11 oficiais, 12..17 jogadores criados (fileira própria, embaixo), 18..19 chefes —
 // recalculadas a cada abertura
@@ -104,7 +105,9 @@ export class SelectScreen {
       this.players = seatedPlayers();
       this.lead = this.players[0] || 1;
       this.sideOf = {}; this.sideReady = {};
-      this.players.forEach((n, i) => { this.sideOf[n] = i % 2; });
+      // 5.0: todos começam em "Não quero jogar agora" (-1) ou no lado escolhido da última vez
+      const saved = settings.sideChoice || {};
+      this.players.forEach(n => { this.sideOf[n] = [0, 1].includes(saved[n]) ? saved[n] : -1; });
       this.cursors = [];
       this.phase = 'side';
       this.sideNote = '';
@@ -143,12 +146,23 @@ export class SelectScreen {
   close() { this.active = false; this.el.classList.remove('show'); this.el.innerHTML = ''; }
 
   // ---------- 5.0: multi — cada jogador escolhe o lado ----------
-  setSide(n, team) { if (this.sideReady[n]) return; if (this.sideOf[n] !== team) { this.sideOf[n] = team; this.beep(true, 0.4); } }
+  // team: 0 = esquerda · -1 = "Não quero jogar agora" (fica fora da partida) · 1 = direita
+  setSide(n, team) { if (this.sideReady[n]) return; if (this.sideOf[n] !== team) { this.sideOf[n] = team; this.beep(true, 0.4); this.saveSides(); } }
+  // ◀ ▶ anda uma casa: direita → fora → esquerda (e volta)
+  stepSide(n, d) { const order = [0, -1, 1], i = order.indexOf(this.sideOf[n]); this.setSide(n, order[Math.max(0, Math.min(2, i + d))]); }
+  // 5.0: guarda a escolha de cada jogador (J1–J4) para a próxima vez que a tela abrir
+  saveSides() { settings.sideChoice = { ...(settings.sideChoice || {}), ...this.sideOf }; saveSettings(); }
   sideCount(team) { return this.players.filter(n => this.sideOf[n] === team).length; }
   // force: o botão Começar (mouse) confirma todo mundo de uma vez
   confirmSides(force = false) {
     if (force) this.players.forEach(n => { this.sideReady[n] = true; });
     if (!this.players.every(n => this.sideReady[n])) return;
+    if (!this.sideCount(0) && !this.sideCount(1)) {
+      this.sideNote = 'Pelo menos um jogador precisa escolher um lado';
+      this.players.forEach(n => { this.sideReady[n] = false; });
+      this.beep(false);
+      return;
+    }
     const over = [0, 1].find(t => this.sideCount(t) > this.size);
     if (over !== undefined) {
       this.sideNote = `No máximo ${this.size} por lado`;
@@ -162,6 +176,10 @@ export class SelectScreen {
     const size = this.size, c = (n, team, slots, idx) => ({ n, team, slots, idx: -1, home: idx, done: false, shake: 0 }); // 5.0: ninguém pré-selecionado (idx -1 = cursor fora da grade)
     this.humans = { 0: this.players.filter(n => this.sideOf[n] === 0), 1: this.players.filter(n => this.sideOf[n] === 1) };
     this.sides = { 0: [...this.humans[0]], 1: [...this.humans[1]] };
+    this.saveSides();
+    // quem ficou em "Não quero jogar agora" não joga: o nível da CPU fica com o 1º jogador que está em campo
+    const inGame = this.players.filter(n => this.sideOf[n] !== -1);
+    if (!inGame.includes(this.lead)) this.lead = inGame[0];
     this.cursors = [];
     for (const team of [0, 1]) {
       const hs = this.humans[team];
@@ -177,11 +195,14 @@ export class SelectScreen {
   }
   renderSide() {
     const tagOf = n => `<span class="ptag" style="--pc:${PLAYER_COLORS[n]}">J${n}</span>`;
-    const col = team => `<div class="sd-col">${this.players.filter(n => this.sideOf[n] === team).map(n => `<button type="button" class="sd-p ${this.sideReady[n] ? 'ok' : ''}" data-n="${n}" data-sd="${1 - team}">${tagOf(n)}${this.sideReady[n] ? ' ✔' : ''}</button>`).join('') || '<span class="sd-cpu">CPU</span>'}</div>`;
+    // cada jogador com ◀ ▶ (mouse) para andar uma casa: esquerda · fora · direita
+    const arrow = (n, to, a) => `<button type="button" class="sd-a" data-n="${n}" data-sd="${to}">${a}</button>`;
+    const chip = (n, team) => `<span class="sd-p ${this.sideReady[n] ? 'ok' : ''}">${team !== 0 ? arrow(n, team === 1 ? -1 : 0, '◀') : ''}${tagOf(n)}${this.sideReady[n] ? ' ✔' : ''}${team !== 1 ? arrow(n, team === 0 ? -1 : 1, '▶') : ''}</span>`;
+    const col = team => `<div class="sd-col">${this.players.filter(n => this.sideOf[n] === team).map(n => chip(n, team)).join('') || (team === -1 ? '' : '<span class="sd-cpu">CPU</span>')}</div>`;
     const ico = (a, n) => padIcon(a, this.styles[n], 18);
     const html = `<div class="sel-screen sd-screen"><h2 class="sel-title">ESCOLHAM O LADO</h2>
       <p class="sel-sub">${SIZE_NAME[this.size]} · no máximo ${this.size} por lado · vaga sem jogador fica com a CPU</p>
-      <div class="sd-teams"><div class="sd-team"><b>Time da esquerda</b>${col(0)}</div><div class="sd-team"><b>Time da direita</b>${col(1)}</div></div>
+      <div class="sd-teams"><div class="sd-team"><b>Time da esquerda</b>${col(0)}</div><div class="sd-team sd-out"><b>Não quero jogar agora</b>${col(-1)}</div><div class="sd-team"><b>Time da direita</b>${col(1)}</div></div>
       <p class="sel-hint">${this.players.map(n => `${tagOf(n)} ◀ ▶ lado · ${ico('C', n)} pronto · ${this.startIco(n)} começar · ${ico('B', n)} desfaz`).join(' &nbsp; ')}</p>
       <p class="sd-note">${this.sideNote}</p><button type="button" class="menu-btn sd-go" data-sgo="1">Começar</button></div>`;
     if (html !== this.sideKey) { this.sideKey = html; this.el.innerHTML = html; }
@@ -193,8 +214,8 @@ export class SelectScreen {
       // 5.0 (padrão de controle): ◀▶ move o jogador de lado · A pronto · Start começa · B (ou Esc) desfaz / volta
       const k = p.menu();
       if (!this.sideReady[n]) {
-        if (k.left) this.setSide(n, 0);
-        else if (k.right) this.setSide(n, 1);
+        if (k.left) this.stepSide(n, -1);
+        else if (k.right) this.stepSide(n, 1);
         if (k.a) { this.sideReady[n] = true; this.sideNote = ''; this.beep(true); }
         else if (k.b && n === this.lead && !this.players.some(x => this.sideReady[x])) { this.close(); this.onCancel(); return; }
       } else if (k.b) { this.sideReady[n] = false; this.beep(true, 0.3); }
@@ -753,6 +774,23 @@ export class SelectScreen {
       wrap.append(d);
     });
     this.panelKey = {};
+    this.spPrev = {}; // 5.0: prévia em loop do especial marcado, uma por painel
+  }
+  // 5.0: o painel cabe sem encolher o texto; a prévia do especial fica com o espaço que sobra embaixo
+  // (sem espaço que dê para ver, ela não aparece — nunca encolhe o resto)
+  fitPanel(d, pv) {
+    const inner = d.firstElementChild, slot = pv && pv.el.parentElement;
+    if (pv) { pv.el.style.height = '0px'; pv.el.classList.remove('on'); }
+    if (slot) slot.style.display = 'none'; // fora do encaixe (nem o espaço entre as linhas conta)
+    const k = fitInto(d, inner);
+    if (!pv || !slot || pv.el.hidden || k < 1) return;
+    const cs = getComputedStyle(d), gap = parseFloat(getComputedStyle(inner).rowGap) || 0;
+    const free = d.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - inner.scrollHeight - gap - 4;
+    const h = Math.min(free, inner.clientWidth * 0.62);
+    if (h < 120) return;
+    slot.style.display = '';
+    pv.el.style.height = Math.floor(h) + 'px';
+    pv.el.classList.add('on');
   }
   spName(id) {
     const d = tiltSpecial(id);
@@ -775,7 +813,7 @@ export class SelectScreen {
         }
         const sp = this.tsp[it.team][it.k] || {}, id = sp[it.row], S = SLOTS[it.row];
         const cost = +(V5.custo[S.nivel] ?? S.nivel), novo = this.novoOf(n);
-        const lbl = novo ? `Especial de ${S.tipo}<small>${this.padPair(n, S.key, 1)} · 50% ou 100% pela barra · ${this.padPair(n, 'L2', 1)} + ${this.padPair(n, S.key, 1)} troca no jogo</small>` : `${S.label}<small>${this.padPair(n, S.key)} · gasta ${cost}%</small>`;
+        const lbl = novo ? `Especial de ${S.tipo}<small>${this.padPair(n, S.key, 1)} · 50% ou 100% pela barra · ${this.padPair(n, S.key === 'L' ? 'L2' : 'R2', 1)} troca no jogo</small>` : `${S.label}<small>${this.padPair(n, S.key)} · gasta ${cost}%</small>`;
         return `<div class="spp-row ${on ? 'on' : ''} ${S.tipo}" data-r="${r}"><span class="spp-lbl">${lbl}</span>
           <button type="button" class="arrow" data-tsp="${it.row}" data-d="-1" data-t="${it.team}" data-k="${it.k}" aria-label="Especial anterior">◀</button>
           <b class="spp-val">${this.spName(id)}</b>
@@ -789,13 +827,20 @@ export class SelectScreen {
       const desc = cur.row === 'lv' ? 'Nível da CPU: de 1 (Turista) a 12 (Lenda).' : curId ? (SPECIAL_INFO[curId] || this.spName(curId)) : '';
       const note = this.note && performance.now() - this.note.t < 1200 ? `<span class="spp-note">✔ ${this.note.text}</span>` : '';
       const hold = this.holdA && this.holdA[n] > 0.15 ? `<span class="spp-hold"><i style="width:${Math.min(100, this.holdA[n] / menuHoldTime() * 100).toFixed(0)}%"></i>Segure ${this.startIco(n, 16)}: Pronto!</span>` : '';
+      // 5.0: prévia em loop do especial marcado (movimento, hitbox e trajetória da bola)
+      const pv = previewOn('selecao') ? (this.spPrev[n] = this.spPrev[n] || new SpecialPreview()) : null;
+      if (pv) pv.set(curId && !done ? [{ id: curId, slot: cur.row, char: CHARACTERS[this.teams[cur.team][cur.k]] }] : []);
       const html = `<div class="spp-head">${ch ? `<img src="${portrait(ch.id)}" alt="">` : ''}<div><small>J${n} · ${f.p + 1} de ${pages.length}</small><h3>${title}</h3></div></div>${rows}
-        <p class="spp-desc">${desc}</p>${note}${hold}
+        <p class="spp-desc">${desc}</p>${pv ? '<div class="spp-prev-slot"></div>' : ''}${note}${hold}
         <div class="spp-nav">${done ? '<span class="spp-wait">Pronto! Esperando…</span>' : `<span class="spp-nb back">${this.padPair(n, 'B', 1)} Voltar</span><span class="spp-nb next">${f.p < pages.length - 1 ? 'Avançar' : 'Pronto!'} ${this.startIco(n, 16)}</span>`}</div>`;
       // 5.0: nada de rolagem — se não couber, o conteúdo do painel encolhe
-      if (this.panelKey[n] !== html) { this.panelKey[n] = html; d.innerHTML = `<div class="fit-in">${html}</div>`; d._fitSz = ''; }
-      const sz = d.clientWidth + 'x' + d.clientHeight; // refaz o encaixe quando o painel muda de tamanho
-      if (d._fitSz !== sz) { d._fitSz = sz; fitInto(d, d.firstElementChild); }
+      if (this.panelKey[n] !== html) {
+        this.panelKey[n] = html; d.innerHTML = `<div class="fit-in">${html}</div>`; d._fitSz = '';
+        const slot = pv && d.querySelector('.spp-prev-slot');
+        if (slot) slot.append(pv.el);
+      }
+      const sz = d.clientWidth + 'x' + d.clientHeight + (pv && pv.el.hidden ? 'h' : ''); // refaz o encaixe quando o painel muda de tamanho
+      if (d._fitSz !== sz) { d._fitSz = sz; this.fitPanel(d, pv); }
       d.classList.toggle('done', done);
     }
   }

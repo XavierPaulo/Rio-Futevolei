@@ -7,7 +7,7 @@ import { cpuParams, DEFAULT_LEVEL } from './difficulty.js';
 import { formationSpot, steer, nearest, cpuPlan, cpuUpdate } from './ai.js';
 const smoothstep = t => t * t * (3 - 2 * t);
 import HITBOX from './data/hitbox.js';
-import { TILT, TILT_KEYS, tiltBall, tiltName, tiltAimAt, tiltPoint, tiltSpecial, tiltStretch, tiltStretchFor } from './tilt.js';
+import { TILT, TILT_KEYS, tiltBall, tiltName, tiltAimAt, tiltPoint, tiltSpecial, tiltStretch, tiltStretchFor, tiltArrowCfg, tiltTurnSpeed } from './tilt.js';
 import { specialsFor } from './v5.js';
 import { V5, SLOTS, slotOfKey, costOf, levelFx, typeOfSpecial, normalizeSpecials, zoneBand, zoneBands, zoneAt, zoneMove, specialBand, formations, heightOf } from './v5.js';
 import { freshCondition, refreshMods, tickBuffs, consume, MATCH_DRAIN, WEATHER_FX, CONSUMABLES } from './condition.js';
@@ -17,6 +17,8 @@ const IDLE = { x: 0, z: 0, pressed: () => false, released: () => false, down: ()
 
 // 3.0: especiais decisivos — saem mais rápidos (×) e sempre enganosos (a CPU lê pior)
 const SPECIAL_BOOST = { speed: 1.3 };
+// 5.0: quanto a barra de especial enche (src/data/partida5.js → barra; sem o campo, o valor de src/config.js)
+const barraGanho = (k, d) => { const v = (V5.barra || {})[k]; return v === undefined || v === null || v === '' || !isFinite(+v) ? d : Math.max(0, +v); };
 
 // Nível padrão da CPU que joga ao lado de um humano (parceiro de time), quando não escolhido.
 export const TEAMMATE_LEVEL = 8;
@@ -48,8 +50,8 @@ export class Match {
     pointsToWin = POINTS_TO_WIN, weather = [], drain = false, timeouts = 0, consumables = [], practice = false, conds = {}, condScale = 1, gearBuffs = {},
     sets = null, swaps = null, tempos = 0, camp = null, sides = null, ctrl = {} } = {}) {
     this.mode = mode;
-    this.ctrl = ctrl || {}; // 5.0: modo de controle de cada jogador ({ 1: 'classico' | 'novo', … })
-    this.tilt = !!tilt && mode !== 'demo';
+    this.ctrl = ctrl || {}; // 5.0: modo de controle de cada jogador (só existe o modo Padrão: { 1: 'novo', … })
+    this.tilt = !!tilt; // 5.0: a partida de fundo dos menus (demo) também usa as regras da 5.0
     this.tiltPause = null; // Modo Tilt: { pl, n, key, mv, touchNo, angle, t } enquanto o jogo está parado para mirar
     this.glide = null; // 5.0: atleta deslizando até a bola antes do toque (aproximacao)
     this.cpuParams = params || cpuParams(level);
@@ -177,8 +179,9 @@ export class Match {
     if (!t.human || pl.ai) return null;
     return (t.pilot === 'fixed' ? t.fixed[pl.idx] : t.pilots && t.pilots[0]) || null;
   }
-  isNovo(pl) { const n = this.ownerOf(pl); return !!n && this.ctrl[n] === 'novo'; }
-  // 5.0 modo Novo: LT + LB / RB — o próximo especial do tipo (lista do editor; na história, só os aprendidos)
+  // 5.0: todo jogador humano joga no modo de controle Padrão (o antigo modo de dois toques foi removido)
+  isNovo(pl) { return !!this.ownerOf(pl); }
+  // 5.0 modo Padrão: LT (ataque) / RT (defesa) — o próximo especial do tipo (lista do editor; na história, só os aprendidos)
   cycleSpecial(pl, t) {
     const tipo = t === 'a' ? 'ataque' : 'defesa';
     const pool = (pl.spPool && pl.spPool[tipo]) || specialsFor(t + '1');
@@ -319,12 +322,19 @@ export class Match {
   }
   // 5.0: a seta deste atleta: a da mira Padrão (a oficial, a antiga Seta Oculta; o Modo Seta foi removido)
   setaOf(pl) { return 'oculta'; }
+  // 5.0: em volta de onde a seta gira e de onde sai a distância do golpe (editor da Partida → Setas de
+  // ataque → Origem da rotação): os pés do atleta (padrão) ou o chão embaixo da bola
+  // (cada seta tem a sua: kind A ataque, B defesa, S especial)
+  aimOrigin(pl, kind = 'A') {
+    const b = this.ball && this.ball.pos;
+    return tiltArrowCfg(kind).origem === 'bola' && b ? { x: b.x, z: b.z } : { x: pl.x, z: pl.z };
+  }
   setaAngOf(pl) { return pl.setaAng != null ? pl.setaAng : Math.atan2(0, -pl.side); }
 
-  // 5.0: RT troca a formação da dupla (qualquer jogador da dupla pode apertar).
+  // 5.0: Select troca a formação da dupla (qualquer jogador da dupla pode apertar).
   checkFormationKeys() {
     for (const t of this.teams) {
-      if (this.teamPilots(t.id).some(n => this.portOf(n).pressed('R2'))) this.toggleFormation(t.id);
+      if (this.teamPilots(t.id).some(n => this.portOf(n).pressed('sel'))) this.toggleFormation(t.id);
     }
   }
 
@@ -384,6 +394,7 @@ export class Match {
     // 5.0: cada tipo de saque com os seus números (partida5 saque.forte / saque.viagem; antigo: saque plano)
     const SQ = V5.saque || {}, sq = SQ[tipo] || SQ;
     this.pendingServe = null;
+    this.lastSpecial = null; // 5.0: saque nunca é especial
     tune.miss = sv.mods.miss;
     // 5.0: saque do jogador humano — o LS desloca o alvo (frente/trás e lados), sem ajudas visuais
     const human = this.tilt && !sv.ai;
@@ -411,7 +422,7 @@ export class Match {
   }
 
   // R: na dupla troca quem fica na rede; na trinca, passa a vez da rede para o próximo.
-  // 5.0: na dupla, RT passa para a próxima formação da lista (src/data/partida5.js); na trinca,
+  // 5.0: na dupla, Select passa para a próxima formação da lista (src/data/partida5.js); na trinca,
   // passa a vez da rede para o próximo
   toggleFormation(ti) {
     if (this.size < 2) return;
@@ -483,7 +494,7 @@ export class Match {
   // 5.0: alcance da hitbox (frente/trás) de cada bola (X / B, no chão e no ar; editor de golpes → reach);
   // sem valor próprio, o de "Segurar e mirar" do editor da Partida (controle.mira.alcance)
   ballReach(key, air) { const b = (air ? TILT.data.air : TILT.data.ground) || {}; return +((b[key] || {}).reach) || TILT.reach; }
-  // especial do slot (a1 LB LB, a2 X X, d1 RB RB, d2 B B) escolhido na seleção
+  // especial do slot (a1 / a2 no LB, d1 / d2 no RB; 50% ou 100% pela barra) escolhido na seleção
   tiltSpecialId(pl, slot) {
     const id = pl.tiltSp && pl.tiltSp[slot];
     return id && MOVES[id] ? id : null;
@@ -537,7 +548,7 @@ export class Match {
     const touchNo = this.touchNoFor(pl);
     if (touchNo > 3) { pl.hold = null; pl.armed = null; this.fault(pl.team, '4 TOQUES!'); return true; }
     const special = hk[0] === 'S', air = pl.state === 'air';
-    const key = special ? (pl.holdBtn || this.holdKey(hk)) : hk; // o botão que está sendo segurado (LB vira X X com a barra cheia)
+    const key = special ? (pl.holdBtn || this.holdKey(hk)) : hk; // o botão que está sendo segurado (LB / RB)
     if (!special) mv = this.zonedMove(pl, key, air, Math.min(touchNo, 3));
     const slot = special ? hk.slice(1) : null;
     // 5.0: todo golpe (especial também) começa onde o analógico aponta; sem direção, a última direção do atleta
@@ -569,43 +580,19 @@ export class Match {
     if (tp.hidden && mag > 0.3) { tp.angle = Math.atan2(input.z, input.x); tp.hidden = false; } // Seta Oculta: aparece onde apontou
     else if (mag > 0.3) { // a seta gira a partir dali
       const d = Math.atan2(Math.sin(Math.atan2(input.z, input.x) - tp.angle), Math.cos(Math.atan2(input.z, input.x) - tp.angle));
-      const step = TILT.turnSpeed * dt;
+      const step = tiltTurnSpeed(tp.special ? 'S' : tp.key) * dt; // 5.0: giro de cada seta
       tp.angle += Math.abs(d) <= step ? d : Math.sign(d) * step;
     }
-    // 5.0: na mira de um golpe normal, os 4 especiais ainda valem (o jogo está parado, nada atrasa):
-    //   LB LB / RB RB a qualquer momento da mira → ataque / defesa 50% (com a barra cheia, o de 100%)
-    //   soltou X / B → espera "duploMira" por um 2º toque do mesmo botão → X X / B B (100%)
-    const novo = this.isNovo(tp.pl);
-    if (!tp.special && novo) {
-      // 5.0 modo Novo: LB / RB na mira trocam o golpe pelo especial (nível pela barra); com LT segurado, nada
-      if (!input.down('L2')) for (const k of ['L', 'R']) if (input.pressed(k) && this.upgradeTilt(tp, this.novoSlot(tp.pl, k), k)) { tp.waitT = null; return; }
-    } else if (!tp.special) {
-      const duplo = +V5.duploToque || 0.3;
-      for (const k of ['L', 'R']) {
-        if (!input.pressed(k)) continue;
-        if (tp.tap && tp.tap.key === k && tp.t - tp.tap.t <= duplo) {
-          let slot = slotOfKey(k);
-          if (tp.pl.meter >= SPECIAL.max && this.tiltSpecialId(tp.pl, slot[0] + '2')) slot = slot[0] + '2';
-          tp.tap = null;
-          if (this.upgradeTilt(tp, slot, k)) { tp.waitT = null; return; }
-        } else tp.tap = { key: k, t: tp.t };
-      }
-    }
-    const tapOpen = !tp.special && tp.tap && tp.t - tp.tap.t <= (+V5.duploToque || 0.3); // um LB/RB esperando o 2º toque
-    if (tp.waitT != null) {
-      tp.waitT -= dt;
-      if (input.pressed(tp.key) && this.upgradeTilt(tp, slotOfKey(tp.key), tp.key)) { tp.waitT = null; return; }
-      if ((tp.waitT <= 0 && !tapOpen) || tp.shownT >= TILT.maxPause) this.commitTilt();
-      return;
-    }
+    // 5.0 modo Padrão: na mira de um golpe normal, LB / RB (um toque) trocam o golpe pelo especial de
+    // ataque / defesa (o nível vem da barra). Sem toque duplo (X X / B B / LB LB / RB RB).
+    if (!tp.special) for (const k of ['L', 'R']) if (input.pressed(k) && this.upgradeTilt(tp, this.novoSlot(tp.pl, k), k)) return;
     // soltou o botão (ou acabou o tempo — depois de mostrar a seta no tamanho máximo por um quadro): decide
     if (!input.down(tp.key) || tp.shownT >= TILT.maxPause) {
       tp.held = Math.min(tp.shownT, TILT.maxPause); // 5.0: a seta para no tamanho que o jogador viu ao soltar / acabar o tempo (esperar também é escolha)
-      if (!tp.special && tp.shownT < TILT.maxPause && !novo) { tp.waitT = +(V5.duploMira ?? 0.25); return; } // modo Novo: sem X X / B B
       this.commitTilt();
     }
   }
-  // 5.0: troca o golpe normal da mira pelo especial do slot (X X a2, B B d2, LB LB a1, RB RB d1); key = botão segurado agora
+  // 5.0: troca o golpe normal da mira pelo especial do slot (LB: a1 / a2, RB: d1 / d2); key = botão segurado agora
   upgradeTilt(tp, slot, key) {
     const pl = tp.pl;
     if (!slot) return false;
@@ -621,7 +608,7 @@ export class Match {
     return true;
   }
   // 5.0: quanto a seta da pausa está esticada agora (para no tamanho de quando o botão foi solto)
-  tiltStretchNow(tp) { return tiltStretch(tp.held != null ? tp.held : Math.min(tp.t, TILT.maxPause)); }
+  tiltStretchNow(tp) { return tiltStretch(tp.held != null ? tp.held : Math.min(tp.t, TILT.maxPause), tp.special ? 'S' : tp.key); }
   commitTilt() {
     const tp = this.tiltPause;
     // 5.0 mira Padrão: soltou sem ter direcionado (a seta nem apareceu) = aponta para a rede, reto
@@ -642,7 +629,7 @@ export class Match {
     pl.swing.cost = tp.cost;
     pl.swing.slot = tp.slot || null;
     pl.swing.tilt = { key: tp.key, special: tp.special, slot: tp.slot || null, air: tp.air, angle: tp.angle, id: tp.mv.id, zone: tp.mv.zone || null, stretch: tp.stretch || null, want: tp.want || null,
-      from: { x: pl.x, z: pl.z } }; // 5.0: a seta sai daqui (o deslize até a bola não muda onde ela cai)
+      from: this.aimOrigin(pl, tp.special ? 'S' : tp.key) }; // 5.0: a seta sai daqui (o deslize até a bola não muda onde ela cai)
     if (this.startApproach(pl, tp.mv, { f: 0, l: 0 }, tp.touchNo)) return; // 5.0: chega até a bola antes do toque
     this.performHit(pl, tp.mv, { f: 0, l: 0 }, tp.touchNo);
   }
@@ -652,15 +639,27 @@ export class Match {
   cpuTiltHit(pl, key, touchNo, plan) {
     const air = pl.state === 'air', t = Math.min(touchNo, 3);
     const mv = this.zonedMove(pl, key, air, t);
-    const mate = this.partnerOf(pl);
-    let to;
-    if (!plan.attack && mate && mate !== pl) to = { x: mate.x, z: mate.z };
-    else if (Math.random() < this.paramsOf(pl).smart) to = this.autoPoint(pl, { id: null }, 3);
-    else to = { x: -pl.side * rand(2.5, 8), z: rand(-3.8, 3.8) };
-    const angle = Math.atan2(to.z - pl.z, to.x - pl.x);
+    const to = this.tiltTarget(pl, !!plan.attack), o = this.aimOrigin(pl, key); // 5.0: da origem da seta
+    const angle = Math.atan2(to.z - o.z, to.x - o.x);
     // 5.0: a CPU segue a regra da seta que estica: "espera" o tanto que leva a bola até o ponto escolhido
-    const want = Math.hypot(to.x - pl.x, to.z - pl.z);
+    const want = Math.hypot(to.x - o.x, to.z - o.z);
     this.tiltHit({ pl, key, special: false, air, mv, touchNo, angle, cost: 0, want });
+  }
+  // 5.0: para onde vai o toque: na parceira (passe) ou, no ataque, o canto mais vazio (ou um ponto
+  // qualquer do campo deles quando a CPU "não pensa", pela esperteza do nível)
+  tiltTarget(pl, attack) {
+    const mate = this.partnerOf(pl);
+    if (!attack && mate && mate !== pl) return { x: mate.x, z: mate.z };
+    if (!pl.ai || Math.random() < this.paramsOf(pl).smart) return this.autoPoint(pl, { id: null }, 3);
+    return { x: -pl.side * rand(2.5, 8), z: rand(-3.8, 3.8) };
+  }
+  // 5.0: toque que chegou sem a regra da 5.0 (reserva): vira X no 3º toque (ataque) ou B (passe),
+  // com a bola do botão e a parte da hitbox, como o toque da CPU (cpuTiltHit)
+  tiltFallback(pl, touchNo) {
+    const key = touchNo >= 3 ? 'A' : 'B', air = pl.state === 'air';
+    const zm = this.zonedMove(pl, key, air, Math.min(touchNo, 3)), to = this.tiltTarget(pl, key === 'A'), o = this.aimOrigin(pl, key);
+    return { key, special: false, slot: null, air, angle: Math.atan2(to.z - o.z, to.x - o.x), id: zm.id, zone: zm.zone || null,
+      stretch: null, want: pl.ai ? Math.hypot(to.x - o.x, to.z - o.z) : null, from: o };
   }
   // troca a trajetória do golpe pela bola do botão (ou do especial), na direção escolhida
   // 5.0: a esticada da seta deste golpe (null = sem pausa de mira: distância normal). A CPU escolhe
@@ -669,7 +668,7 @@ export class Match {
     if (tl.stretch) return tl.stretch;
     if (pl.ai && tl.want) {
       const want = tl.want + (Math.random() * 2 - 1) * this.paramsOf(pl).aimErr * 0.5;
-      return tl.stretch = tiltStretchFor(want / Math.max(0.5, base));
+      return tl.stretch = tiltStretchFor(want / Math.max(0.5, base), tl.special ? 'S' : tl.key);
     }
     return null;
   }
@@ -686,6 +685,14 @@ export class Match {
     const c = tiltBall(tl.key, tl.air), fx = ((V5.zonas || {})[tl.zone] || {}).efeito || {};
     return { dist: Math.max(0.5, c.dist * (1 + (+fx.distancia || 0))), radius: Math.max(0.1, c.radius * (1 - (+fx.precisao || 0))) };
   }
+  // 5.0: Banana Shot de cada golpe (editor de golpes → Golpes do jogo; src/data/tilt.js): banana true =
+  // sai em Banana Shot com bananaChance % de chance; false = nunca; sem valor = como antes (fallback)
+  bananaRoll(o, fallback = 0) {
+    const b = o ? o.banana : undefined;
+    const ch = b === true ? (+o.bananaChance || 0) / 100 : b === false ? 0 : fallback;
+    return ch > 0 && Math.random() < ch;
+  }
+  bananaBend() { return (Math.random() < 0.5 ? -1 : 1) * (+V5.bananaCurva || 1.4); }
   applyTilt(res, pl, tl, touchNo = 1) {
     const miss = pl.mods.miss, away = Math.cos(tl.angle) || -pl.side;
     if (tl.special) {
@@ -704,8 +711,11 @@ export class Match {
         const ab = this.tiltAimBase(tl), st = this.stretchFor(pl, tl, ab.dist); // 5.0: a seta que estica (distância e área)
         const radius = Math.max(0.1, ab.radius * (st ? st.area : 1));
         const ctr = tiltAimAt(tl.from || pl, ab.dist * (st ? st.len : 1), radius, tl.angle); res.aimC = ctr;
+        // 5.0: Banana Shot do especial (editor de golpes; sem valor = nunca, como antes)
+        let bend = sp.bend || 0;
+        if (this.bananaRoll(sp, 0)) { bend = this.bananaBend(); res.banana = true; }
         res.traj = { to: tiltPoint(ctr, miss, Math.random, away),
-          model: sp.model, apex: sp.apex, launch: sp.launch || 0, bend: sp.bend || 0, pace: sp.pace };
+          model: sp.model, apex: sp.apex, launch: sp.launch || 0, bend, pace: sp.pace };
         return;
       }
       const to = res.traj.to, dist = Math.max(1.5, Math.hypot(to.x - pl.x, to.z - pl.z));
@@ -731,8 +741,9 @@ export class Match {
     const radius = Math.max(0.1, ab.radius * (st ? st.area : 1));
     const ctr = tiltAimAt(tl.from || pl, ab.dist * (st ? st.len : 1), radius, tl.angle); res.aimC = ctr;
     let bend = c.bend || 0;
-    // 5.0: o passe (botão B) nunca sai em Banana Shot; só o ataque (X)
-    if (tl.key !== 'B' && Math.random() < (+fx.banana || 0)) { bend = (Math.random() < 0.5 ? -1 : 1) * (+V5.bananaCurva || 1.4); res.banana = true; }
+    // 5.0: o passe (botão B) nunca sai em Banana Shot; só o ataque (X) — a não ser que o golpe tenha o
+    // seu Banana Shot no editor de golpes (aí vale a chance do golpe no lugar da da parte da hitbox)
+    if (this.bananaRoll(c, tl.key !== 'B' ? (+fx.banana || 0) : 0)) { bend = this.bananaBend(); res.banana = true; }
     res.traj = { to: tiltPoint(ctr, miss, Math.random, away), model: c.model, apex, launch: c.launch || 0, pace: c.pace, bend };
     res.deceptive = false;
   }
@@ -742,7 +753,10 @@ export class Match {
     const c = TILT.data.carrinho;
     if (!c) return;
     const ang = Math.atan2(0, -pl.side);
-    res.traj = { to: tiltPoint(tiltAimAt(pl, c.dist, c.radius, ang), pl.mods.miss, Math.random, -pl.side), model: c.model, apex: c.apex, launch: c.launch || 0, pace: c.pace, bend: c.bend || 0 };
+    // 5.0: Banana Shot do carrinho (editor de golpes; sem valor = nunca, como antes)
+    let bend = c.bend || 0;
+    if (this.bananaRoll(c, 0)) { bend = this.bananaBend(); res.banana = true; }
+    res.traj = { to: tiltPoint(tiltAimAt(pl, c.dist, c.radius, ang), pl.mods.miss, Math.random, -pl.side), model: c.model, apex: c.apex, launch: c.launch || 0, pace: c.pace, bend };
     res.deceptive = false;
   }
 
@@ -756,6 +770,18 @@ export class Match {
       if (!t.human || t.pilot !== 'switch' || this.lastTeam === t.id) continue;
       for (const pl of this.teamPlayers(t.id)) {
         if (pl === this.controlledOf(t.id) || pl.state !== 'ground' || pl.swing) continue;
+        // 5.0: o domínio sozinho é um passe (B) com a hitbox em 3 partes, na direção da parceira
+        if (this.tilt) {
+          const mv = this.tiltHoldMove(pl, 'B');
+          if (!mv || !this.inZone(pl, mv)) continue;
+          if (b.autoRoll === undefined) b.autoRoll = Math.random() < P.autoDomChance;
+          if (!b.autoRoll) return;
+          const touchNo = this.touchNoFor(pl);
+          if (touchNo > 3) return;
+          this.cpuTiltHit(pl, 'B', touchNo, { attack: false });
+          this.emit('auto', { player: pl });
+          return;
+        }
         for (const id of ['peito', 'pe']) {
           const mv = MOVES[id];
           if (!this.inZone(pl, mv)) continue;
@@ -799,38 +825,19 @@ export class Match {
     const dir = { x: input.x, z: input.z };
     const mag = Math.hypot(dir.x, dir.z);
     if (this.tilt && pl.canAct()) {
-      // 5.0: segurar X (A) / B arma a hitbox em 3 partes (o toque sai quando a bola entra nela —
-      // tryTiltCatch); soltar sem bola não faz nada. Dois toques rápidos armam um especial:
-      // LB LB ataque 1 (50%) · X X ataque 2 (100%) · RB RB defesa 1 (50%) · B B defesa 2 (100%).
-      // Segurando o 2º toque dá para mirar; soltando, o especial fica armado (V5.armado s) e sai
-      // na direção automática. A pula (A + X / A + B = golpe no ar); Y carrinho.
-      const novo = this.isNovo(pl);
-      if (novo && input.down('L2') && (input.pressed('L') || input.pressed('R'))) this.cycleSpecial(pl, input.pressed('L') ? 'a' : 'd');
-      else if (novo && !pl.swing) {
-        // 5.0 modo Novo: X / B só seguram o golpe; LB / RB = especial (segurando mira; soltando, fica armado)
+      // 5.0 modo Padrão: segurar X (A) / B arma a hitbox em 3 partes (o toque sai quando a bola entra nela —
+      // tryTiltCatch); soltar sem bola não faz nada. LB / RB (um toque) = especial de ataque / defesa (o nível
+      // vem da barra; segurando dá para mirar; soltando, o especial fica armado V5.armado s e sai na direção
+      // automática). LT / RT trocam o especial de ataque / defesa. A pula (A + X / A + B = golpe no ar); Y carrinho.
+      if (input.pressed('L2')) this.cycleSpecial(pl, 'a');
+      if (input.pressed('R2')) this.cycleSpecial(pl, 'd');
+      if (!pl.swing) {
         const key = ['A', 'B', 'L', 'R'].find(k => input.pressed(k));
         if (key === 'A' || key === 'B') pl.hold = key;
         else if (key) {
           const slot = this.novoSlot(pl, key), t = slot[0];
           if (pl.meter >= costOf(t + '1') && this.tiltSpecialId(pl, slot)) { pl.hold = 'S' + slot; pl.holdBtn = key; pl.armed = null; }
           else this.emit('callout', { text: this.tiltSpecialId(pl, slot) ? `BARRA ${Math.floor(pl.meter)}% · PRECISA ${costOf(t + '1')}%` : 'SEM ESPECIAL', small: true, team: pl.team });
-        }
-      } else if (!pl.swing) {
-        const key = ['A', 'B', 'L', 'R'].find(k => input.pressed(k));
-        if (key) {
-          const tap = pl.tiltTap, slot = slotOfKey(key);
-          const dbl = tap && tap.key === key && this.clock - tap.t <= (+V5.duploToque || 0.3);
-          if (dbl && this.tiltSpecialId(pl, slot)) {
-            // 5.0: com a barra em 100%, o comando do especial de 50% solta o de 100% do mesmo tipo
-            let use = slot;
-            if (pl.meter >= SPECIAL.max && (slot === 'a1' || slot === 'd1') && this.tiltSpecialId(pl, slot[0] + '2')) use = slot[0] + '2';
-            if (pl.meter >= costOf(use)) { pl.hold = 'S' + use; pl.holdBtn = key; pl.armed = null; }
-            else {
-              this.emit('callout', { text: `BARRA ${Math.floor(pl.meter)}% · PRECISA ${costOf(slot)}%`, small: true, team: pl.team });
-              if (key === 'A' || key === 'B') pl.hold = key;
-            }
-          } else if (key === 'A' || key === 'B') pl.hold = key;
-          pl.tiltTap = dbl ? null : { key, t: this.clock };
         }
       }
       if (pl.hold && !input.down(pl.hold[0] === 'S' && pl.holdBtn ? pl.holdBtn : this.holdKey(pl.hold))) {
@@ -1046,9 +1053,45 @@ export class Match {
     return true;
   }
 
+  // 5.0: especial de ataque do adversário só é pego com especial de defesa (src/data/partida5.js →
+  // contraEspecial). Com qualquer outro toque, quem tocou é empurrado para o fundo (até distanciaMax m,
+  // menos um valor fixo por ponto de Força) e a bola sai espirrada: direção sorteada, sem mira. O toque conta.
+  contraEspecial(pl, mv, touchNo) {
+    const C = V5.contraEspecial || {}, inc = this.lastSpecial;
+    if (C.ativo === false || !inc || inc.team === pl.team || inc.tipo !== 'ataque') return false;
+    if (mv.special && typeOfSpecial(mv.id) === 'defesa') return false; // pegou com especial de defesa: normal
+    const team = this.teams[pl.team], b = this.ball;
+    const forca = +((pl.stats || pl.char.stats || {}).forca ?? 5);
+    const max = Math.max(0, +(C.distanciaMax ?? 4)), min = Math.min(max, Math.max(0, +(C.distanciaMin ?? 0.5)));
+    const dist = Math.max(min, Math.min(max, max - forca * +(C.reducaoPorPonto ?? 0.25)));
+    // bola espirrada: cai em qualquer direção, a até "raio" m de quem tocou
+    const r = Math.max(0.5, +(C.raio ?? 6)) * Math.sqrt(Math.random()), a = Math.random() * Math.PI * 2;
+    const to = { x: Math.max(-14, Math.min(14, pl.x + Math.cos(a) * r)), z: Math.max(-8, Math.min(8, pl.z + Math.sin(a) * r)) };
+    if (Math.abs(to.x) < 0.3) to.x = 0.3 * Math.sign(to.x || pl.side); // nunca em cima da rede
+    const lo = +(C.alturaMin ?? 2), hi = Math.max(lo, +(C.alturaMax ?? 5));
+    b.launchPath(b.pos, { to, model: 'balistica', apex: Math.max(b.pos.y + 0.3, rand(lo, hi)), launch: 0, bend: 0, pace: 'normal' }, {});
+    if (this.lastTeam === pl.team) { team.touches++; this.touchedBy.push(pl); }
+    else { team.touches = 1; this.touchedBy = [pl]; }
+    this.lastTeam = pl.team;
+    this.lastToucher = pl;
+    this.passTo = this.partnerOf(pl);
+    this.lastSpecial = null;
+    for (const p of this.players) p.setBonus = null;
+    // tentou com especial (de ataque): gasta a barra do mesmo jeito
+    if (mv.special) pl.meter = Math.max(0, pl.meter - (pl.swing && pl.swing.cost != null ? pl.swing.cost : SPECIAL.max));
+    if (mv.special && pl.state === 'air') pl.airSpecial = true;
+    pl.pushBack(dist, pl.side, +(C.tempo ?? 0.45)); // para o fundo da própria quadra
+    this.emit('callout', { text: C.aviso || 'ESPIRROU!', team: pl.team });
+    this.emit('contraEspecial', { player: pl, dist, to });
+    this.emit('hit', { player: pl, move: mv, speed: Math.hypot(b.vel.x, b.vel.y, b.vel.z), kind: pl.swing ? pl.swing.kind : null, tilt: null, touchNo });
+    this.onPathChange();
+    return true;
+  }
+
   performHit(pl, mv, aim, touchNo) {
     const team = this.teams[pl.team];
     const b = this.ball;
+    if (this.contraEspecial(pl, mv, touchNo)) return; // 5.0: especial de ataque sem especial de defesa
     // o que chegou: base da nota da ação
     const incoming = { speed: Math.hypot(b.vel.x, b.vel.y, b.vel.z), h: b.pos.y - pl.y, net: Math.abs(pl.x), ballY: b.pos.y, touchNo };
     // 3.0: a nota do toque anterior do MESMO TIME passa adiante (src/grade.js, GRADE_FLOW):
@@ -1060,10 +1103,16 @@ export class Match {
     tune.miss = pl.mods.miss * flow.miss * (tm ? tm.mul : 1);
     const ctx = this.ctxFor(pl, aim, touchNo);
     ctx.err += flow.err;
-    const res = mv.exec(ctx);
+    // 5.0: em toda partida a bola sai pelas regras da 5.0 (src/data/tilt.js): toque sem a regra vira X / B
+    // (tiltFallback) e o golpe antigo não é mais calculado (os dados dele saíram de src/data/moves.js)
+    //   O carrinho usa o carrinho de src/data/tilt.js (também quando o deslize até a bola acabou com o carrinho)
+    const dive5 = this.tilt && (sw ? sw.kind === 'dive' : mv.id === 'carrinho') && !!TILT.data.carrinho;
+    const tl5 = sw && sw.tilt ? sw.tilt : this.tilt && !dive5 && mv.id !== 'carrinho' ? this.tiltFallback(pl, touchNo) : null;
+    if (sw && tl5) sw.tilt = tl5;
+    const res = tl5 || dive5 ? { traj: { to: { x: pl.x - pl.side * 3, z: pl.z }, model: 'balistica', apex: 3, launch: 0, bend: 0, pace: 'normal' } } : mv.exec(ctx);
     tune.miss = MISS_DEFAULT;
-    if (pl.swing && pl.swing.tilt) this.applyTilt(res, pl, pl.swing.tilt, touchNo);
-    else if (this.tilt && pl.swing && pl.swing.kind === 'dive') this.applyTiltDive(res, pl);
+    if (tl5) this.applyTilt(res, pl, tl5, touchNo);
+    else if (dive5) this.applyTiltDive(res, pl);
     // Força, a nota anterior do time e o especial (mais rápido) encurtam o tempo no ar
     // 5.0: o especial sai mais rápido conforme o nível do botão (50% ou 100%; src/data/partida5.js)
     let speed = pl.mods.speed * flow.speed * (mv.special && !this.tilt ? SPECIAL_BOOST.speed : 1);
@@ -1118,7 +1167,8 @@ export class Match {
         this.emit('setBonus', { player: res.toMate, from: pl });
       }
     } else {
-      pl.meter = Math.min(SPECIAL.max, pl.meter + SPECIAL.perTouch * pl.mods.meter); // 5.0: igual em todo toque
+      // 5.0: todo toque (ataque ou defesa) enche o mesmo tanto, × Pique (src/data/partida5.js → barra.porToque)
+      pl.meter = Math.min(SPECIAL.max, pl.meter + barraGanho('porToque', SPECIAL.perTouch) * pl.mods.meter);
       // 5.0: passe com B no ar: o próximo toque do time ganha + bonusPassePulo de precisão e força
       // (soma ao bônus por passe; vale só nesse toque, como a levantada perfeita)
       const bp = +V5.bonusPassePulo || 0;
@@ -1128,7 +1178,10 @@ export class Match {
       }
       this.emit('callout', { text: mv.name, small: true, team: pl.team });
     }
-    if (mv.fall) pl.fallAfter = mv.fall;
+    if (mv.fall) { pl.fallAfter = mv.fall; pl.fallCause = mv.special ? 'special' : null; }
+    if (mv.special && pl.state === 'air') pl.airSpecial = true; // 5.0: incapacitado ao aterrissar (de joelhos)
+    // 5.0: o próximo toque do adversário precisa ser especial de defesa se este foi especial de ataque
+    this.lastSpecial = mv.special ? { team: pl.team, tipo: typeOfSpecial(mv.id) || (mv.defense ? 'defesa' : 'ataque') } : null;
     this.emit('hit', { player: pl, move: mv, speed: Math.hypot(this.ball.vel.x, this.ball.vel.y, this.ball.vel.z),
       kind: pl.swing ? pl.swing.kind : null, tilt: pl.swing && pl.swing.tilt ? { ...pl.swing.tilt, base: Math.atan2(0, -pl.side) } : null, touchNo });
     this.onPathChange();
@@ -1282,7 +1335,8 @@ export class Match {
       return;
     }
     t.score++;
-    for (const p of this.teamPlayers(w)) p.meter = Math.min(SPECIAL.max, p.meter + SPECIAL.perPoint * p.mods.meter);
+    // 5.0: barra por ponto ganho (barra.porPonto; 0 = desligado, senão quem só ataca enche mais rápido)
+    for (const p of this.teamPlayers(w)) p.meter = Math.min(SPECIAL.max, p.meter + barraGanho('porPonto', SPECIAL.perPoint) * p.mods.meter);
     if (this.servingTeam !== w) t.serverIdx = (t.serverIdx + 1) % this.size; // rodízio de saque ao recuperar o saque
     this.nextServe = w;
     this.state = 'point';

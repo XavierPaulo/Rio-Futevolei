@@ -72,7 +72,7 @@ async function walk(win, report) {
     await shot('Jogadores (4)'); const go = win.document.querySelector('.join [data-go]'); if (go) go.click(); await wait(150); }
   // 5.0 (menus enxutos): Jogar › Exibição (Partida) › Mais opções › Consumíveis; Atletas
   const menus = [[], ['play'], ['play', 'exh'], ['play', 'exh', 'exh-more'], ['play', 'exh', 'exh-more', 'items'],
-    ['settings'], ['settings', 'set-controls'], ['settings', 'set-controls', 'set-ctrlmode'], ['settings', 'set-controls', 'set-padstyle'], ['settings', 'set-visual'], ['settings', 'set-help'], ['athletes'], ['athletes', 'visual-cast'], ['athletes', 'visual-ideias'],
+    ['settings'], ['settings', 'set-controls'], ['settings', 'set-controls', 'set-padstyle'], ['settings', 'set-visual'], ['settings', 'set-help'], ['athletes'], ['athletes', 'visual-cast'], ['athletes', 'visual-ideias'],
     ['play', 'story'], ['play', 'story', 'story-new'], ['athletes', 'creators']];
   for (const path of menus) { h.open('title'); for (const id of path) h.activate(id); await shot('Menu ' + (path.join(' › ') || 'principal')); }
   // solo = 1 jogador reconhecido; versus = 2 (lados na seleção). Especiais: como se cada um tivesse apertado Y
@@ -136,14 +136,10 @@ async function walk(win, report) {
   await shot('Partida');
   h.open('pause'); await shot('Pausa'); h.activate('controls'); await shot('Comandos'); h.close(); h.actions.resume();
   h.techPause(rf.match, [0]); await shot('Pausa técnica'); h.close(); h.actions.resume();
-  // 5.0: troca de especiais na troca de lado (Exibição e Campeonato): modo de controle Padrão (2 linhas) e Clássico (4)
-  const mm = rf.match, ctrlWas = mm.ctrl;
-  for (const [modo, nome] of [['novo', 'Padrão'], ['classico', 'Clássico']]) {
-    mm.ctrl = { ...ctrlWas, 1: modo };
+  // 5.0: troca de especiais na troca de lado (Exibição e Campeonato): modo de controle Padrão (2 linhas; o único)
+  { const mm = rf.match;
     h.swapSp = { m: mm, list: mm.teams.filter(t => t.human).flatMap(t => mm.teamPlayers(t.id)), i: 0, after: () => h.actions.resume() };
-    h.open('swap-sp'); await shot('Troca de lado › especiais (' + nome + ')'); h.swapSp = null; h.close(); h.actions.resume();
-  }
-  mm.ctrl = ctrlWas;
+    h.open('swap-sp'); await shot('Troca de lado › especiais'); h.swapSp = null; h.close(); h.actions.resume(); }
 }
 
 const rowsEl = document.getElementById('rows');

@@ -139,7 +139,7 @@ function readPad(gp, c, axes) {
   // 5.0: cada ação no botão escolhido no editor da Partida (aba Controle); de fábrica:
   // X ataque · B defesa · A pulo · Y carrinho · LB / RB especiais 50% · LT ajudas · RT formação · Menu pausa
   for (const a of PAD_ACTIONS) if (b(padIndex(a))) c[a] = true;
-  if (b(8)) c.sel = true; // 5.0: Select (View / Share) — ajudas visuais
+  if (b(8)) c.sel = true; // 5.0: Select (View / Share) — troca a formação
 }
 
 // source = { layout: 'full' | 'kb1' | 'kb2' | null, pad: 'all' | índice do controle no navegador (gp.index) | null }

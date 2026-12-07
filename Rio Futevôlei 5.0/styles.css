@@ -1105,12 +1105,16 @@ body.art-colagem .camp-tbl, body.art-colagem .ko, body.art-colagem .tro { backgr
 }
 /* 5.0: seleção multi — escolha do lado */
 .sd-screen { justify-content: center; gap: 10px; }
-.sd-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 320px)); gap: 18px; width: 100%; justify-content: center; }
+.sd-teams { display: grid; grid-template-columns: repeat(3, minmax(0, 280px)); gap: 18px; width: 100%; justify-content: center; }
 .sd-team { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, .08); border: 2px solid rgba(255, 255, 255, .25); color: #fff; font: 900 18px 'Nunito', sans-serif; }
 .sd-col { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 40px; align-items: center; }
 .sd-p { font: 900 16px 'Nunito', sans-serif; color: #fff; background: rgba(0, 0, 0, .3); border: 2px solid rgba(255, 255, 255, .4); border-radius: 10px; padding: 4px 10px; cursor: pointer; }
 .sd-p .ptag { font-size: 16px; line-height: 24px; }
 .sd-p.ok { border-color: #39ff88; }
+.sd-p { display: inline-flex; align-items: center; gap: 6px; cursor: default; }
+.sd-a { font: 900 16px 'Nunito', sans-serif; color: #fff; background: none; border: 0; padding: 0 2px; cursor: pointer; }
+.sd-p.ok .sd-a { visibility: hidden; }
+.sd-out { background: rgba(0, 0, 0, .18); border-style: dashed; text-align: center; }
 .sd-cpu { font: 900 16px 'Nunito', sans-serif; opacity: .7; }
 .sd-note { font: 900 16px 'Nunito', sans-serif; color: var(--sun); min-height: 20px; margin: 0; }
 .sd-go { min-width: 160px; }
@@ -1227,3 +1231,19 @@ body .overlay .tips li { color: #241a33; }
 .menu-desc span { opacity: 0.9; }
 .menu-desc[hidden] { display: none; }
 @keyframes menuDescIn { from { opacity: 0; transform: translate(-6px, -50%); } to { opacity: 1; transform: translateY(-50%); } }
+
+/* ============ 5.0: prévia em loop dos especiais (tela de especiais, troca de lado e pausa técnica) ============ */
+.sp-prev { display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; overflow: hidden; padding: 6px 8px;
+  background: rgba(255, 248, 234, 0.92); color: #241a33; border: 2px solid #241a33; border-radius: 12px; box-shadow: 0 4px 0 rgba(36, 26, 51, 0.35); text-align: left; }
+.sp-prev[hidden], .sp-prev [hidden] { display: none !important; }
+.sp-prev canvas { flex: 1 1 auto; min-height: 0; width: 100%; display: block; border-radius: 8px; border: 2px solid rgba(36, 26, 51, 0.25); box-sizing: border-box; }
+.sp-prev-name { margin: 0; font: 900 15px/1.2 'Nunito', sans-serif; color: #241a33; }
+.sp-prev-leg { margin: 0; font: 800 14px/1.2 'Nunito', sans-serif; color: #241a33; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; }
+.sp-prev-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.sp-prev-leg i { display: inline-block; width: 18px; height: 11px; border-radius: 3px; box-sizing: border-box; }
+.sp-prev-leg .lg-hb i { background: rgba(255, 194, 26, 0.5); border: 2px dashed #ffc21a; }
+.sp-prev-leg .lg-tr i { height: 0; border-top: 3px solid #ff3b4f; border-radius: 0; }
+.sp-prev-leg .lg-ar i { background: rgba(61, 139, 255, 0.35); border: 2px solid #3d8bff; border-radius: 50%; }
+.spp-prev-slot .sp-prev:not(.on) { display: none; }
+.sp-panel .sp-prev-name { display: none; }
+.menu-prev { position: absolute; right: 14px; z-index: 2; pointer-events: none; }

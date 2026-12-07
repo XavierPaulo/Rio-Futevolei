@@ -12,7 +12,7 @@ import { fitInto } from '../ui/fit.js';
 import { portrait, faceIcon } from '../ui/portraits.js';
 import { itemsOf, itemIcon, ITEMS } from '../items.js';
 import { SLOTS, SLOT_KEYS, storyOptions, storySlots, typeOfSpecial, V5, specialsFor } from '../v5.js';
-// 5.0 modo de controle Novo: LT + LB / RB troca só entre os especiais aprendidos (na ordem do editor)
+// 5.0 modo de controle Padrão: LT / RT troca só entre os especiais aprendidos (na ordem do editor)
 const learnedPool = w => { const l = new Set([...(w.attack || []), ...(w.defense || [])]); return { ataque: specialsFor('a1').filter(id => l.has(id)), defesa: specialsFor('d1').filter(id => l.has(id)) }; };
 const WHO = { giulia: 'Giulia', zefa: 'Zefa' };
 // 5.0: o que cada etapa ensina (editor da Partida → Especiais na história); só os ativos

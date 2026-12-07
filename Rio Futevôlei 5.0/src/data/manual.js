@@ -8,13 +8,13 @@
 //     (no teclado, Esc ou P) · {sel} View/Share · {voltar} B nos menus (no teclado, Esc) · {dir} direcional
 //   e números do jogo: {pausaMax} s de mira até bater sozinho · {armado} s que o especial fica guardado ·
 //   {segurar} s segurando Start para o Pronto!
-//   partes: id, num, titulo, sub, cor (menus | jogo | classico | novo = Modo Padrão), etiqueta (o selo de cada cartão)
+//   partes: id, num, titulo, sub, cor (menus | jogo | novo = Modo Padrão, os especiais), etiqueta (o selo de cada cartão)
 //   cartoes: titulo; linhas = [[botões, texto]] (tabela); passos = [texto] (lista numerada);
 //            texto (parágrafo); dica (caixa 💡)
 export default {
   "titulo": "Manual de controles",
-  "intro": "Este manual tem 4 partes. Leia na ordem. As partes 3 e 4 são dois jeitos diferentes de soltar os especiais: você usa só um deles por vez.",
-  "avisoCor": "Cada parte tem uma cor. Laranja é só do Modo Clássico. Azul é só do Modo Padrão. Viu laranja, esquece o azul (e o contrário).",
+  "intro": "Este manual tem 3 partes. Leia na ordem.",
+  "avisoCor": "Cada parte tem uma cor: roxo para os menus, verde para o básico da partida e azul para os especiais.",
   "avisoBotoes": "Se o jogo mostrar outros símbolos nos botões, escolha o tipo certo na tela Jogadores ({D} troca entre Xbox e PlayStation).",
   "partes": [
     {
@@ -105,15 +105,6 @@ export default {
         {
           "titulo": "Tutorial: aprender jogando",
           "texto": "No menu inicial, escolha Tutorial. O Treinador Moacir ensina uma lição por vez: o texto aparece grande no meio da tela; leia e aperte {C} para começar. Enquanto você pratica, o texto fica menor na tela. Ao terminar, aperte {C} para a próxima lição. No Tutorial não tem placar."
-        },
-        {
-          "titulo": "Onde escolher o modo de controle",
-          "passos": [
-            "No menu inicial, vá em Configurações.",
-            "Entre em Controles e depois em Modo de controle.",
-            "Na linha do seu número (J1, J2…), aperte {C} ou {A} para trocar entre Clássico e Padrão."
-          ],
-          "dica": "Cada jogador escolhe o seu. O jogo começa no Padrão."
         }
       ]
     },
@@ -121,9 +112,9 @@ export default {
       "id": "jogo",
       "num": "2",
       "titulo": "Jogar: o básico",
-      "sub": "Tudo daqui funciona igual no Modo Clássico e no Modo Padrão.",
+      "sub": "Andar, bater, pular, sacar e a barra de especial.",
       "cor": "jogo",
-      "etiqueta": "NOS DOIS MODOS",
+      "etiqueta": "JOGAR",
       "cartoes": [
         {
           "titulo": "Os botões da partida",
@@ -149,7 +140,7 @@ export default {
               "Carrinho (se jogar com os pés na frente)."
             ],
             [
-              "{R2}",
+              "{sel}",
               "Troca a formação da dupla (quem fica na rede e quem fica no fundo)."
             ],
             [
@@ -197,88 +188,37 @@ export default {
         {
           "titulo": "A barra de especial",
           "texto": "Cada atleta tem uma barra que enche durante o jogo. Com 50% da barra você já pode usar um especial de 50% (mais fraco). Com a barra cheia (100%) você pode usar um especial de 100% (mais forte). Tem especial de ataque e especial de defesa. A defesa especial no 1º ou 2º toque vai direto no parceiro e deixa o próximo toque dele mais forte.",
-          "dica": "Como soltar o especial depende do modo que você escolheu: parte 3 (Clássico) ou parte 4 (Padrão)."
-        }
-      ]
-    },
-    {
-      "id": "classico",
-      "num": "3",
-      "titulo": "Modo Clássico",
-      "sub": "Especial com dois toques rápidos no mesmo botão. Use esta parte só se você escolheu Clássico.",
-      "cor": "classico",
-      "etiqueta": "MODO CLÁSSICO",
-      "cartoes": [
-        {
-          "titulo": "Os 4 especiais",
-          "linhas": [
-            [
-              "{L} + {L} (duas vezes, rápido)",
-              "Ataque 50%, o mais fraco (gasta 50% da barra)."
-            ],
-            [
-              "{A} + {A} (duas vezes, rápido)",
-              "Ataque 100%, o mais forte (precisa da barra cheia)."
-            ],
-            [
-              "{R} + {R} (duas vezes, rápido)",
-              "Defesa 50%, a mais fraca (gasta 50% da barra)."
-            ],
-            [
-              "{B} + {B} (duas vezes, rápido)",
-              "Defesa 100%, a mais forte (precisa da barra cheia)."
-            ]
-          ],
-          "dica": "Com a barra cheia, o {L} {L} e o {R} {R} já soltam o especial de 100%."
-        },
-        {
-          "titulo": "Como soltar um especial",
-          "passos": [
-            "Aperte o botão duas vezes, rápido. No 2º toque, continue segurando.",
-            "Quando a bola chega, o tempo para: aponte com {dir} e solte. Soltou antes de a bola chegar? O especial fica guardado por {armado} s e sai sozinho, para o melhor lugar, quando a bola chegar."
-          ]
-        },
-        {
-          "titulo": "Virar especial no meio da mira",
-          "texto": "O tempo parou num golpe normal e você mudou de ideia? Aperte {L} {L} ou {R} {R}: o golpe vira especial. Ou solte o {A} / {B} e aperte de novo, bem rápido: vira o especial de 100%."
-        },
-        {
-          "titulo": "Ajudas visuais",
-          "texto": "{L2} (ou {sel}) liga e desliga as ajudas: o caminho da bola, o alvo no chão e a nota de cada toque."
-        },
-        {
-          "titulo": "Na escolha dos especiais",
-          "texto": "Cada atleta leva 4 especiais: um em cada comando da tabela acima (ataque 50%, ataque 100%, defesa 50% e defesa 100%)."
+          "dica": "Como soltar e trocar o especial está na parte 3."
         }
       ]
     },
     {
       "id": "novo",
-      "num": "4",
-      "titulo": "Modo Padrão",
-      "sub": "Especial com um botão só. Use esta parte só se você escolheu Padrão.",
+      "num": "3",
+      "titulo": "Especiais (Modo Padrão)",
+      "sub": "Especial com um toque só no botão de ombro.",
       "cor": "novo",
-      "etiqueta": "MODO PADRÃO",
+      "etiqueta": "ESPECIAIS",
       "cartoes": [
         {
           "titulo": "Os 2 botões de especial",
           "linhas": [
             [
               "{L}",
-              "Especial de ataque."
+              "Especial de ataque (um toque)."
             ],
             [
               "{R}",
-              "Especial de defesa."
+              "Especial de defesa (um toque)."
             ]
           ],
           "texto": "A barra escolhe a força: de 50% até quase cheia sai o especial de 50% (mais fraco); com a barra cheia sai o de 100% (mais forte).",
-          "dica": "Aqui não tem toque duplo: {A} {A} e {B} {B} são só golpes normais."
+          "dica": "Não tem toque duplo: {A} {A} e {B} {B} são só golpes normais."
         },
         {
           "titulo": "Como soltar um especial",
           "passos": [
-            "Segure {L} (ataque) ou {R} (defesa) antes de a bola chegar.",
+            "Aperte {L} (ataque) ou {R} (defesa) uma vez antes de a bola chegar. Se quiser mirar, continue segurando.",
             "Quando a bola chega, o tempo para: aponte com {dir} e solte. Soltou antes de a bola chegar? O especial fica guardado por {armado} s e sai sozinho quando a bola chegar."
           ]
         },
@@ -290,20 +230,20 @@ export default {
           "titulo": "Trocar de especial durante o jogo",
           "linhas": [
             [
-              "{L2} + {L}",
+              "{L2}",
               "Troca o especial de ataque pelo próximo."
             ],
             [
-              "{L2} + {R}",
+              "{R2}",
               "Troca o especial de defesa pelo próximo."
             ]
           ],
-          "texto": "Segure o primeiro e aperte o segundo. Um anel em cima do atleta mostra qual ficou."
+          "texto": "Um toque só. Um anel em cima do atleta mostra qual ficou."
         },
         {
-          "titulo": "Ajudas visuais",
-          "texto": "{sel} liga e desliga as ajudas: o caminho da bola, o alvo no chão e a nota de cada toque.",
-          "dica": "No Modo Padrão o {L2} não liga ajudas: ele é usado para trocar o especial."
+          "titulo": "Formação da dupla",
+          "texto": "{sel} troca a formação da dupla (quem fica na rede e quem fica no fundo).",
+          "dica": "As ajudas visuais (o caminho da bola, o alvo no chão e a nota de cada toque) ligam e desligam em Configurações → Ajudas."
         },
         {
           "titulo": "Na escolha dos especiais",

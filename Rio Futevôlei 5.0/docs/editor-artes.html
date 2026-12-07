@@ -167,7 +167,7 @@ function slotCard(s) {
 // ---------- prévia ao vivo dos atletas (o mesmo desenho do jogo, estilo Colagem) ----------
 let anim = null;
 function livePreview(ids, withBall) {
-  const box = document.createElement('section'); box.className = 'card';
+  const box = document.createElement('section'); box.className = 'card previa-fixa'; // 5.0: sempre visível ao rolar
   box.innerHTML = '<h4>Prévia (estilo Colagem, igual ao jogo)</h4>';
   const live = document.createElement('div'); live.className = 'live'; box.append(live);
   const views = [];

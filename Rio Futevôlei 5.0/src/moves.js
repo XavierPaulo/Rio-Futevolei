@@ -39,7 +39,6 @@ function place(t, rx, rz = rx) {
   t.z += Math.sin(a) * d * rz;
   return t;
 }
-const hard = c => Math.max(0, c.inSpeed - 9);
 
 // ---------- destino: malha 3×3 numa linha reta do jogador em direção à rede ----------
 // A área inteira (de borda a borda das subáreas de fora) mede w × h (diâmetro no círculo;
@@ -126,19 +125,22 @@ function target(c, aim) {
 
 // golpe padrão: destino + trajetória dos dados (def pode ser o "alt" do 3º toque)
 function standard(c, def, extraErr = 0, deceptive = false) {
+  // 5.0: golpe sem dados (só os saques ficaram em src/data/moves.js): bola reta rumo à rede; nas
+  // partidas a bola de verdade vem de src/data/tilt.js (Match.applyTilt), que troca esta
+  if (!def || !def.aim || !def.traj) return { traj: { to: { x: clamp(c.player.x - c.s * 3, -9.6, 9.6), z: c.player.z }, model: 'balistica', apex: 3, launch: 0, bend: 0, pace: 'normal' }, deceptive };
   const to = jit(target(c, def.aim), extraErr + c.err);
   return { traj: { to, model: def.traj.model, apex: def.traj.apex, launch: def.traj.launch, bend: def.traj.bend || 0, pace: def.traj.pace || 'normal' }, deceptive };
 }
 const D = id => moveDefs.get(id);
-const altOr = (c, id) => (c.touchNo >= 3 && D(id).alt ? D(id).alt : D(id));
+const altOr = (c, id) => D(id); // 5.0: sem o "3º toque" (alt) da 3.0
 
 // Golpes: nome, botão, animação e regras especiais. Altura de contato (band), alcance (reach),
 // destino e trajetória ficam nos dados (getters abaixo leem a definição atual).
 const MOVE_INFO = {
   // ---------- 1º toque: domínio ----------
-  peito: { name: 'Domínio de peito', btn: 'A', anim: 'chest', exec: c => standard(c, D('peito'), D('peito').hardErr * hard(c)) },
-  pe: { name: 'Domínio de pé', btn: 'B', anim: 'poke', exec: c => standard(c, D('pe'), D('pe').hardErr * hard(c)) },
-  cabeca: { name: 'Cabeça', btn: 'A', air: true, anim: 'header', exec: c => standard(c, D('cabeca'), D('cabeca').hardErr * hard(c)) },
+  peito: { name: 'Domínio de peito', btn: 'A', anim: 'chest', exec: c => standard(c, D('peito'), 0) },
+  pe: { name: 'Domínio de pé', btn: 'B', anim: 'poke', exec: c => standard(c, D('pe'), 0) },
+  cabeca: { name: 'Cabeça', btn: 'A', air: true, anim: 'header', exec: c => standard(c, D('cabeca'), 0) },
   // Shark no bloqueio: colado na rede devolve o ataque; longe dela vira um toque ruim (erro de 0,9 m)
   sharkBlock: { name: 'Shark (bloqueio)', btn: 'B', air: true, anim: 'shark', fall: 0.4,
     exec: c => (Math.abs(c.p.x) < 2.6 ? standard(c, D('sharkBlock')) : standard(c, D('peito'), 0.9)) },
@@ -165,7 +167,7 @@ const MOVE_INFO = {
   saqueForte: { name: 'Saque forte', anim: 'kick', exec: c => standard(c, D('saqueForte')) },
   saqueColocado: { name: 'Saque viagem', anim: 'kick', exec: c => standard(c, D('saqueColocado')) },
 
-  // ---------- especiais (C + C no ar, barra cheia) ----------
+  // ---------- especiais (5.0: LB / RB; a trajetória vem de src/data/tilt.js) ----------
   bicicleta: { name: 'BICICLETA!', special: true, anim: 'bicicleta', fall: 0.85, exec: c => standard(c, D('bicicleta'), 0, true) },
   // Meia-bicicleta: a bola curva para o lado da subárea escolhida (no meio, para o lado oposto ao da bola)
   meiaBicicleta: { name: 'MEIA-BICICLETA!', special: true, anim: 'meia', fall: 0.5,
@@ -196,10 +198,14 @@ const MOVE_INFO = {
     exec: c => standard(c, altOr(c, 'escorpiao'), 0, c.touchNo >= 3) },
 };
 
+// 5.0: nome original de cada golpe (o editor de golpes mostra como "padrão" quando o nome não foi trocado)
+export const MOVE_NAMES = Object.fromEntries(Object.entries(MOVE_INFO).map(([id, i]) => [id, i.name]));
 export const MOVES = {};
 for (const [id, info] of Object.entries(MOVE_INFO)) {
   MOVES[id] = {
     id, ...info,
+    // 5.0: nome editável no editor de golpes (aba Golpes → "Nome no jogo"; src/data/moves.js → name)
+    get name() { return (D(id) && D(id).name) || info.name; },
     // lidos da definição atual (o editor pode mudar ao vivo)
     get band() { return (D(id) && D(id).band) || [0, 3]; },
     get reach() { return (D(id) && D(id).reach) || 1.35; }, // alcance do jogador humano (m)

@@ -78,11 +78,11 @@ export class Tutorial {
     this.phase = 'intro';
     this.render();
   }
-  // 5.0: texto da lição no modo de controle do jogador 1 (Clássico usa textoClassico, se a lição tiver)
-  textOf(L) { return ((settings.ctrlModes || {})[1] === 'classico' && L.textoClassico) ? L.textoClassico : L.texto; }
+  // 5.0: texto da lição (só existe o modo de controle Padrão)
+  textOf(L) { return L.texto; }
   // texto com {A} {B}… trocados pelos ícones do controle do jogador 1
   fmt(t, size) {
-    return formata(String(t || '')).replace(/{(R2|L2|[ABCDLR])}/g, // 5.0: [b], [cor=…] etc. (editor de textos)
+    return formata(String(t || '')).replace(/{(R2|L2|sel|[ABCDLR])}/g, // 5.0: [b], [cor=…] etc. (editor de textos)
       (_, k) => this.hud.ico(k, 1, size));
   }
   render() {

@@ -196,8 +196,8 @@ hud.actions = {
     {
       const [a, b, c, d] = ['A', 'B', 'C', 'D'].map(k => hud.ico(k));
       const wx = match.weather.length ? ` · CLIMA: ${match.weather.map(k => WEATHER[k].icon + ' ' + WEATHER[k].name).join(' e ')}` : '';
-      const [lb, rb, rt] = ['L', 'R', 'R2'].map(k => hud.ico(k));
-      hud.toast(`ATÉ ${match.pointsToWin} PONTOS${wx} · segure ${a} ataque ou ${b} defesa: a parte da hitbox (pé, tronco, cabeça) escolhe o golpe · a bola na hitbox para o tempo · o direcional aponta · solte para bater · ${c} pulo · ${d} carrinho · especiais: ${lb}${lb} / ${rb}${rb} com 50% da barra, ${a}${a} / ${b}${b} com 100% · ${rt} formação`, 9);
+      const [lb, rb, lt, rt, sel] = ['L', 'R', 'L2', 'R2', 'sel'].map(k => hud.ico(k));
+      hud.toast(`ATÉ ${match.pointsToWin} PONTOS${wx} · segure ${a} ataque ou ${b} defesa: a parte da hitbox (pé, tronco, cabeça) escolhe o golpe · a bola na hitbox para o tempo · o direcional aponta · solte para bater · ${c} pulo · ${d} carrinho · especiais: ${lb} ataque / ${rb} defesa (50% ou 100% pela barra) · ${lt} / ${rt} trocam o especial · ${sel} formação`, 9);
     }
   },
   // Tutorial: lições com o Treinador Moacir, sem placar (onEnd: Modo História). Cada lição começa numa
@@ -564,7 +564,7 @@ function menuInput(dt, escTapped) {
   if (menuHoldA >= menuHoldTime()) { menuHoldA = -99; menuFeel(true); hud.rush(); return; }
   // teste do controle na tela de configurações
   if (hud.screen === 'set-controls') {
-    const a = ['A', 'B', 'C', 'D', 'R', 'L', 'L2', 'start'].find(k => p.pressed(k));
+    const a = ['A', 'B', 'C', 'D', 'R', 'L', 'L2', 'R2', 'sel', 'start'].find(k => p.pressed(k));
     if (a) hud.setLastButton(a);
   }
   if (k.a) { sfx.unlock(); menuFeel(true); hud.confirm(); }        // A: acessa o botão / muda a opção (→)
@@ -573,7 +573,7 @@ function menuInput(dt, escTapped) {
   else if (k.b) { if (hud.focusNav('back')) menuFeel(false); }     // B: cursor no Voltar (na pausa: volta ao jogo)
 }
 
-// L2: liga/desliga as ajudas visuais (nota da ação, arco da trajetória e alvo no chão)
+// liga/desliga as ajudas visuais (nota da ação, arco da trajetória e alvo no chão) — 5.0: sem botão na partida
 function toggleAssists() {
   settings.assists = !settings.assists;
   saveSettings();
@@ -674,8 +674,8 @@ function frameStep(dt) {
       hud.setSlow(slowFactor());
     }
     if (pendingToss) { const k = pendingToss; pendingToss = null; startToss(k); }
-    // 5.0: ajudas visuais — LT no modo Clássico; Select em qualquer modo (no modo Novo, o LT troca o especial)
-    if (Object.entries(ports).some(([n, p]) => p.pressed('sel') || (p.pressed('L2') && settings.ctrlModes[n] !== 'novo'))) toggleAssists();
+    // 5.0 modo Padrão: LT / RT trocam os especiais e o Select troca a formação; as ajudas visuais ficam em
+    // Configurações → Ajudas (sem botão na partida)
     if (mode !== 'play') { /* sorteio aberto */ } else if (anyPressed('start') && match.camp && match.camp.watch) {
       consumeAll();
       campWatchEnd(true);

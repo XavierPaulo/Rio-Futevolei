@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { heightScale, V5 } from './v5.js';
 import { PLAYER_COLORS as PCOL } from './ui/portraits.js';
 import { BALL_R, P, COURT } from './config.js';
-import { TILT, tiltBall, tiltAimAt, tiltSpecial, tiltStretchCfg } from './tilt.js';
+import { TILT, tiltBall, tiltAimAt, tiltSpecial, tiltStretchCfg, tiltArrowCfg } from './tilt.js';
 import { drawAthlete, drawBallArt, isPen } from './art/draw.js';
 import { poseFor } from './art/poses.js';
 import { settings } from './ui/settings.js';
@@ -220,8 +220,10 @@ export class Renderer {
   // 5.0: a câmera treme enquanto o botão está segurado, desde o começo da seta e mais forte quanto mais
   // estica (até tremorMax em setaFim); soltou o botão ou acabou a pausa: some suave em tremorSome s
   tiltShake(m, dt) {
-    const tp = m.tilt && m.tiltPause, c = tiltStretchCfg();
+    const tp = m.tilt && m.tiltPause;
     const ts = this.tShake || (this.tShake = { v: 0, from: 0, t: 0, fading: false });
+    if (tp) ts.kind = tp.special ? 'S' : tp.key; // 5.0: o tremor de cada seta (o da última vale para sumir)
+    const c = tiltStretchCfg(ts.kind || 'A');
     const target = tp && tp.held == null ? c.tremor * m.tiltStretchNow(tp).p : 0;
     if (target >= ts.v) { ts.v = target; ts.fading = false; return ts.v; }
     // abaixo do que estava (soltou, acabou a pausa, virou especial e a seta voltou a 70%): some aos poucos
@@ -232,7 +234,12 @@ export class Renderer {
     if (u >= 1) ts.fading = false;
     return ts.v;
   }
-  updateTilt(m) {
+  // 5.0: transparência da seta, da área e do contorno × k (0..1: aparecendo / sumindo)
+  tiltAlpha(sc, k) {
+    k = Math.max(0, Math.min(1, k));
+    this.tiltArrow.material.opacity = sc.opacidade * k; this.tiltArea.material.opacity = sc.areaOpacidade * k; this.tiltRing.material.opacity = sc.aroOpacidade * k;
+  }
+  updateTilt(m, dt = 0) {
     const tp = m.tilt && m.tiltPause;
     const on = !!tp;
     if (on !== this.tiltOn) {
@@ -243,7 +250,15 @@ export class Renderer {
       for (const v of this.views) for (const o of [v.mesh, v.hitbox, ...v.zones]) { o.material.depthTest = !on; o.renderOrder = on ? 1001 : (o === v.mesh ? 0 : 9); }
       this.ball.material.depthTest = !on; this.ball.renderOrder = on ? 1004 : 0;
     }
-    this.tiltArrow.visible = this.tiltArea.visible = this.tiltRing.visible = on && !tp.hidden; // 5.0 Seta Oculta: só depois de apontar
+    // 5.0: a seta inteira aparece aos poucos (aparecer s) e, acabada a pausa, some aos poucos (sumir s)
+    const F = this.tFade || (this.tFade = { tp: null, t: 0, out: -1, sc: null });
+    const shown = on && !tp.hidden; // 5.0 Seta Oculta: só depois de apontar
+    if (shown) { if (F.tp !== tp) { F.tp = tp; F.t = 0; } else F.t += dt; F.out = -1; }
+    else if (!on && F.tp) { F.out = F.out < 0 ? 0 : F.out + dt; if (!F.sc || F.out >= F.sc.sumir) F.tp = null; }
+    else if (on) F.tp = null;
+    const fading = !on && !!F.tp;
+    this.tiltArrow.visible = this.tiltArea.visible = this.tiltRing.visible = shown || fading;
+    if (fading) { this.tiltAlpha(F.sc, 1 - F.out / F.sc.sumir); return; }
     if (!on) return;
     // tela escura colada na frente da câmera, cobrindo tudo
     const cam = this.camera, near = 0.5;
@@ -252,32 +267,39 @@ export class Renderer {
     this.tiltDark.quaternion.copy(cam.quaternion);
     this.tiltDark.scale.set(h * cam.aspect, h, 1);
     // seta saindo do atleta na direção escolhida e a área no fim dela
-    const pl = tp.pl;
+    const pl = tp.pl, kind = tp.special ? 'S' : tp.key, sc = tiltArrowCfg(kind); // 5.0: a seta deste golpe (editor da Partida → Setas de ataque)
+    const org = m.aimOrigin(pl, kind); // 5.0: em volta de onde a seta gira (atleta ou bola)
     // 5.0: a mesma distância e área que o golpe vai usar (com o efeito da parte da hitbox), sem surpresas
     const ab = m.tiltAimBase({ special: tp.special, id: tp.mv.id, slot: tp.slot, key: tp.key, air: tp.air, zone: tp.mv.zone || null });
     let dist = ab ? ab.dist : Math.max(1, (tp.mv.aim && tp.mv.aim.dist) || 6), radius = ab ? ab.radius : 1;
     // 5.0: a seta estica com o tempo da pausa (70% → 140%) e a área cresce junto (80% → 130%)
     const st = m.tiltStretchNow(tp);
     dist *= st.len; radius = Math.max(0.1, radius * st.area);
-    const a = tiltAimAt(pl, dist, radius, tp.angle), col = TILT.color[tp.special ? 'S' : tp.key];
+    const a = tiltAimAt(org, dist, radius, tp.angle), col = sc.cor;
     const arrow = this.tiltArrow;
-    const shapeKey = `${tp.special ? 'S' : tp.key}|${dist.toFixed(3)}|${radius.toFixed(3)}`;
+    const shapeKey = `${tp.special ? 'S' : tp.key}|${dist.toFixed(3)}|${radius.toFixed(3)}|${JSON.stringify(sc)}`;
     if (this.tiltArrowFor !== tp || this.tiltArrowKey !== shapeKey) {
       // seta com o comprimento da bola (□ fina e comprida, ○ larga e curta, especial dourada), refeita enquanto estica
       this.tiltArrowFor = tp; this.tiltArrowKey = shapeKey;
-      const len = Math.max(0.8, dist - radius * 0.5), sw = TILT.arrowW[tp.special ? 'S' : tp.key];
-      const hl = Math.min(0.9, len * 0.4), hw = sw * 2.2 + 0.3;
+      const len = Math.max(sc.comprimentoMin, dist - radius * sc.recuoPonta), sw = sc.largura;
+      const hl = Math.min(sc.pontaComprimento, len * sc.pontaFracao), hw = sw * sc.pontaLargura + sc.pontaExtra;
+      const x0 = Math.min(Math.max(0, sc.afastamento), Math.max(0, len - hl)); // 5.0: começo da seta afastado da origem
       const s = new THREE.Shape();
-      s.moveTo(0, -sw / 2); s.lineTo(len - hl, -sw / 2); s.lineTo(len - hl, -hw / 2); s.lineTo(len, 0);
-      s.lineTo(len - hl, hw / 2); s.lineTo(len - hl, sw / 2); s.lineTo(0, sw / 2); s.closePath();
+      s.moveTo(x0, -sw / 2); s.lineTo(len - hl, -sw / 2); s.lineTo(len - hl, -hw / 2); s.lineTo(len, 0);
+      s.lineTo(len - hl, hw / 2); s.lineTo(len - hl, sw / 2); s.lineTo(x0, sw / 2); s.closePath();
       const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2);
       arrow.geometry.dispose(); arrow.geometry = g;
       arrow.material.color.set(col);
+      if (this.tiltRingW !== sc.aroEspessura) { // contorno da área: refeito só quando a espessura muda
+        this.tiltRingW = sc.aroEspessura;
+        this.tiltRing.geometry.dispose(); this.tiltRing.geometry = new THREE.RingGeometry(Math.max(0, Math.min(0.99, 1 - sc.aroEspessura)), 1, 48);
+      }
     }
-    arrow.position.set(pl.x, 0.06, pl.z);
+    arrow.position.set(org.x, 0.06, org.z);
     arrow.rotation.set(0, -tp.angle, 0);
     for (const o of [this.tiltArea, this.tiltRing]) { o.position.set(a.x, 0.05, a.z); o.scale.set(a.r, a.r, 1); }
     this.tiltArea.material.color.set(col); this.tiltRing.material.color.set(col);
+    F.sc = sc; this.tiltAlpha(sc, sc.aparecer > 0 ? F.t / sc.aparecer : 1); // 5.0: aparecendo aos poucos
   }
 
   burst(pos, color, size, life = 0.25) {
@@ -505,7 +527,7 @@ export class Renderer {
     });
 
     this.updateAimMarks(m, piloted);
-    this.updateTilt(m);
+    this.updateTilt(m, dt);
 
     // bola
     const ball = m.ball;

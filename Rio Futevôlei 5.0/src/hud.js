@@ -18,6 +18,7 @@ import { cameras } from './engine/camera.js';
 import COLAGEM from './data/colagem.js';
 import { heightOf, actionsAt, ACTION_NAMES, V5 } from './v5.js';
 import { LEVEL_NAMES } from './difficulty.js';
+import { SpecialPreview, previewOn } from './ui/spPreview.js';
 
 // Passos da calibração: cada um pede um botão pela POSIÇÃO no controle.
 const CALIB_STEPS = [
@@ -25,10 +26,10 @@ const CALIB_STEPS = [
   { std: 1, pos: 'right', text: 'botão da DIREITA', does: 'toque preciso' },
   { std: 2, pos: 'left', text: 'botão da ESQUERDA', does: 'toque forte' },
   { std: 3, pos: 'up', text: 'botão de CIMA', does: 'carrinho' },
-  { std: 4, pos: 'L1', text: 'gatilho L1 / LB', does: 'especial de ataque 1 (dois toques)' },
-  { std: 5, pos: 'R1', text: 'gatilho R1 / RB', does: 'especial de defesa 1 (dois toques)' },
-  { std: 6, pos: 'L2', text: 'gatilho L2 / LT', does: 'ajudas visuais' },
-  { std: 7, pos: 'R2', text: 'gatilho R2 / RT', does: 'formação' },
+  { std: 4, pos: 'L1', text: 'gatilho L1 / LB', does: 'especial de ataque' },
+  { std: 5, pos: 'R1', text: 'gatilho R1 / RB', does: 'especial de defesa' },
+  { std: 6, pos: 'L2', text: 'gatilho L2 / LT', does: 'troca o especial de ataque' },
+  { std: 7, pos: 'R2', text: 'gatilho R2 / RT', does: 'troca o especial de defesa' },
   { std: 9, pos: 'start', text: 'botão START / OPTIONS', does: 'pausa' },
 ];
 // 5.0: o que cada botão faz vem da aba Controle do editor da Partida (os botões podem ser trocados)
@@ -301,9 +302,8 @@ export class Hud {
         this.toast((this.twCpu ? 'TEMPO TÉCNICO · ' : 'PAUSA TÉCNICA · ') + (res.length ? res.join(' · ') : 'ninguém consumiu nada'), 4);
         break;
       }
-      case 'set-controls': case 'set-visual': case 'set-help': case 'set-ctrlmode': case 'set-padstyle': case 'controls': case 'tips': case 'visual-cast': case 'setup-match':
+      case 'set-controls': case 'set-visual': case 'set-help': case 'set-padstyle': case 'controls': case 'tips': case 'visual-cast': case 'setup-match':
         this.push(id); break;
-      case 'ctrl-pad': this.push('ctrl-pad'); break; // 5.0: joystick do modo de controle em tela própria (tela baixa)
       case 'setup-items': this.push('items'); break;
       case 'visual': this.push('visual'); break;
       case 'visual-ideias': this.push('visual-ideias'); break;
@@ -585,7 +585,7 @@ export class Hud {
       { id: 'coop', html: `Juntos no mesmo time<small>cada jogador controla um atleta, contra a CPU</small>` },
       { id: 'back', html: 'Voltar' },
     ];
-    if (['settings', 'set-controls', 'set-visual', 'set-help', 'set-ctrlmode', 'set-padstyle', 'ctrl-pad'].includes(s)) {
+    if (['settings', 'set-controls', 'set-visual', 'set-help', 'set-padstyle'].includes(s)) {
       const device = n => ({
         type: 'choice', id: 'dev' + n,
         label: `${tag(n)} Controle`,
@@ -621,7 +621,6 @@ export class Hud {
         // 5.0: cada jogador (J1 a J4) com o seu dispositivo — tela Jogadores
         { id: 'players', html: `Jogadores e controles<small>${this.playersText ? this.playersText() : 'quem joga com qual controle'}</small>` },
         { id: 'set-padstyle', html: `Tipo de controle (botões)<small>${(seatedPlayers().length ? seatedPlayers() : [1]).map(n => 'J' + n + ': ' + (seats[n] && seats[n].kind === 'kb' ? 'teclado' : styleOf(n, settings.p1 === 'xbox' ? 'xbox' : 'ps') === 'ps' ? 'PlayStation' : 'Xbox')).join(' · ')}</small>`, target: 'set-padstyle' },
-        { id: 'set-ctrlmode', html: `Modo de controle<small>${(seatedPlayers().length ? seatedPlayers() : [1]).map(n => 'J' + n + ': ' + (settings.ctrlModes[n] === 'novo' ? 'Padrão' : 'Clássico')).join(' · ')}</small>`, target: 'set-ctrlmode' },
         { id: 'calibrate', html: 'Calibrar controle<small>aperte cada botão uma vez — funciona com qualquer marca</small>' },
         { id: 'back', html: 'Voltar' },
       ];
@@ -635,19 +634,6 @@ export class Hud {
         } : { id: 'noop', cls: 'off', html: `${tag(n)} Teclado<small>${seats[n] ? 'as teclas aparecem como no teclado' : 'sem dispositivo · entre na tela Jogadores'}</small>` })),
         { id: 'back', html: 'Voltar' },
       ];
-      // 5.0: modo de controle de cada jogador reconhecido (Clássico: dois toques · Padrão (antigo Novo): LB / RB, LT troca, Select ajudas)
-      if (s === 'set-ctrlmode') return [
-        ...(seatedPlayers().length ? seatedPlayers() : [1]).map(n => ({
-          type: 'choice', id: 'ctrl' + n, label: `${tag(n)} Modo de controle<small>${settings.ctrlModes[n] === 'novo' ? `especial no ${this.ico('L', n, 16)} / ${this.ico('R', n, 16)} · segure ${this.ico('L2', n, 16)} e aperte ${this.ico('L', n, 16)} / ${this.ico('R', n, 16)} para trocar · ${this.ico('sel', n, 16)} ajudas` : `especiais com dois toques (${this.ico('L', n, 16)}${this.ico('L', n, 16)} ${this.ico('A', n, 16)}${this.ico('A', n, 16)} ${this.ico('R', n, 16)}${this.ico('R', n, 16)} ${this.ico('B', n, 16)}${this.ico('B', n, 16)}) · ${this.ico('L2', n, 16)} ajudas`}</small>`,
-          options: [{ value: 'classico', html: 'Clássico' }, { value: 'novo', html: 'Padrão' }], value: settings.ctrlModes[n] || 'novo', // 5.0: o antigo modo Novo agora se chama Padrão (valor interno continua 'novo')
-          change: () => { settings.ctrlModes = { ...settings.ctrlModes, [n]: settings.ctrlModes[n] === 'novo' ? 'classico' : 'novo' }; saveSettings(); },
-          pick: v => { settings.ctrlModes = { ...settings.ctrlModes, [n]: v }; saveSettings(); },
-        })),
-        // 5.0: tela baixa: o joystick não cabe junto da lista e vai para uma tela própria (dividir em vez de encolher)
-        ...(innerHeight < 520 ? [{ id: 'ctrl-pad', html: 'Ver no controle<small>os botões do modo escolhido no joystick</small>', target: 'ctrl-pad' }] : []),
-        { id: 'back', html: 'Voltar' },
-      ];
-      if (s === 'ctrl-pad') return [{ id: 'back', html: 'Voltar' }];
       if (s === 'set-visual') return [
         choice('art', 'Estilo artístico<small>arte do jogo inteiro</small>', [['pincel', 'Pincel'], ['cartoon', 'Cartoon'], ['colagem', 'Colagem']], styleChanged),
         choice('view', 'Ângulo da câmera<small>lateral (de lado) ou por trás da sua dupla, como no tênis</small>', cameras.list().map(c => [c.id, c.name])),
@@ -655,7 +641,7 @@ export class Hud {
         { id: 'back', html: 'Voltar' },
       ];
       return [
-        toggle('assists', `Ajudas visuais ${this.ico('L2')}<small>arco da trajetória · alvo no chão</small>`),
+        toggle('assists', `Ajudas visuais<small>arco da trajetória · alvo no chão</small>`),
         toggle('legend', 'Legenda de golpes<small>golpes possíveis no toque atual</small>'),
         toggle('hitbox', 'Hitbox dos golpes<small>área de contato do golpe ativo</small>'),
         toggle('tossAuto', 'Sorteio automático<small>sem cara ou coroa: quem saca é sorteado</small>'),
@@ -775,7 +761,7 @@ export class Hud {
     if (el) el.innerHTML = this.padTestHTML();
   }
   padTestHTML() {
-    const names = { A: 'ataque (X X especial)', B: 'defesa (B B especial)', C: 'pulo', D: 'carrinho', R: 'RB RB especial de defesa 1', L: 'LB LB especial de ataque 1', L2: 'ajudas visuais', R2: 'formação', start: 'pausa' };
+    const names = { A: 'ataque', B: 'defesa', C: 'pulo', D: 'carrinho', R: 'especial de defesa', L: 'especial de ataque', L2: 'troca o especial de ataque', R2: 'troca o especial de defesa', sel: 'formação', start: 'pausa' };
     if (!this.lastButton) return 'Teste: aperte um botão do controle';
     return `Teste: ${this.ico(this.lastButton, 1, 22)} → ${names[this.lastButton] || this.lastButton}`;
   }
@@ -815,8 +801,6 @@ export class Hud {
       creators: '<h2>CRIAR JOGADOR</h2><p class="sub">Seus jogadores ficam em 6 vagas próprias, embaixo da grade de seleção</p>',
       settings: '<h2>CONFIGURAÇÕES</h2>',
       'set-controls': '<h2>CONTROLES</h2>',
-      'set-ctrlmode': '<h2>MODO DE CONTROLE</h2><p class="sub">Cada jogador escolhe o seu</p>',
-      'ctrl-pad': '<h2>MODO DE CONTROLE</h2>',
       'set-padstyle': '<h2>TIPO DE CONTROLE</h2><p class="sub">Botões no padrão Xbox ou PlayStation, para cada controle</p>',
       'set-visual': '<h2>VISUAL E CÂMERA</h2>',
       'set-help': '<h2>AJUDAS</h2>',
@@ -857,16 +841,62 @@ export class Hud {
     }).join('');
     const hasChoice = items.some(it => it.type === 'choice');
     this.overlay.className = `overlay show menu ${s === 'title' ? 'title' : ''}`;
-    const grid = ['items', 'timeout-pick', 'visual-cast', 'visual-ideias'].includes(s) || (['visual', 'title', 'camp', 'play', 'athletes', 'set-controls'].includes(s) && innerHeight < 520) ? 'grid2' + (s === 'timeout-pick' ? ' tpick' : '') : (['exh', 'exh-more'].includes(s) && innerHeight < 520) ? 'rows2 compact' : (['set-ctrlmode', 'set-padstyle'].includes(s) && innerHeight < 520) ? 'rows2' : ((s === 'set-help' && innerHeight < 520) || s === 'camp-more') ? 'rows2' : ''; // 5.0: tela baixa: lado a lado em vez de encolher
+    const grid = ['items', 'timeout-pick', 'visual-cast', 'visual-ideias'].includes(s) || (['visual', 'title', 'camp', 'play', 'athletes', 'set-controls'].includes(s) && innerHeight < 520) ? 'grid2' + (s === 'timeout-pick' ? ' tpick' : '') : (['exh', 'exh-more'].includes(s) && innerHeight < 520) ? 'rows2 compact' : (['set-padstyle'].includes(s) && innerHeight < 520) ? 'rows2' : ((s === 'set-help' && innerHeight < 520) || s === 'camp-more') ? 'rows2' : ''; // 5.0: tela baixa: lado a lado em vez de encolher
     this.overlay.innerHTML = `<div class="menu-fit">
       ${head}
       ${navHTML}
-      ${s === 'controls' || s === 'tips' ? this.controlsHTML(s === 'tips') + (s === 'controls' ? `<div class="menu-list">${body}</div>` : '') : `<div class="menu-list ${['settings', 'set-controls', 'set-ctrlmode', 'set-padstyle', 'set-visual', 'set-help', 'setup-match', 'exh', 'exh-more', 'visual', 'visual-ideias', 'visual-cast', 'items', 'timeout-pick'].includes(s) ? 'wide' : ''} ${grid} ${this.extClass ? this.extClass(s) : ''}">${body}</div>`}
-      ${(s === 'set-ctrlmode' && innerHeight >= 520) || s === 'ctrl-pad' ? this.ctrlModeDiagram(items) : ''}
+      ${s === 'controls' || s === 'tips' ? this.controlsHTML(s === 'tips') + (s === 'controls' ? `<div class="menu-list">${body}</div>` : '') : `<div class="menu-list ${['settings', 'set-controls', 'set-padstyle', 'set-visual', 'set-help', 'setup-match', 'exh', 'exh-more', 'visual', 'visual-ideias', 'visual-cast', 'items', 'timeout-pick'].includes(s) ? 'wide' : ''} ${grid} ${this.extClass ? this.extClass(s) : ''}">${body}</div>`}
       ${s === 'set-controls' ? `<p class="pad-test">${this.padTestHTML()}</p><p class="pads-status">${this.padsStatusHTML()}</p>` : ''}
       <p class="menu-hint">↑↓←→ escolhe · ${this.ico('C', 1, 18)} ${hasChoice ? 'acessa / muda ▶' : 'acessa'}${hasChoice ? ` · ${this.ico('A', 1, 18)} muda ◀` : ''}${navNext.length ? ` · ${startIco} ${navNext[0][0].html.replace(/<[^>]+>/g, '')}` : ''}${navBack.length ? ` · ${this.ico('B', 1, 18)} / Esc Voltar` : ''}</p></div>`;
     this.overlay.insertAdjacentHTML('beforeend', this.descHTML(s, items[this.idx]));
+    // 5.0: prévia em loop do especial (troca de lado e pausa técnica), à direita do menu
+    const pvl = this.spPrevList(s, items);
+    if (pvl.length) {
+      this.spPrev = this.spPrev || new SpecialPreview();
+      this.spPrev.el.classList.add('menu-prev');
+      this.overlay.append(this.spPrev.set(pvl).el);
+    }
     this.fitOverlay();
+  }
+
+  // 5.0: especiais da prévia — na troca de lado, o especial da linha marcada (ou o da 1ª linha); na pausa
+  // técnica, os especiais do atleta que está escolhendo, um por volta (editor da Partida → Prévia dos especiais)
+  spPrevList(s, items) {
+    if (!previewOn('pausa')) return [];
+    if (s === 'swap-sp' && this.swapSp) {
+      const pl = this.swapSp.list[this.swapSp.i], isRow = x => x && String(x.id).startsWith('ssp-');
+      const it = isRow(items[this.idx]) ? items[this.idx] : items.find(isRow);
+      const r = it && it.id.slice(4), novo = pl && this.swapSp.m.isNovo(pl); // modo Padrão: o nível vem da barra
+      return it && pl ? [{ id: it.value, slot: r, char: pl.char, label: novo ? 'Especial de ' + SP_SLOTS[r].tipo : null }] : [];
+    }
+    if (s === 'timeout-pick' && this.tw && this.match) {
+      const pl = this.tw.list[this.tw.i], sp = (pl && pl.tiltSp) || {}, m = this.match;
+      const novo = !!(m.isNovo && m.isNovo(pl)), rows = novo ? ['a1', 'd1'] : SLOT_KEYS;
+      return rows.map(r => ({ id: sp[r] || (novo ? sp[r[0] + '2'] : null), slot: r, char: pl.char, label: novo ? 'Especial de ' + SP_SLOTS[r].tipo : null })).filter(x => x.id);
+    }
+    return [];
+  }
+  // 5.0: a prévia fica à direita sem tapar o menu nem a descrição: tenta no meio, em cima e embaixo (largura
+  // 340, 280 e 220 px); se não houver lugar livre (tela pequena e cheia), ela não aparece nessa tela
+  placePrev() {
+    const d = this.overlay && this.overlay.querySelector('.menu-prev');
+    if (!d) return;
+    const o = this.overlay.getBoundingClientRect();
+    const boxes = [...this.overlay.querySelectorAll('.menu-fit [data-idx], .menu-fit h1, .menu-fit h2, .menu-fit .sub, .menu-fit .menu-hint, .menu-desc:not([hidden])')]
+      .map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+    const overlap = r => boxes.reduce((a, b) => a + Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)) * Math.max(0, Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top)), 0);
+    const put = (w, pos) => Object.assign(d.style, { width: w + 'px', height: Math.round(w * 0.62 + 64) + 'px', top: pos === 'mid' ? '50%' : pos === 'top' ? '30px' : 'auto', bottom: pos === 'bottom' ? '30px' : 'auto', transform: pos === 'mid' ? 'translateY(-50%)' : 'none' });
+    d.hidden = false;
+    let best = null;
+    for (const w of [340, 280, 220]) for (const pos of ['mid', 'top', 'bottom']) {
+      if (best && best.a === 0) break;
+      put(w, pos);
+      const r = d.getBoundingClientRect(), a = r.top < o.top || r.bottom > o.bottom || r.left < o.left ? Infinity : overlap(r);
+      if (!best || a < best.a) best = { w, pos, a };
+      if (a === 0) break;
+    }
+    put(best.w, best.pos);
+    d.hidden = best.a > 0;
   }
 
   // 5.0: popup discreto à esquerda com a descrição breve da opção em foco (textos em src/ui/descricoes.js,
@@ -929,6 +959,7 @@ export class Hud {
     const k = Math.min(1, availH / Math.max(1, f.scrollHeight), availW / Math.max(1, f.scrollWidth));
     if (k < 1) f.style.transform = `scale(${k.toFixed(3)})`;
     this.placeDesc();
+    this.placePrev();
   }
   // 5.0: o popup de descrição fica à esquerda sem tapar o menu: tenta no meio, em cima e embaixo (largura 230,
   // 180 e 150 px); se não houver lugar livre (tela pequena e cheia), ele não aparece nessa tela
@@ -952,23 +983,11 @@ export class Hud {
     Object.assign(d.style, { width: w + 'px', maxWidth: w + 'px', top: pos === 'mid' ? '50%' : pos === 'top' ? '30px' : 'auto', bottom: pos === 'bottom' ? '30px' : 'auto', transform: pos === 'mid' ? '' : 'none', animation: pos === 'mid' ? '' : 'none' });
   }
 
-  // 5.0: joystick do jogador com o cursor (ou J1) na escolha do modo de controle, no modo escolhido
-  ctrlModeDiagram(items) {
-    const it = items[this.idx], first = items.find(x => /^ctrl\d$/.test(x.id));
-    // jogador da linha com o cursor; fora dela, o último escolhido (ou o 1º da lista)
-    if (it && /^ctrl\d$/.test(it.id)) this.ctrlPadN = +it.id.slice(4);
-    else if (first && !(this.ctrlPadN && items.some(x => x.id === 'ctrl' + this.ctrlPadN))) this.ctrlPadN = +first.id.slice(4);
-    const n = this.ctrlPadN || 1;
-    const mode = settings.ctrlModes[n] || 'novo';
-    const d = padDiagramHTML(this.styles[n], commandRows(mode));
-    return d ? `<div class="pdg-wrap"><p class="pdg-cap">${tag(n)} ${mode === 'novo' ? 'Padrão' : 'Clássico'}</p>${d}</div>` : '';
-  }
-
   controlsHTML(tipsOnly = false) {
     const ico = (a, size) => this.ico(a, 1, size);
     const row = (label, pad) => `<div><b>${label}</b><i>${pad}</i></div>`;
     // 5.0: com controle, os comandos aparecem no desenho do joystick (ícones na posição real dos botões)
-    const dia = tipsOnly ? null : padDiagramHTML(this.styles[1], commandRows(settings.ctrlModes[1] || 'novo'));
+    const dia = tipsOnly ? null : padDiagramHTML(this.styles[1], commandRows());
     if (dia) return dia;
     return `
     ${tipsOnly ? '<!--' : ''}<div class="controls">
@@ -977,23 +996,17 @@ export class Hud {
       ${row('Defesa (segure)', ico('B'))}
       ${row('Pulo', ico('C'))}
       ${row('Carrinho', ico('D'))}
-      ${settings.ctrlModes[1] === 'novo' ? `${row('Especial de ataque', ico('L'))}
+      ${row('Especial de ataque', ico('L'))}
       ${row('Especial de defesa', ico('R'))}
-      ${row('Trocar ataque', ico('L2') + '+' + ico('L'))}
-      ${row('Trocar defesa', ico('L2') + '+' + ico('R'))}
-      ${row('Formação', ico('R2'))}
-      ${row('Ajudas visuais', ico('sel'))}` : `${row('Ataque 50%', ico('L') + ico('L'))}
-      ${row('Ataque 100%', ico('A') + ico('A'))}
-      ${row('Defesa 50%', ico('R') + ico('R'))}
-      ${row('Defesa 100%', ico('B') + ico('B'))}
-      ${row('Formação', ico('R2'))}
-      ${row('Ajudas visuais', ico('L2'))}`}
+      ${row('Trocar ataque', ico('L2'))}
+      ${row('Trocar defesa', ico('R2'))}
+      ${row('Formação', ico('sel'))}
       ${row('Pausa', ico('start'))}
     </div>${tipsOnly ? '-->' : ''}
     ${tipsOnly ? '' : '<!--'}<ul class="tips">
       <li>Segure ${ico('A', 18)} (ataque) ou ${ico('B', 18)} (defesa): a hitbox em 3 partes aparece. A parte em que a bola entra escolhe o golpe (pé, peito/ombro, cabeça); o tempo para, o direcional aponta e <b>soltar</b> bate.</li>
-      <li>Especiais com dois toques rápidos: ${ico('L', 18)}${ico('L', 18)} e ${ico('R', 18)}${ico('R', 18)} gastam 50% da barra; ${ico('A', 18)}${ico('A', 18)} e ${ico('B', 18)}${ico('B', 18)} precisam dela cheia. Segurando o 2º toque você mira; soltando, sai na direção automática.</li>
-      <li>${ico('C', 18)} pula (${ico('C', 18)} + ${ico('A', 18)} / ${ico('B', 18)} = golpe no ar). ${ico('D', 18)} dá um <b>carrinho</b>. ${ico('R2', 18)} troca a formação da dupla.</li>
+      <li>Especiais com um toque: ${ico('L', 18)} ataque e ${ico('R', 18)} defesa (com 50% da barra sai o de 50%; com ela cheia, o de 100%). Segurando você mira; soltando, sai na direção automática. ${ico('L2', 18)} / ${ico('R2', 18)} trocam o especial de ataque / defesa.</li>
+      <li>${ico('C', 18)} pula (${ico('C', 18)} + ${ico('A', 18)} / ${ico('B', 18)} = golpe no ar). ${ico('D', 18)} dá um <b>carrinho</b>. ${ico('sel', 18)} troca a formação da dupla.</li>
     </ul>${tipsOnly ? '' : '-->'}`;
   }
 
@@ -1019,7 +1032,7 @@ export class Hud {
 
   // 5.0 troca de lado (Exibição e Campeonato): os especiais de um atleta da partida, entre todos os especiais
   // do jogo (os ligados no editor da Partida), não só os do próprio atleta. Modo de controle Padrão: 2 linhas
-  // (ataque e defesa; o nível vem da barra); Clássico e parceiro da CPU: os 4 botões, sem repetir dentro do tipo.
+  // (ataque e defesa; o nível vem da barra); parceiro da CPU: os 4 botões, sem repetir dentro do tipo.
   swapSpRows(m, pl) {
     const name = id => { const d = TILT.data.specialDefs && TILT.data.specialDefs[id]; return id ? (d && d.name) || id : 'nenhum'; };
     const sp = pl.tiltSp || (pl.tiltSp = {}), novo = m.isNovo(pl), n = m.ownerOf(pl) || 1;
@@ -1163,8 +1176,8 @@ export class Hud {
       line2 += ` · segure ${this.ico('A', sn, 16)} (forte) ou ${this.ico('B', sn, 16)} (viagem) e solte para sacar`;
     }
     if (tp.length === 1) return `${who}<small>${line2}</small>`;
-    if (tp.length === 2) { const fl = formations(), fm = fl[(t.formIdx || 0) % fl.length]; return `${who}${this.ico('R2', n)} formação: <b>${fm.nome}</b> · ${name(net)} na frente<br><small>${line2}</small>`; }
-    return `${who}${this.ico('R2', n)} formação: ${name(net)} na rede · ${backs.map(name).join(' e ')} no fundo<br><small>${line2}</small>`;
+    if (tp.length === 2) { const fl = formations(), fm = fl[(t.formIdx || 0) % fl.length]; return `${who}${this.ico('sel', n)} formação: <b>${fm.nome}</b> · ${name(net)} na frente<br><small>${line2}</small>`; }
+    return `${who}${this.ico('sel', n)} formação: ${name(net)} na rede · ${backs.map(name).join(' e ')} no fundo<br><small>${line2}</small>`;
   }
 
   // Legenda dos golpes: a coluna do toque atual fica em destaque.
@@ -1183,8 +1196,8 @@ export class Hud {
     if (m.tilt && touch) {
       const ic = a => this.ico(a, n, 15);
       const full = m.teamPlayers(t.id).some(p => p.meter >= SPECIAL.max);
-      const half = m.teamPlayers(t.id).some(p => p.meter >= SPECIAL.max / 2), novo = settings.ctrlModes[n] === 'novo';
-      return `<b>${touch}º toque · segure</b><span>${ic('A')} bola rápida</span><span>${ic('B')} bola precisa</span><span>${ic('C')} pulo</span><span>${ic('D')} carrinho</span>${novo ? (half ? `<span class="lg-sp">${ic('L')} ataque · ${ic('R')} defesa${full ? ' (100%)' : ' (50%)'}</span>` : '') : full ? `<span class="lg-sp">${ic('A')}${ic('A')} ataque · ${ic('B')}${ic('B')} defesa</span>` : ''}`;
+      const half = m.teamPlayers(t.id).some(p => p.meter >= SPECIAL.max / 2); // 5.0: modo Padrão (o único)
+      return `<b>${touch}º toque · segure</b><span>${ic('A')} bola rápida</span><span>${ic('B')} bola precisa</span><span>${ic('C')} pulo</span><span>${ic('D')} carrinho</span>${half ? `<span class="lg-sp">${ic('L')} ataque · ${ic('R')} defesa${full ? ' (100%)' : ' (50%)'}</span>` : ''}`;
     }
     // só o toque atual, numa linha discreta
     if (!touch) return `<b>Saque</b><span>${this.ico('A', n, 15)} forte</span><span>${this.ico('B', n, 15)} viagem</span>`;

@@ -20,15 +20,13 @@ export const diagramCfg = () => {
 };
 const isKb = style => !(style === 'ps' || style === 'xbox');
 
-// linhas da tela de Comandos para o modo de controle ('novo' = Padrão | 'classico')
-//   [rótulo, ações] — as ações seguidas formam o comando (L2 + L), e a mesma ação duas vezes = dois toques
-export function commandRows(mode) {
+// linhas da tela de Comandos do modo de controle Padrão (o único)
+//   [rótulo, ações] — as ações seguidas formam o comando
+export function commandRows() {
   return [
     ['Mover', ['move']],
     ['Ataque (segure)', ['A']], ['Defesa (segure)', ['B']], ['Pulo', ['C']], ['Carrinho', ['D']],
-    ...(mode === 'novo'
-      ? [['Especial de ataque', ['L']], ['Especial de defesa', ['R']], ['Trocar ataque', ['L2', '+', 'L']], ['Trocar defesa', ['L2', '+', 'R']], ['Formação', ['R2']], ['Ajudas visuais', ['sel']]]
-      : [['Ataque 50%', ['L', 'L']], ['Ataque 100%', ['A', 'A']], ['Defesa 50%', ['R', 'R']], ['Defesa 100%', ['B', 'B']], ['Formação', ['R2']], ['Ajudas visuais', ['L2']]]),
+    ['Especial de ataque', ['L']], ['Especial de defesa', ['R']], ['Trocar ataque', ['L2']], ['Trocar defesa', ['R2']], ['Formação', ['sel']],
     ['Pausa', ['start']],
   ];
 }

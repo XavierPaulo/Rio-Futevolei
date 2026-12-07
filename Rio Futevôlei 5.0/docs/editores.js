@@ -169,3 +169,17 @@ export function padPicker(onChange) {
   l.append(s);
   return l;
 }
+
+// 5.0: prévias sempre visíveis ao rolar (padrão de todos os editores). A prévia que fica no cartão do título
+// da parte sai dele e vira um cartão fixo no alto da coluna (fica à vista enquanto se editam os cartões de
+// baixo); a que fica no meio de um cartão com as suas opções fica fixa enquanto aquele cartão passa.
+export function fixarPrevias(container, sel = '.figs, .preview') {
+  for (const f of container.querySelectorAll(sel)) {
+    if (f.closest('.previa-fixa, .previa-fixa-card')) continue;
+    const host = f.closest('.card');
+    if (host === f) { f.classList.add('previa-fixa'); continue; }
+    if (host && host.parentElement === container && host.querySelector(':scope > .title-row')) {
+      const w = document.createElement('section'); w.className = 'card previa-fixa'; w.append(f); host.after(w);
+    } else f.classList.add('previa-fixa-card');
+  }
+}

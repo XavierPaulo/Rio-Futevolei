@@ -21,6 +21,9 @@
 .cast { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .cast canvas { background: #e9cf9a; }
 .preview small { color: var(--muted); font-weight: 800; font-size: 12px; }
+/* 5.0: prévia sempre visível ao rolar: menor, para sobrar espaço para as opções */
+.previa-fixa .scenewrap { width: min(100%, calc(30vh * 16 / 9)); margin: 0 auto; }
+.previa-fixa .cast { width: min(100%, calc(12vh * 4 + 18px)); margin: 0 auto; }
 .inks { display: flex; flex-wrap: wrap; gap: 8px; }
 .ink { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--surface-2); border-radius: 10px; padding: 6px; }
 .ink input[type="color"] { width: 46px; height: 40px; border: none; padding: 0; background: none; cursor: pointer; }
@@ -48,7 +51,7 @@
   <div class="main">
     <nav id="nav" aria-label="Partes do visual"></nav>
     <div class="editor">
-      <section class="card preview" aria-label="Prévia">
+      <section class="card preview previa-fixa" aria-label="Prévia">
         <div class="scenewrap">
           <canvas id="scene" width="960" height="540" aria-label="Prévia da quadra no estilo Colagem"></canvas>
           <canvas id="sceneTop" width="960" height="540" aria-hidden="true"></canvas>

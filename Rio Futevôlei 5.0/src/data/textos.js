@@ -310,6 +310,27 @@ export default {
           ]
         },
         {
+          "nome": "Prévia dos especiais",
+          "itens": [
+            {
+              "original": "Trajetória",
+              "onde": [
+                "Tela de especiais",
+                "Troca de lado",
+                "Pausa técnica"
+              ]
+            },
+            {
+              "original": "Onde cai",
+              "onde": [
+                "Tela de especiais",
+                "Troca de lado",
+                "Pausa técnica"
+              ]
+            }
+          ]
+        },
+        {
           "nome": "Modo História · Mochila na troca de lado",
           "itens": [
             {
@@ -797,24 +818,6 @@ export default {
               "original": "Tipo de controle (botões)"
             },
             {
-              "original": "Padrão",
-              "onde": [
-                "Configurações · Modo de controle"
-              ]
-            },
-            {
-              "original": "Clássico",
-              "onde": [
-                "Configurações · Modo de controle"
-              ]
-            },
-            {
-              "original": "Modo de controle",
-              "onde": [
-                "Configurações · Modo de controle"
-              ]
-            },
-            {
               "original": "Calibrar controle"
             },
             {
@@ -830,16 +833,16 @@ export default {
               "original": "não reconhecido — calibre"
             },
             {
-              "original": "ataque (X X especial)"
+              "original": "ataque"
             },
             {
-              "original": "defesa (B B especial)"
+              "original": "defesa"
             },
             {
-              "original": "RB RB especial de defesa 1"
+              "original": "especial de defesa"
             },
             {
-              "original": "LB LB especial de ataque 1"
+              "original": "especial de ataque"
             },
             {
               "original": "Teste: aperte um botão do controle"
@@ -878,35 +881,6 @@ export default {
             },
             {
               "original": "Botões no padrão Xbox ou PlayStation, para cada controle"
-            }
-          ]
-        },
-        {
-          "nome": "Configurações · Modo de controle",
-          "itens": [
-            {
-              "original": "especial no"
-            },
-            {
-              "original": "· segure",
-              "onde": [
-                "Formação e saque"
-              ]
-            },
-            {
-              "original": "e aperte"
-            },
-            {
-              "original": "para trocar ·"
-            },
-            {
-              "original": "especiais com dois toques ("
-            },
-            {
-              "original": "MODO DE CONTROLE"
-            },
-            {
-              "original": "Cada jogador escolhe o seu"
             }
           ]
         },
@@ -1058,19 +1032,25 @@ export default {
               "original": "gatilho L1 / LB"
             },
             {
-              "original": "especial de ataque 1 (dois toques)"
+              "original": "especial de ataque (um toque)"
             },
             {
               "original": "gatilho R1 / RB"
             },
             {
-              "original": "especial de defesa 1 (dois toques)"
+              "original": "especial de defesa (um toque)"
             },
             {
               "original": "gatilho L2 / LT"
             },
             {
-              "original": "ajudas visuais",
+              "original": "troca o especial de ataque",
+              "onde": [
+                "Configurações · Controles"
+              ]
+            },
+            {
+              "original": "troca o especial de defesa",
               "onde": [
                 "Configurações · Controles"
               ]
@@ -1325,7 +1305,7 @@ export default {
               "original": "Edita este jogador criado."
             },
             {
-              "original": "O controle de cada jogador, o tipo de botões, o modo de controle e a calibração."
+              "original": "O controle de cada jogador, o tipo de botões e a calibração."
             },
             {
               "original": "Estilo artístico, ângulo e movimento da câmera."
@@ -1338,9 +1318,6 @@ export default {
             },
             {
               "original": "Mostra os botões no padrão Xbox ou PlayStation, para cada controle."
-            },
-            {
-              "original": "Clássico: especiais com dois toques no mesmo botão. Padrão: especiais nos botões de ombro."
             },
             {
               "original": "Para controles de outras marcas: aperte cada botão quando pedir e o jogo aprende o mapa."
@@ -1672,6 +1649,12 @@ export default {
               "original": "Time da direita"
             },
             {
+              "original": "Não quero jogar agora"
+            },
+            {
+              "original": "Pelo menos um jogador precisa escolher um lado"
+            },
+            {
               "original": "Começar",
               "onde": [
                 "Tela Jogadores",
@@ -1729,7 +1712,7 @@ export default {
               "original": "Especial de {1}"
             },
             {
-              "original": "{1} · 50% ou 100% pela barra · {2} + {3} troca no jogo"
+              "original": "{1} · 50% ou 100% pela barra · {2} troca no jogo"
             },
             {
               "original": "{1} · gasta {2}%"
@@ -1937,10 +1920,13 @@ export default {
               "original": "bate."
             },
             {
-              "original": "Especiais com dois toques rápidos:"
+              "original": "Especiais com um toque:"
             },
             {
-              "original": "precisam dela cheia. Segurando o 2º toque você mira; soltando, sai na direção automática."
+              "original": "ataque e"
+            },
+            {
+              "original": "defesa (com 50% da barra sai o de 50%; com ela cheia, o de 100%). Segurando você mira; soltando, sai na direção automática."
             },
             {
               "original": "pula ("
@@ -1953,6 +1939,9 @@ export default {
             },
             {
               "original": "troca a formação da dupla."
+            },
+            {
+              "original": "trocam o especial de ataque / defesa."
             }
           ]
         },
@@ -2170,6 +2159,9 @@ export default {
           "nome": "Formação e saque",
           "itens": [
             {
+              "original": "· segure"
+            },
+            {
               "original": "(forte) ou"
             },
             {
@@ -2222,7 +2214,7 @@ export default {
               "original": "· CLIMA:"
             },
             {
-              "original": "ATÉ {1} PONTOS{2} · segure {3} ataque ou {4} defesa: a parte da hitbox (pé, tronco, cabeça) escolhe o golpe · a bola na hitbox para o tempo · o direcional aponta · solte para bater · {5} pulo · {6} carrinho · especiais: {7}{8} / {9}{10} com 50% da barra, {11}{12} / {13}{14} com 100% · {15} formação"
+              "original": "ATÉ {1} PONTOS{2} · segure {3} ataque ou {4} defesa: a parte da hitbox (pé, tronco, cabeça) escolhe o golpe · a bola na hitbox para o tempo · o direcional aponta · solte para bater · {5} pulo · {6} carrinho · especiais: {7} ataque / {8} defesa (50% ou 100% pela barra) · {9} / {10} trocam o especial · {11} formação"
             },
             {
               "original": "Dupla {1} de {2} ·"

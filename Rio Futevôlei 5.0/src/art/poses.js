@@ -1,4 +1,5 @@
 import { P } from '../config.js';
+import { V5 } from '../v5.js';
 
 // Ângulos em radianos. Membros: 0 = apontando para baixo, + = para a frente.
 // torso/neck: + = inclina para a frente. bodyRot: + = gira para a frente (horário).
@@ -214,10 +215,53 @@ function runLegs(p, pl) {
   p.rootY = -3 * Math.abs(Math.cos(ph));
 }
 
+// 5.0: incapacitado — de joelhos se levantando (depois de um especial pulando ou de um carrinho).
+// u = 0 (de joelhos) … 1 (de pé); src/data/partida5.js → incapacitado
+const mix = (a, b, k) => a + (b - a) * k;
+function kneelPose(p, u, t) {
+  const k = u * u * (3 - 2 * u); // suave
+  const st = base();
+  // de joelhos: perna de trás com o joelho na areia, perna da frente dobrada com o pé no chão,
+  // tronco inclinado, mão da frente apoiada no joelho
+  p.rootY = mix(25, st.rootY, k) + (1 - k) * Math.sin(t * 5) * 0.8; // respiração ofegante
+  p.torso = mix(0.42, st.torso, k);
+  p.neck = mix(0.25, st.neck, k);
+  p.legF = { hip: mix(1.45, st.legF.hip, k), knee: mix(1.45, st.legF.knee, k) };
+  p.legB = { hip: mix(0.05, st.legB.hip, k), knee: mix(1.55, st.legB.knee, k) };
+  p.armF = { sh: mix(0.95, st.armF.sh, k), el: mix(0.35, st.armF.el, k) };
+  p.armB = { sh: mix(-0.15, st.armB.sh, k), el: mix(0.25, st.armB.el, k) };
+  p.face = k < 0.6 ? 'dizzy' : 'focus';
+  return p;
+}
+const INCAP = new Set(['special', 'dive']);
 export function poseFor(pl, time) {
   const p = base();
   const t = time + pl.idx * 0.7 + pl.team * 1.3;
   const sw = pl.swing;
+  const inc = V5.incapacitado || {};
+
+  // 5.0: parado ao aterrissar depois de um especial pulando (sem queda): de joelhos se levantando
+  if (inc.ativo !== false && pl.state === 'ground' && pl.landT > 0 && pl.landCause === 'special' && pl.landTotal > 0) {
+    return kneelPose(p, 1 - Math.max(0, Math.min(1, pl.landT / pl.landTotal)), t);
+  }
+  // 5.0: no chão depois de um especial pulando ou de um carrinho: deitado e, depois, de joelhos se levantando
+  if (inc.ativo !== false && pl.state === 'down' && INCAP.has(pl.downCause) && pl.downTotal > 0) {
+    const u = 1 - Math.max(0, Math.min(1, pl.timer / pl.downTotal)), lie = Math.max(0, Math.min(0.9, +(inc.deitado ?? 0.3)));
+    if (u >= lie) {
+      // começa a levantar: um instante sentando (do deitado para os joelhos), depois sobe
+      const v = (u - lie) / (1 - lie), sit = 0.25;
+      if (v < sit) {
+        const k = v / sit, kp = kneelPose(base(), 0, t), back = pl.downKind === 'back';
+        p.bodyRot = mix(back ? -1.5 : 1.5, 0, k); p.rootY = mix(46, kp.rootY, k);
+        p.torso = mix(p.torso, kp.torso, k); p.neck = kp.neck;
+        p.legF = { hip: mix(0.2, kp.legF.hip, k), knee: mix(0.3, kp.legF.knee, k) };
+        p.legB = { hip: mix(-0.2, kp.legB.hip, k), knee: mix(0.5, kp.legB.knee, k) };
+        p.armF = kp.armF; p.armB = kp.armB; p.face = 'dizzy';
+        return p;
+      }
+      return kneelPose(p, (v - sit) / (1 - sit), t);
+    }
+  }
 
   if (pl.state === 'down') {
     const back = pl.downKind === 'back';

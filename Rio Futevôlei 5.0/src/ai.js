@@ -248,6 +248,14 @@ function cpuTryHit(m, pl, plan) {
   }
   for (const id of candidates(m, pl, plan, touchNo, air)) {
     const isSp = plan.kind === 'special' && id === plan.choice;
+    // 5.0: a reserva (o especial planejado não alcança) é um toque normal com as regras do jogador:
+    // X no 3º toque, B nos outros, com a hitbox em 3 partes e as bolas de src/data/tilt.js
+    if (m.tilt && !isSp && !(MOVES[id] || {}).special) {
+      const key = touchNo >= 3 ? 'A' : 'B', tmv = m.tiltHoldMove(pl, key);
+      if (!tmv || !m.inZone(pl, tmv)) continue;
+      m.cpuTiltHit(pl, key, touchNo, { ...plan, attack: key === 'A' });
+      return;
+    }
     // 5.0: o especial usa a hitbox inteira
     const mv = isSp && m.tilt ? ((plan.slot && m.tiltHoldMove(pl, 'S' + plan.slot)) || { ...MOVES[id], band: specialBand(heightOf(pl.char)), special: true }) : MOVES[id];
     if (!m.inZone(pl, mv)) continue;

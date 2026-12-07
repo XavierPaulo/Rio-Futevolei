@@ -32,7 +32,7 @@
 import BRANDS from '../src/data/brands.js';
 import { LOGOS, drawBrandStrip, onLogoImage } from '../src/art/logos.js';
 import { OPTIONS } from '../src/art/custom.js';
-import { clone, esc, makeId, saver, uploadImage, row, text, num, select, check, color, button, filePick } from './editores.js';
+import { clone, esc, makeId, saver, uploadImage, row, text, num, select, check, color, button, filePick, fixarPrevias } from './editores.js';
 
 const original = JSON.stringify(BRANDS);
 let data = clone(BRANDS);
@@ -148,6 +148,7 @@ function render() {
   lg.append(msg);
 
   ed.append(top, f, lg);
+  fixarPrevias(ed); // 5.0: prévia sempre visível ao rolar
   drawPreview();
 }
 render();

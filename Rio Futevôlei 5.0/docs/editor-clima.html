@@ -47,7 +47,7 @@
 </div>
 <script type="module">
 import WX from '../src/data/weather.js';
-import { clone, esc, saver, row, text, check, color, button } from './editores.js';
+import { clone, esc, saver, row, text, check, color, button, fixarPrevias } from './editores.js';
 
 const original = JSON.stringify(WX);
 let data = clone(WX);
@@ -334,6 +334,7 @@ function renderClima(ed, k) {
   ), hint('Luz acima de 1 = mais forte que o normal. O tom esquenta a cor da luz do sol.'));
 
   ed.append(top, ident, ef, vis);
+  fixarPrevias(ed); // 5.0: prévia sempre visível ao rolar
   startFigs(f);
 }
 

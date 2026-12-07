@@ -44,7 +44,7 @@ import { CHARACTERS } from '../src/art/characters.js';
 import { drawAthlete } from '../src/art/draw.js';
 import { poseFor } from '../src/art/poses.js';
 import { dummy } from '../src/ui/portraits.js';
-import { clone, esc, makeId, saver, uploadImage, row, text, num, select, check, color, button, filePick } from './editores.js';
+import { clone, esc, makeId, saver, uploadImage, row, text, num, select, check, color, button, filePick, fixarPrevias } from './editores.js';
 
 const original = JSON.stringify(ITEMS);
 let data = clone(ITEMS);
@@ -207,6 +207,7 @@ function render() {
   f.append(ph);
 
   ed.append(top, f, effectCard(it));
+  fixarPrevias(ed); // 5.0: prévia sempre visível ao rolar
 }
 
 // ---------- efeito, conforme a loja ----------
