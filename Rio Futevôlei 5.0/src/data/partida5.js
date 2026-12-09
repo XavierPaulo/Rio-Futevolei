@@ -22,9 +22,12 @@
 //                  empurrado para trás: distanciaMax (m) − forca × reducaoPorPonto (m), nunca menos que distanciaMin,
 //                  em tempo (s); e a bola sai espirrada (direção sorteada, sem mira): cai a até raio m de quem tocou,
 //                  com altura máxima sorteada entre alturaMin e alturaMax (m). O toque conta. aviso = texto na tela.
-//                  ativo = false desliga a regra (volta a ser como antes)
+//                  ativo = false desliga a regra (volta a ser como antes). tonto = s parado depois do empurrão
+//                  (de joelhos se levantando; 0 = sem tempo parado). cambaleio = false tira a animação de
+//                  cambalear para trás com cara de tonto durante o empurrão
 //   incapacitado   5.0: animação de quem não pode se mover depois de um especial pulando ou de um carrinho: deitado
-//                  (fração do tempo no chão), depois de joelhos se levantando. ativo = false = deitado o tempo todo
+//                  (fração do tempo no chão), depois de joelhos se levantando. ativo = false = deitado o tempo todo.
+//                  pulo = true: também no tempo parado depois de qualquer pulo (aterrissagem)
 //   aterrissagem   depois de um pulo, o atleta fica parado ao tocar o chão: max (s, agilidade 1) − porPonto
 //                  por ponto de agilidade acima de 1, nunca menos que min (s); arredonda em 0,00 s
 //   controle       aba Controle do editor (só existe o modo de controle Padrão: LB / RB especiais,
@@ -85,7 +88,13 @@
 //                  ("Troque os especiais") e na pausa técnica; velocidade = × da animação; espera = s parado no fim
 //                  antes de repetir; hitbox / trajetoria / areaQueda = mostrar ou não cada ajuda
 //   formacoes      Select troca, nesta ordem; posições (m) da rede (x) e do meio (z, + = lado da câmera)
-//                  de quem fica na rede e de quem fica no fundo; "recebendo" = no saque do adversário
+//                  de quem fica na rede e de quem fica no fundo; "recebendo" = no saque do adversário.
+//                  divisao = de quem é a bola que vem do adversário: "proximo" (de quem está mais perto),
+//                  "lados" (cada um cobre o seu lado: mar / orla) ou "frenteFundo" (um cobre a frente, o outro o fundo)
+//   formacaoSocorro 5.0: na divisão "lados" / "frenteFundo", a chance (0 a 1) do parceiro se meter e salvar a bola
+//                  que é da área do outro, quando está pelo menos "vantagem" m mais perto dela que o dono da área
+//                  (ou quando o dono está caído). inverterAoVoltar = ao voltar a uma formação (Select), os dois
+//                  trocam de posição em relação à última vez nela (ex.: quem estava no mar vai para a orla)
 //   historia       Modo História: especiais que a Giulia e a Zefa sabem no início (inicio), os que o
 //                  campeonato do CT da Urca ensina e os que cada uma das 10 vitórias do Rio Futevôlei
 //                  ensina ({ quem: giulia | zefa, especial: id | null }); só os ativos entram no jogo
@@ -393,11 +402,14 @@ export default {
     "raio": 6,
     "alturaMin": 2,
     "alturaMax": 5,
-    "aviso": "ESPIRROU!"
+    "aviso": "ESPIRROU!",
+    "tonto": 0.6,
+    "cambaleio": true
   },
   "incapacitado": {
     "ativo": true,
-    "deitado": 0.3
+    "deitado": 0.3,
+    "pulo": true
   },
   "previaEspeciais": {
     "selecao": true,
@@ -408,9 +420,15 @@ export default {
     "trajetoria": true,
     "areaQueda": true
   },
+  "formacaoSocorro": {
+    "chance": 0.35,
+    "vantagem": 1.2,
+    "inverterAoVoltar": true
+  },
   "formacoes": [
     {
       "nome": "Rede e fundo",
+      "divisao": "proximo",
       "rede": {
         "x": 2.3,
         "z": -1.2
@@ -432,6 +450,7 @@ export default {
     },
     {
       "nome": "Lado a lado",
+      "divisao": "lados",
       "rede": {
         "x": 4.3,
         "z": -2.1
@@ -453,6 +472,7 @@ export default {
     },
     {
       "nome": "Diagonal",
+      "divisao": "proximo",
       "rede": {
         "x": 2.8,
         "z": 2.4
@@ -652,11 +672,11 @@ export default {
       "alcance": 1.35,
       "seta": {
         "A": {
-          "cor": "#39ff88",
-          "giro": 420,
+          "cor": "#ff8a1f",
+          "giro": 104,
           "inicio": 0.58,
           "fim": 1.3,
-          "tempo": 1,
+          "tempo": 1.2,
           "curva": 2.4,
           "areaInicio": 0.8,
           "areaFim": 1.3,
@@ -706,8 +726,8 @@ export default {
           "afastamento": 0.75
         },
         "S": {
-          "cor": "#ff8a1f",
-          "giro": 360,
+          "cor": "#ffffff",
+          "giro": 260,
           "inicio": 0.3,
           "fim": 1.2,
           "tempo": 0.6,

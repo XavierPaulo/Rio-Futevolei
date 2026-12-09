@@ -30,7 +30,7 @@ export default {
           "linhas": [
             [
               "{dir}",
-              "Anda pelas opções (cima, baixo, lados). Só anda: nunca muda nada."
+              "Cima e baixo andam pelas opções. ◀ ▶ muda a opção escolhida (onde não há opção para mudar, vai para o botão do lado)."
             ],
             [
               "{C}",
@@ -53,7 +53,7 @@ export default {
               "Pula tudo e vai direto para o Pronto! (bom quando já está tudo escolhido)."
             ]
           ],
-          "dica": "Regra de ouro: o direcional só anda. Quem aperta é o {C}."
+          "dica": "Regra de ouro: cima e baixo andam, ◀ ▶ muda. Quem aperta é o {C}."
         },
         {
           "titulo": "Tela Jogadores: entrar no jogo",
@@ -86,7 +86,7 @@ export default {
               "Marca que você quer trocar os especiais antes da partida (aparece uma tela só para isso)."
             ]
           ],
-          "texto": "Tela dos especiais: {dir} cima/baixo escolhe a linha · {C} troca ▶ · {A} troca ◀ · {start} vai para a próxima página e, no fim, fica Pronto! · {voltar} volta. Nível da CPU: {dir} escolhe o atleta da CPU · {C} aumenta · {A} diminui · {start} começa a partida. Escolher o lado (duas pessoas ou mais): {C} confirma o lado · {start} começa."
+          "texto": "Tela dos especiais: {dir} cima/baixo escolhe a linha · ◀ ▶ (ou {C} / {A}) troca · {start} vai para a próxima página e, no fim, fica Pronto! · {voltar} volta. Nível da CPU: {dir} cima/baixo escolhe o atleta da CPU · ▶ ou {C} aumenta · ◀ ou {A} diminui · {start} começa a partida. Escolher o lado (duas pessoas ou mais): {C} confirma o lado · {start} começa."
         },
         {
           "titulo": "Pausa",

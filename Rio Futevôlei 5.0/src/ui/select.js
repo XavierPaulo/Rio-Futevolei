@@ -288,7 +288,7 @@ export class SelectScreen {
       ? ' &nbsp; o 1º escolhido é o seu; os outros ficam com a CPU' : '';
     this.pickHint = who + ownHint;
     const L = this.lead;
-    this.levelsHint = `<span class="ptag" style="--pc:${PLAYER_COLORS[L]}">J${L}</span> direcional escolhe a CPU · ${ico('A', L)} ${ico('L', L)} nível − · ${ico('C', L)} ${ico('R', L)} nível + · ${this.startIco(L)} começa · ${ico('B', L)} volta`;
+    this.levelsHint = `<span class="ptag" style="--pc:${PLAYER_COLORS[L]}">J${L}</span> ↑↓ escolhe a CPU · ◀ ${ico('A', L)} ${ico('L', L)} nível − · ▶ ${ico('C', L)} ${ico('R', L)} nível + · ${this.startIco(L)} começa · ${ico('B', L)} volta`;
     this.updatePickHint();
   }
 
@@ -323,9 +323,10 @@ export class SelectScreen {
     const cur = slots[this.lvFocus];
     let next = -1;
     if (dir === 'up' || dir === 'down') {
-      const same = slots.map((s, i) => ({ ...s, i })).filter(s => s.team === cur.team);
-      const at = same.findIndex(s => s.i === this.lvFocus);
-      if (same.length > 1) next = same[(at + (dir === 'down' ? 1 : -1) + same.length) % same.length].i;
+      // 5.0: lista única (time da esquerda, depois o da direita), na ordem dos cartões
+      const all = slots.map((s, i) => ({ ...s, i })).sort((a, b) => a.team - b.team || a.k - b.k);
+      const at = all.findIndex(s => s.i === this.lvFocus);
+      if (all.length > 1) next = all[(at + (dir === 'down' ? 1 : -1) + all.length) % all.length].i;
     } else {
       const other = slots.map((s, i) => ({ ...s, i })).filter(s => s.team !== cur.team && (dir === 'right' ? s.team > cur.team : s.team < cur.team));
       if (other.length) next = other.reduce((a, b) => (Math.abs(b.k - cur.k) < Math.abs(a.k - cur.k) ? b : a)).i;
@@ -422,7 +423,7 @@ export class SelectScreen {
     this.spFocus = {}; this.spDone = {};
     for (const n of players) this.spFocus[n] = { p: 0, r: 0 };
     const ico = (a, n) => padIcon(a, this.styles[n], 18);
-    this.el.querySelector('.sel-hint').innerHTML = players.map(n => `<span class="ptag" style="--pc:${PLAYER_COLORS[n]}">J${n}</span> ↑↓ escolhe a linha · ${ico('C', n)} troca ▶ · ${ico('A', n)} troca ◀ · ${this.startIco(n)} Avançar / Pronto! · ${ico('B', n)} volta`).join(' &nbsp; ');
+    this.el.querySelector('.sel-hint').innerHTML = players.map(n => `<span class="ptag" style="--pc:${PLAYER_COLORS[n]}">J${n}</span> ↑↓ escolhe a linha · ◀▶ troca · ${this.startIco(n)} Avançar / Pronto! · ${ico('B', n)} volta`).join(' &nbsp; ');
     this.buildPanels();
     const go = this.el.querySelector('.lv-go');
     if (go) go.hidden = false;
@@ -581,18 +582,18 @@ export class SelectScreen {
         c.shake = Math.max(0, c.shake - dt);
       }
     } else if (this.phase === 'levels') {
-      // jogador 1 ajusta o nível de cada atleta da CPU: o direcional escolhe a CPU
-      // (↑↓ no mesmo time, ←→ para o outro time) e L1 / R1 diminuem / aumentam o nível
+      // jogador 1 ajusta o nível de cada atleta da CPU: ↑↓ escolhe a CPU (uma lista só: as CPUs do time da
+      // esquerda e depois as da direita) e ◀▶ (ou L1 / R1) diminui / aumenta o nível — ◀▶ nunca troca de time
       const p = this.ports[this.lead];
       const slots = this.cpuSlots();
       // 5.0 (padrão de controle): A aumenta / X diminui o nível (L1 / R1 continuam) · Start confirma · B volta
       if (p) {
         const k = p.menu();
-        const dir = k.up ? 'up' : k.down ? 'down' : k.left ? 'left' : k.right ? 'right' : null;
+        const dir = k.up ? 'up' : k.down ? 'down' : null;
         if (dir) this.moveLevelFocus(slots, dir);
         const f = slots[this.lvFocus];
-        if (p.pressed('L') || k.x) this.changeLevel(f.team, f.k, -1);
-        else if (p.pressed('R') || k.a) this.changeLevel(f.team, f.k, 1);
+        if (p.pressed('L') || k.x || k.left) this.changeLevel(f.team, f.k, -1);
+        else if (p.pressed('R') || k.a || k.right) this.changeLevel(f.team, f.k, 1);
         if (k.start) this.confirmLevels();
         else if (k.b) this.backFromLevels();
       }
@@ -602,7 +603,7 @@ export class SelectScreen {
         const p = this.ports[n];
         if (!p) continue;
         const pages = this.spPages(n), f = this.spFocus[n];
-        // 5.0 (padrão de controle): ↑↓ escolhe a linha · A troca ▶ · X troca ◀ · Start página seguinte / Pronto!
+        // 5.0 (padrão de controle): ↑↓ escolhe a linha · ◀▶ (ou A ▶ / X ◀) troca o especial · Start página seguinte / Pronto!
         // (segurar 2 s, editável: Pronto! direto) · B (ou Esc) volta
         const k = p.menu();
         if (this.spDone[n]) { if (k.b) { this.spDone[n] = false; this.beep(true, 0.3); } continue; }
@@ -615,8 +616,8 @@ export class SelectScreen {
         if (k.start) {
           if (f.p < pages.length - 1) { f.p++; f.r = 0; this.beep(true, 0.5); }
           else { this.spDone[n] = true; this.beep(true); }
-        } else if (k.a) this.cycleSpecial(it.team, it.k, it.row, 1);
-        else if (k.x) this.cycleSpecial(it.team, it.k, it.row, -1);
+        } else if (k.a || k.right) this.cycleSpecial(it.team, it.k, it.row, 1);
+        else if (k.x || k.left) this.cycleSpecial(it.team, it.k, it.row, -1);
         else if (k.b) {
           if (f.p > 0) { f.p--; f.r = 0; this.beep(true, 0.3); }
           else { this.backFromSpecials(); return; }

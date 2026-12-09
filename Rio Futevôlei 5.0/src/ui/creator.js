@@ -185,15 +185,17 @@ export class CreatorScreen {
     if (!typing) {
       const n = this.rows().length;
       let changed = false;
-      // 5.0 (padrão de controle): direcional só navega · A acessa / muda ▶ · X muda ◀ · Start vai ao
-      // Avançar / Pronto! · B vai ao Voltar (Start e B só levam o cursor; quem aperta é o A)
+      // 5.0 (padrão de controle): ↑↓ navega · ◀▶ muda a opção (cor, atributo, especial…; na barra de cima,
+      // Voltar ↔ Avançar) · A acessa / muda ▶ · X muda ◀ · Start vai ao Avançar / Pronto! · B vai ao Voltar
+      // (Start e B só levam o cursor; quem aperta é o A)
       const k = port.menu();
       if (k.up) { this.idx = (this.idx - 1 + n) % n; changed = true; }
       else if (k.down) { this.idx = (this.idx + 1) % n; changed = true; }
       const rows = this.rows(), cur = rows[this.idx];
       const navTo = kind => { const i = rows.findIndex(r => r.nav === kind); if (i >= 0 && i !== this.idx) { this.idx = i; this.beep(); } };
-      if (k.left) { if (cur && cur.nav) { navTo('back'); changed = true; } }
-      else if (k.right) { if (cur && cur.nav) { navTo('next'); changed = true; } }
+      const valued = cur && !cur.nav && ['choice', 'color', 'stat'].includes(cur.type);
+      if (k.left) { if (cur && cur.nav) { navTo('back'); changed = true; } else if (valued) { this.change(-1); changed = true; } }
+      else if (k.right) { if (cur && cur.nav) { navTo('next'); changed = true; } else if (valued) { this.change(1); changed = true; } }
       // segurar Start (2 s, editável): vai direto para o Pronto! (salva com as escolhas atuais)
       this.holdA = k.start ? 0.001 : (k.holdStart && this.holdA > 0 ? this.holdA + dt : 0);
       if (this.holdA >= menuHoldTime()) { this.holdA = -99; this.step = this.steps().length - 1; const rr = this.rows(); this.idx = rr.findIndex(r => r.nav === 'next'); this.confirm(); if (!this.active) return; changed = true; }
@@ -234,7 +236,7 @@ export class CreatorScreen {
           </div>
           <div class="cr-form"></div>
         </div>
-        <p class="cr-hint">↑↓←→ escolhe · A acessa / muda ▶ · X muda ◀ · Start ou Enter Avançar · B ou Esc Voltar</p>
+        <p class="cr-hint">↑↓ escolhe · ◀▶ muda · A acessa · Start ou Enter Avançar · B ou Esc Voltar</p>
       </div>`;
     this.ctx = this.el.querySelector('canvas').getContext('2d');
   }

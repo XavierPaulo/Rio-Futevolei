@@ -8,19 +8,19 @@ import { PAD_ACTIONS, padIndex } from './v5.js';
 //   full: um jogador só no teclado (WASD ou setas, várias teclas alternativas)
 //   kb1 / kb2: teclado dividido entre dois jogadores
 export const LAYOUTS = {
+  // 5.0: comandos definidos pelo autor. A ataque forte · B ataque fraco · C pulo · D carrinho ·
+  // L especial de ataque · R especial de defesa · sel muda a formação · L2 / R2 mudam o especial de ataque / defesa
   full: {
-    left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
-    A: ['KeyJ', 'KeyZ'], B: ['KeyK', 'KeyX'], C: ['KeyL', 'KeyC', 'Space'], D: ['KeyU', 'KeyB'],
-    R: ['KeyI', 'KeyV'], L: ['KeyT'], L2: ['KeyG'], R2: ['KeyO', 'KeyF'], sel: ['KeyH'],
+    left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'],
+    A: ['KeyJ'], B: ['KeyK'], C: ['KeyL'], D: ['Space'], L: ['KeyU'], R: ['KeyI'], sel: ['KeyO'], L2: ['KeyN'], R2: ['KeyM'],
   },
   kb1: {
     left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'],
-    A: ['KeyJ'], B: ['KeyK'], C: ['KeyL', 'Space'], D: ['KeyU'], R: ['KeyI'], L: ['KeyT'], L2: ['KeyG'], R2: ['KeyO'], sel: ['KeyH'],
+    A: ['KeyJ'], B: ['KeyK'], C: ['KeyL'], D: ['Space'], L: ['KeyU'], R: ['KeyI'], sel: ['KeyO'], L2: ['KeyN'], R2: ['KeyM'],
   },
   kb2: {
     left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'],
-    A: ['Comma', 'Numpad1'], B: ['Period', 'Numpad2'], C: ['Slash', 'Numpad0'], D: ['Semicolon', 'Numpad5'],
-    R: ['Quote', 'Numpad3'], L: ['Numpad7'], L2: ['Backslash', 'Numpad6'], R2: ['Numpad4', 'BracketRight'], sel: ['Numpad8'],
+    A: ['Numpad1'], B: ['Numpad2'], C: ['Numpad3'], D: ['Numpad0'], L: ['Numpad4'], R: ['Numpad5'], sel: ['Numpad6'], L2: ['Numpad7'], R2: ['Numpad8'],
   },
 };
 // 5.0: 'esc' marca o Esc à parte (ele também é 'start'): nos menus o Esc vale como B (Voltar) e o Enter como Start
@@ -194,7 +194,8 @@ export class Port {
   // 5.0: padrão de controle dos menus (nomes no padrão Xbox; ações internas: A do Xbox = 'C', X = 'A')
   //   Start (ou Enter): leva o cursor ao Avançar / Pronto! · A (no teclado, a tecla de pulo): acessa o botão /
   //   muda a opção para a direita · X: muda a opção para a esquerda · B (ou Esc): leva o cursor ao Voltar ·
-  //   direcional: só navega
+  //   direcional: ↑↓ navega · ◀▶ muda a opção (fora das opções, vai para o botão ao lado); por isso as telas de
+  //   opções ficam sempre em uma coluna só
   menu() {
     const p = a => this.pressed(a), d = a => this.down(a);
     return {

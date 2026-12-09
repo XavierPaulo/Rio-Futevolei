@@ -233,6 +233,23 @@ function kneelPose(p, u, t) {
   p.face = k < 0.6 ? 'dizzy' : 'focus';
   return p;
 }
+// 5.0: cambaleio para trás (empurrão do especial de ataque sem especial de defesa).
+// u = 0 (começo do empurrão) … 1 (fim, já afundando para ajoelhar). src/data/partida5.js → contraEspecial
+function staggerPose(p, u, t) {
+  const kp = kneelPose(base(), 0, t), sink = Math.max(0, (u - 0.6) / 0.4); // no fim afunda para os joelhos
+  const step = Math.sin(u * Math.PI * 3); // passos curtos e tortos para trás
+  const flail = Math.sin(t * 14);
+  p.torso = mix(-0.4 + 0.08 * Math.sin(t * 9), kp.torso, sink); // tronco jogado para trás, balançando
+  p.neck = mix(-0.35, kp.neck, sink);
+  p.rootX = Math.sin(t * 9) * 1.2 * (1 - sink);
+  p.rootY = mix(2 + 3 * Math.abs(step), kp.rootY, sink);
+  p.legF = { hip: mix(0.35 + 0.35 * step, kp.legF.hip, sink), knee: mix(0.35 + 0.25 * Math.max(0, step), kp.legF.knee, sink) };
+  p.legB = { hip: mix(-0.35 - 0.35 * step, kp.legB.hip, sink), knee: mix(0.35 + 0.25 * Math.max(0, -step), kp.legB.knee, sink) };
+  p.armF = { sh: mix(2.3 + 0.5 * flail, kp.armF.sh, sink), el: mix(0.5, kp.armF.el, sink) }; // braços abanando
+  p.armB = { sh: mix(-2.1 - 0.5 * flail, kp.armB.sh, sink), el: mix(0.5, kp.armB.el, sink) };
+  p.face = 'dizzy';
+  return p;
+}
 const INCAP = new Set(['special', 'dive']);
 export function poseFor(pl, time) {
   const p = base();
@@ -240,9 +257,15 @@ export function poseFor(pl, time) {
   const sw = pl.swing;
   const inc = V5.incapacitado || {};
 
-  // 5.0: parado ao aterrissar depois de um especial pulando (sem queda): de joelhos se levantando
-  if (inc.ativo !== false && pl.state === 'ground' && pl.landT > 0 && pl.landCause === 'special' && pl.landTotal > 0) {
+  // 5.0: parado ao aterrissar depois de um pulo (qualquer pulo, se incapacitado.pulo; sempre depois de um especial
+  // pulando ou do empurrão do especial): de joelhos se levantando
+  const landKneel = pl.landCause === 'special' || pl.landCause === 'contra' || inc.pulo !== false;
+  if (inc.ativo !== false && pl.state === 'ground' && pl.landT > 0 && landKneel && pl.landTotal > 0) {
     return kneelPose(p, 1 - Math.max(0, Math.min(1, pl.landT / pl.landTotal)), t);
+  }
+  // 5.0: empurrado pelo especial de ataque sem especial de defesa: cambaleia para trás com cara de tonto
+  if ((V5.contraEspecial || {}).cambaleio !== false && pl.state === 'ground' && pl.pushT > 0 && pl.pushCause === 'contra' && pl.pushTotal > 0) {
+    return staggerPose(p, 1 - Math.max(0, Math.min(1, pl.pushT / pl.pushTotal)), t);
   }
   // 5.0: no chão depois de um especial pulando ou de um carrinho: deitado e, depois, de joelhos se levantando
   if (inc.ativo !== false && pl.state === 'down' && INCAP.has(pl.downCause) && pl.downTotal > 0) {

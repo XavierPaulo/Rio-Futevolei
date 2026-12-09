@@ -9,7 +9,7 @@ const smoothstep = t => t * t * (3 - 2 * t);
 import HITBOX from './data/hitbox.js';
 import { TILT, TILT_KEYS, tiltBall, tiltName, tiltAimAt, tiltPoint, tiltSpecial, tiltStretch, tiltStretchFor, tiltArrowCfg, tiltTurnSpeed } from './tilt.js';
 import { specialsFor } from './v5.js';
-import { V5, SLOTS, slotOfKey, costOf, levelFx, typeOfSpecial, normalizeSpecials, zoneBand, zoneBands, zoneAt, zoneMove, specialBand, formations, heightOf } from './v5.js';
+import { V5, SLOTS, slotOfKey, costOf, levelFx, typeOfSpecial, normalizeSpecials, zoneBand, zoneBands, zoneAt, zoneMove, specialBand, formations, formationHelp, heightOf } from './v5.js';
 import { freshCondition, refreshMods, tickBuffs, consume, MATCH_DRAIN, WEATHER_FX, CONSUMABLES } from './condition.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -128,7 +128,9 @@ export class Match {
         if (this.isNovo(pl)) { const sp = pl.tiltSp; sp.a1 = sp.a2 = sp.a1 || sp.a2; sp.d1 = sp.d2 = sp.d1 || sp.d2; }
       }
     }
-    for (const t of this.teams) t.formIdx = 0; // 5.0: formação da dupla (RT troca; src/data/partida5.js)
+    for (const t of this.teams) { t.formIdx = 0; t.formNet = { 0: t.netIdx }; } // 5.0: formação da dupla (Select troca; src/data/partida5.js)
+    // formNet = quem ficou na posição "rede" (1ª posição) da última vez em cada formação: ao voltar, inverte
+    this.coverRoll = [1, 1]; // 5.0: sorteio do socorro do parceiro, refeito a cada trajetória nova da bola
     this.touchedBy = []; // quem já tocou na posse atual (para o passe ir para quem ainda não tocou)
     this.passTo = null;  // para quem foi o último passe
     this.ball = new Ball();
@@ -226,7 +228,29 @@ export class Match {
     if (t.human && t.pilot === 'switch') return this.controlledOf(ti);
     if (this.lastTeam === ti && this.lastToucher) { const r = this.receiverAfter(this.lastToucher); return r && r !== this.lastToucher ? r : null; }
     const plan = this.cpu.plans[ti];
-    return (plan && plan.receiver) || nearest(tps, incoming);
+    return (plan && plan.receiver) || this.coverOf(ti, incoming);
+  }
+  // 5.0: de quem é a bola que vem do adversário e chega em pt. Na dupla, a formação diz como a quadra se divide
+  // (src/data/partida5.js formacoes[].divisao): "lados" = cada um cobre o seu lado (mar / orla), "frenteFundo" = um
+  // cobre a frente e o outro o fundo, "proximo" (ou sem divisão) = quem está mais perto, como antes. O parceiro ainda
+  // se mete para salvar a bola da área do outro (formacaoSocorro: chance, quando está bem mais perto ou o dono caiu).
+  coverOf(ti, pt) {
+    const tps = this.teamPlayers(ti);
+    const near = nearest(tps, pt);
+    if (this.size !== 2 || tps.length !== 2) return near;
+    const t = this.teams[ti], list = formations(), f = list[(t.formIdx || 0) % list.length] || {};
+    const div = f.divisao, r = f.rede || {}, b = f.fundo || {};
+    let netSide;
+    if (div === 'lados' && +r.z !== +b.z) netSide = (pt.z - (+r.z + +b.z) / 2) * (+r.z - +b.z) >= 0;
+    else if (div === 'frenteFundo' && +r.x !== +b.x) netSide = (Math.abs(pt.x) - (+r.x + +b.x) / 2) * (+r.x - +b.x) >= 0;
+    else return near;
+    const netPl = tps.find(p => p.idx === t.netIdx) || tps[0], other = tps.find(p => p !== netPl);
+    const owner = netSide ? netPl : other, helper = owner === netPl ? other : netPl;
+    if (owner.state === 'down') return helper;
+    const H = formationHelp();
+    const d = p => Math.hypot(p.x - pt.x, p.z - pt.z);
+    if (d(owner) - d(helper) >= H.vantagem && (this.coverRoll[ti] ?? 1) < H.chance) return helper;
+    return owner;
   }
   emit(type, data = {}) { this.events.push({ type, ...data }); }
 
@@ -430,6 +454,11 @@ export class Match {
     if (this.size === 2) {
       const list = formations();
       t.formIdx = (t.formIdx + 1) % list.length;
+      // 5.0: ao voltar a uma formação, os dois trocam de posição em relação à última vez nela (vale para
+      // qualquer formação da lista, inclusive as novas); na primeira vez, cada um fica com a posição que tinha
+      if (!t.formNet) t.formNet = {};
+      if (formationHelp().inverter && t.formNet[t.formIdx] != null) t.netIdx = (t.formNet[t.formIdx] + 1) % this.size;
+      t.formNet[t.formIdx] = t.netIdx;
       this.emit('formation', { team: ti, name: list[t.formIdx].nome });
       this.emit('callout', { text: list[t.formIdx].nome, small: true, team: ti });
       return;
@@ -806,7 +835,7 @@ export class Match {
       let receiver = plan && plan.receiver;
       if (t.human) {
         if (t.pilot === 'switch') receiver = this.controlledOf(t.id);
-        else if (incoming && !receiver) receiver = this.lastTeam === t.id && this.lastToucher ? this.receiverAfter(this.lastToucher) : nearest(tps, incoming);
+        else if (incoming && !receiver) receiver = this.lastTeam === t.id && this.lastToucher ? this.receiverAfter(this.lastToucher) : this.coverOf(t.id, incoming);
       }
       for (const pl of tps) {
         if (pl.state === 'dive' || pl.state === 'down' || pl.swing) continue; // não gira no meio do golpe
@@ -1080,7 +1109,8 @@ export class Match {
     // tentou com especial (de ataque): gasta a barra do mesmo jeito
     if (mv.special) pl.meter = Math.max(0, pl.meter - (pl.swing && pl.swing.cost != null ? pl.swing.cost : SPECIAL.max));
     if (mv.special && pl.state === 'air') pl.airSpecial = true;
-    pl.pushBack(dist, pl.side, +(C.tempo ?? 0.45)); // para o fundo da própria quadra
+    // para o fundo da própria quadra; 5.0: cambaleia tonto e depois fica parado de joelhos (tonto, s)
+    pl.pushBack(dist, pl.side, +(C.tempo ?? 0.45), 'contra', Math.max(0, +(C.tonto ?? 0.6)));
     this.emit('callout', { text: C.aviso || 'ESPIRROU!', team: pl.team });
     this.emit('contraEspecial', { player: pl, dist, to });
     this.emit('hit', { player: pl, move: mv, speed: Math.hypot(b.vel.x, b.vel.y, b.vel.z), kind: pl.swing ? pl.swing.kind : null, tilt: null, touchNo });
@@ -1280,6 +1310,7 @@ export class Match {
   // Troca de controle: quando a bola vem para o nosso lado, o jogador controla
   // quem vai receber; depois de um toque nosso, o controle passa para o parceiro.
   onPathChange() {
+    this.coverRoll = [Math.random(), Math.random()];
     for (const t of this.teams) {
       if (!t.human || t.pilot !== 'switch') continue;
       const c = this.ball.contactPoint(1.1, t.side);
@@ -1287,7 +1318,7 @@ export class Match {
       const tps = this.teamPlayers(t.id);
       const prev = this.control[t.id];
       if (this.lastToucher && this.lastToucher.team === t.id) this.control[t.id] = this.receiverAfter(this.lastToucher).idx;
-      else this.control[t.id] = nearest(tps, c).idx;
+      else this.control[t.id] = this.coverOf(t.id, c).idx;
       if (prev !== this.control[t.id]) {
         tps[prev].hold = null;
         tps[prev].telegraph = null;

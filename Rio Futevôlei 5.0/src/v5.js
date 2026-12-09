@@ -154,6 +154,11 @@ export const specialBand = (h = H()) => [0, Math.max(0.5, (+V5.hitboxEspecial.at
 
 // ---------- formações (RT) ----------
 export const formations = () => (V5.formacoes && V5.formacoes.length ? V5.formacoes : [{ nome: 'Rede e fundo', rede: { x: 2.3, z: -1.2 }, fundo: { x: 6.1, z: 1.4 } }]);
+// 5.0: socorro do parceiro (bola da área do outro) e troca de posições ao voltar a uma formação
+export const formationHelp = () => {
+  const h = V5.formacaoSocorro || {};
+  return { chance: Math.max(0, Math.min(1, +(h.chance ?? 0.35) || 0)), vantagem: Math.max(0, +(h.vantagem ?? 1.2) || 0), inverter: h.inverterAoVoltar !== false };
+};
 
 // ---------- Modo História: especiais aprendidos → os 4 botões ----------
 // spWho = save.specials.giulia (listas attack/defense de aprendidos; eq5 = escolhidos { a1, a2, d1, d2 })

@@ -16,7 +16,8 @@ Responda sempre em **português**. Na dúvida, **pergunte** antes de fazer.
 11. **Padrão de controle dos menus** (vale para todo menu, inclusive os novos; `Port.menu()` em `src/input.js`):
     Start (teclado: Enter) só leva o cursor ao Avançar / Pronto! · A (teclado: tecla de pulo) acessa o botão e muda
     a opção para a direita · X muda a opção para a esquerda · B (teclado: Esc) só leva o cursor ao Voltar (na pausa,
-    B volta direto ao jogo) · direcional só navega, nunca muda valor · segurar Start 2 s (editável) = Pronto! direto ·
+    B volta direto ao jogo) · direcional: ↑↓ navega e ◀▶ muda o valor da opção (fora das opções, ←→ vai para o botão ao lado) ·
+    **telas com opções sempre em uma coluna só** (nunca lado a lado: ◀▶ não pode pular de opção/seção) · segurar Start 2 s (editável) = Pronto! direto ·
     na escolha de lado e no nível da CPU, Start começa.
 
 ## Como rodar
@@ -32,6 +33,7 @@ Responda sempre em **português**. Na dúvida, **pergunte** antes de fazer.
 - `src/data/artes.js` + `assets/artes/` — artes trocadas por imagem (peças dos atletas e bola na Colagem, paisagens dos CTs e bairros, fachadas, interiores, placas); catálogo e carregamento em `src/art/artes.js`; editor: `docs/editor-artes.html`.
 - `src/match.js` (partida), `src/hud.js` (menus), `src/ui/` (seleção, configurações, jogadores, campeonato), `src/story/` (modo história), `src/render.js` (desenho), `src/input.js` (controles J1–J4).
 - `styles-rio.css` + `src/ui/rioTema.js` — interface carioca por cima do estilo Colagem (calçadão, placa azul, bola no item escolhido, sol); ligada e editada em `src/data/colagem.js` → `interface` (editor: `docs/editor-visual.html` → Interface carioca). Só cor, fundo, pseudo-elemento e clip-path: nada que mude tamanho (senão o encaixe dos menus encolhe o texto).
+- `styles-pordosol.css` — estilo "Pôr do Sol no Arpoador" (botões, títulos e logo; fonte Fredoka em `vendor/fonts/`) por cima da interface carioca; os fundos das telas continuam os do `styles-rio.css`. Ligado em `colagem.js` → `interface.estilo` (`porDoSol` | `calcadao` = original) e cores em `interface.porDoSol` (editor: `docs/editor-visual.html` → Interface carioca → Estilo). Ponto de restauração do visual anterior: pasta `Restauracao 5.0 - antes do Por do Sol (2026-12-09)` na raiz do repositório.
 - `docs/teste-telas.html` — testa todas as telas em 3 tamanhos (rolagem, fora da tela, texto < 14 px). Rode depois de mudar menus.
 - `src/data/manual.js` — textos do Manual de controles; página (ver, editar e imprimir em PDF): `docs/manual-controles.html`. PDFs em `../Manual de controles 5.0/` (gerar de novo pelo botão Imprimir ou pelo Edge headless com `?v=teclado|ps|xbox&imprimir`).
 - `src/data/musica.js` + `assets/musica/` — música dos menus: abertura (só na 1ª vez que o jogo roda no navegador; flag `rio-futevolei.abertura-tocada` no localStorage) e lista de músicas dos menus para as outras vezes; toca até a partida começar (fade). Código em `src/music.js`; editor: `docs/editor-musica.html`.

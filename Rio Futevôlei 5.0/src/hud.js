@@ -490,7 +490,7 @@ export class Hud {
       ];
     }
     if (s === 'items') return [
-      ...CONSUMABLE_IDS.map(k => ({ id: 'item:' + k, cls: settings.exhItems.includes(k) ? 'on' : 'off', html: `${settings.exhItems.includes(k) ? '✔' : '✕'} ${itemIcon(k)}${CONSUMABLES[k].name}<small>${CONSUMABLES[k].info}</small>` })),
+      ...CONSUMABLE_IDS.map(k => ({ id: 'item:' + k, toggle: true, cls: settings.exhItems.includes(k) ? 'on' : 'off', html: `${settings.exhItems.includes(k) ? '✔' : '✕'} ${itemIcon(k)}${CONSUMABLES[k].name}<small>${CONSUMABLES[k].info}</small>` })),
       { id: 'items-all', html: 'Liberar todos' },
       { id: 'items-none', html: 'Nenhum<small>partida sem pausas</small>' },
       { id: 'back', html: 'Voltar' },
@@ -790,7 +790,7 @@ export class Hud {
         const w = this.swapSp, pl = w.list[w.i], own = w.m.ownerOf(pl);
         return `<h2>TROCA DE LADO</h2><p class="sub">Troque os especiais</p><p class="sub tw-who"><img src="${pic(pl.char.id)}" alt=""> ${pl.char.name} ${own ? tag(own) : '<span>parceiro da CPU</span>'} <span>atleta ${w.i + 1} de ${w.list.length}</span></p>`;
       })() : '',
-      items: '<h2>CONSUMÍVEIS</h2><p class="sub">O que pode ser usado na pausa técnica de cada troca de lado</p>',
+      items: '<h2>CONSUMÍVEIS</h2><p class="sub list1-sub">O que pode ser usado na pausa técnica de cada troca de lado</p>',
       timeout: '<h2>PAUSA TÉCNICA</h2><p class="sub">Escolha um consumível</p>',
       'timeout-who': `<h2>PARA QUEM?</h2><p class="sub">${this.toItem && CONSUMABLES[this.toItem] ? CONSUMABLES[this.toItem].name : ''}</p>`,
       two: '<h2>DOIS JOGADORES</h2>',
@@ -808,7 +808,7 @@ export class Hud {
       tips: '<h2>DICAS</h2>',
       'setup-match': '<h2>A PARTIDA</h2><p class="sub">Pontos, arena e clima</p>',
       'visual-cast': '<h2 class="vis-title"><span>ATLETAS</span> DA COLAGEM</h2>',
-      'timeout-pick': this.tw ? `<h2>${this.twCpu ? 'TEMPO TÉCNICO' : 'PAUSA TÉCNICA'}</h2><p class="sub">${this.twCpu ? '1 por dupla na partida' : 'Troca de lado'}${this.match && this.match.mode === 'versus' ? ' · ' + this.match.teamPilots(this.tw.team).map(tag).join('') : ''}</p><p class="sub tw-who"><img src="${pic(this.tw.list[this.tw.i].char.id)}" alt=""> ${this.tw.list[this.tw.i].char.name} escolhe 1 consumível · atleta ${this.tw.i + 1} de ${this.tw.list.length}${this.twOwner() ? ' · só ' + tag(this.twOwner()) + ' escolhe' : ''}</p>` : '',
+      'timeout-pick': this.tw ? `<h2>${this.twCpu ? 'TEMPO TÉCNICO' : 'PAUSA TÉCNICA'}</h2><p class="sub list1-sub">${this.twCpu ? '1 por dupla na partida' : 'Troca de lado'}${this.match && this.match.mode === 'versus' ? ' · ' + this.match.teamPilots(this.tw.team).map(tag).join('') : ''}</p><p class="sub tw-who"><img src="${pic(this.tw.list[this.tw.i].char.id)}" alt=""> ${this.tw.list[this.tw.i].char.name} escolhe 1 consumível · atleta ${this.tw.i + 1} de ${this.tw.list.length}${this.twOwner() ? ' · só ' + tag(this.twOwner()) + ' escolhe' : ''}</p>` : '',
       pause: '<h2>PAUSA</h2>',
       over: this.overHead || '<h2>FIM DE JOGO</h2>',
     }[s];
@@ -841,13 +841,24 @@ export class Hud {
     }).join('');
     const hasChoice = items.some(it => it.type === 'choice');
     this.overlay.className = `overlay show menu ${s === 'title' ? 'title' : ''}`;
-    const grid = ['items', 'timeout-pick', 'visual-cast', 'visual-ideias'].includes(s) || (['visual', 'title', 'camp', 'play', 'athletes', 'set-controls'].includes(s) && innerHeight < 520) ? 'grid2' + (s === 'timeout-pick' ? ' tpick' : '') : (['exh', 'exh-more'].includes(s) && innerHeight < 520) ? 'rows2 compact' : (['set-padstyle'].includes(s) && innerHeight < 520) ? 'rows2' : ((s === 'set-help' && innerHeight < 520) || s === 'camp-more') ? 'rows2' : ''; // 5.0: tela baixa: lado a lado em vez de encolher
+    // 5.0: tela baixa: lado a lado em vez de encolher — menos nas telas de opções (Exibição, Mais opções, Ajudas,
+    // Tipo de controle, Consumíveis, pausa técnica, Campeonato › Mais opções): essas ficam sempre em uma coluna
+    // (◀▶ muda o valor da opção e nunca pode pular para a opção/seção do lado); em tela baixa, mais compactas
+    const optList = ['items', 'timeout-pick', 'exh', 'exh-more', 'set-padstyle', 'set-help', 'camp-more'].includes(s);
+    const grid = ['visual-cast', 'visual-ideias'].includes(s) || (['visual', 'title', 'camp', 'play', 'athletes', 'set-controls'].includes(s) && innerHeight < 520) ? 'grid2'
+      : (optList && innerHeight < 520 ? 'compact col1' : '') + (['items', 'timeout-pick'].includes(s) ? ' list1' : '') + (s === 'camp-more' ? ' tight' : '');
     this.overlay.innerHTML = `<div class="menu-fit">
       ${head}
       ${navHTML}
       ${s === 'controls' || s === 'tips' ? this.controlsHTML(s === 'tips') + (s === 'controls' ? `<div class="menu-list">${body}</div>` : '') : `<div class="menu-list ${['settings', 'set-controls', 'set-padstyle', 'set-visual', 'set-help', 'setup-match', 'exh', 'exh-more', 'visual', 'visual-ideias', 'visual-cast', 'items', 'timeout-pick'].includes(s) ? 'wide' : ''} ${grid} ${this.extClass ? this.extClass(s) : ''}">${body}</div>`}
       ${s === 'set-controls' ? `<p class="pad-test">${this.padTestHTML()}</p><p class="pads-status">${this.padsStatusHTML()}</p>` : ''}
-      <p class="menu-hint">↑↓←→ escolhe · ${this.ico('C', 1, 18)} ${hasChoice ? 'acessa / muda ▶' : 'acessa'}${hasChoice ? ` · ${this.ico('A', 1, 18)} muda ◀` : ''}${navNext.length ? ` · ${startIco} ${navNext[0][0].html.replace(/<[^>]+>/g, '')}` : ''}${navBack.length ? ` · ${this.ico('B', 1, 18)} / Esc Voltar` : ''}</p></div>`;
+      <p class="menu-hint">${hasChoice || items.some(it => it.toggle) ? '↑↓ escolhe · ◀▶ muda ·' : '↑↓←→ escolhe ·'} ${this.ico('C', 1, 18)} acessa${navNext.length ? ` · ${startIco} ${navNext[0][0].html.replace(/<[^>]+>/g, '')}` : ''}${navBack.length ? ` · ${this.ico('B', 1, 18)} / Esc Voltar` : ''}</p></div>`;
+    // 5.0: pausa técnica em tela baixa — a lista fica em uma coluna; para caber sem encolher, a linha do atleta
+    // que está escolhendo vai para o meio da barra Voltar / Avançar
+    if (s === 'timeout-pick' && innerHeight < 520) {
+      const who = this.overlay.querySelector('.menu-fit > .tw-who'), bar = this.overlay.querySelector('.menu-nav');
+      if (who && bar) { who.classList.add('in-nav'); bar.insertBefore(who, bar.lastElementChild); }
+    }
     this.overlay.insertAdjacentHTML('beforeend', this.descHTML(s, items[this.idx]));
     // 5.0: prévia em loop do especial (troca de lado e pausa técnica), à direita do menu
     const pvl = this.spPrevList(s, items);
@@ -930,13 +941,18 @@ export class Hud {
     return { team: ti, list: own.length ? own : m.teamPlayers(ti), i: 0, picks: {} };
   }
 
-  // 5.0: ←→ — vai para o botão ao lado na mesma altura (ex.: Voltar ↔ Avançar). Padrão de controle: o direcional
-  // não muda mais as opções (quem muda é A / X)
+  // 5.0 (padrão de controle, ergonomia de joystick): ◀▶ numa opção muda o valor dela (◀ anterior · ▶ seguinte);
+  // num item que liga/desliga (consumíveis da Exibição), ◀▶ liga/desliga. Fora disso, ←→ vai para o botão ao lado
+  // na mesma altura (ex.: Voltar ↔ Avançar). Por isso as telas de opções ficam sempre em uma coluna só: ◀▶ nunca
+  // troca de opção/seção sem querer. Devolve true quando fez algo.
   side(d) {
-    if (!this.stack) return;
+    if (!this.stack) return false;
+    const it = this.items()[this.idx];
+    if (it && it.type === 'choice') { this.change(d); return true; }
+    if (it && it.toggle) { this.activate(it.id); return true; }
     const els = [...this.overlay.querySelectorAll('[data-idx].menu-btn, [data-idx].menu-row')];
     const cur = els.find(e => +e.dataset.idx === this.idx);
-    if (!cur) return;
+    if (!cur) return false;
     const r = cur.getBoundingClientRect(), cy = r.top + r.height / 2, cx = r.left + r.width / 2;
     let best = null, bd = Infinity;
     for (const e of els) {
@@ -947,7 +963,8 @@ export class Hud {
       if (Math.sign(dx) !== d) continue;
       if (Math.abs(dx) < bd) { bd = Math.abs(dx); best = e; }
     }
-    if (best) { this.idx = +best.dataset.idx; this.render(); }
+    if (best) { this.idx = +best.dataset.idx; this.render(); return true; }
+    return false;
   }
 
   // 5.0: nada de rolagem — se a tela não couber na janela, ela encolhe até caber
@@ -1140,7 +1157,7 @@ export class Hud {
   }
 
   // 5.0 modo Novo: face do anel — botão e nome do especial equipado (k = 'a' ataque / 'd' defesa)
-  spFace(p, k, m, id = p.tiltSp && p.tiltSp[k + '1']) {
+  spFace(p, k, m, id = p.tiltSp && (p.tiltSp[k + '1'] || p.tiltSp[k + '2'])) { // CPU: o de 50% ou, sem ele, o de 100%
     const n = (m.ownerOf && m.ownerOf(p)) || 1, d = TILT.data.specialDefs && TILT.data.specialDefs[id];
     return `${this.ico(k === 'a' ? 'L' : 'R', n, 16)}<b>${id ? (d && d.name) || id : 'nenhum'}</b>`;
   }
@@ -1242,7 +1259,8 @@ export class Hud {
         if (!cd) { cd = document.createElement('span'); cd.className = 'cd'; el.appendChild(cd); }
         if (cd.innerHTML !== '') cd.innerHTML = ''; // 5.0: status agora fica acima do placar
         // 5.0 modo Novo: o especial de ataque (LB) e o de defesa (RB) equipados, num anel que gira ao trocar
-        const novo = m.isNovo && m.isNovo(p) && !!m.pilotOf(p); // só o atleta controlado agora (o LB / RB são dele)
+        // 5.0 (2026-12-09): os 2 especiais de TODOS os atletas (as duas duplas), não só o do atleta controlado
+        const novo = !!p.tiltSp;
         let spr = el.querySelector('.spr');
         if (novo && !spr) {
           spr = document.createElement('span'); spr.className = 'spr';

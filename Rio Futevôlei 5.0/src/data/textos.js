@@ -260,7 +260,8 @@ export default {
               "original": "Jogadores",
               "onde": [
                 "Modo Exibição"
-              ]
+              ],
+              "texto": "[colorido=#ff3d6e,#3dd5ff]Jogadores[/colorido]"
             },
             {
               "original": "Dificuldade",
@@ -605,7 +606,8 @@ export default {
               "original": "PAUSA TÉCNICA",
               "onde": [
                 "Pausa técnica · escolher consumível"
-              ]
+              ],
+              "texto": "[colorido=#ff3d6e,#3dd5ff]PAUSA TÉCNICA[/colorido]"
             },
             {
               "original": "Escolha um consumível"
@@ -967,7 +969,8 @@ export default {
               "original": "conta como derrota"
             },
             {
-              "original": "PAUSA"
+              "original": "PAUSA",
+              "texto": "[colorido=#ff3d6e,#3dd5ff]PAUSA[/colorido]"
             }
           ]
         },
@@ -986,7 +989,8 @@ export default {
           "nome": "Pausa · Dicas",
           "itens": [
             {
-              "original": "DICAS"
+              "original": "DICAS",
+              "texto": "[colorido=#ff3d6e,#3dd5ff]DICAS[/colorido]"
             }
           ]
         },
@@ -1162,10 +1166,10 @@ export default {
               "original": "✔ salvo"
             },
             {
-              "original": "acessa / muda ▶"
+              "original": "acessa"
             },
             {
-              "original": "muda ◀"
+              "original": "↑↓ escolhe · ◀▶ muda ·"
             },
             {
               "original": "/ Esc Voltar"
@@ -1531,7 +1535,8 @@ export default {
               ]
             },
             {
-              "original": "número"
+              "original": "número",
+              "texto": ""
             },
             {
               "original": "Fora do jogo:"
@@ -1614,10 +1619,10 @@ export default {
               "original": "o 1º escolhido é o seu; os outros ficam com a CPU"
             },
             {
-              "original": "direcional escolhe a CPU ·"
+              "original": "↑↓ escolhe a CPU · ◀"
             },
             {
-              "original": "nível − ·"
+              "original": "nível − · ▶"
             },
             {
               "original": "nível + · {1} começa ·"
@@ -1691,13 +1696,10 @@ export default {
               "original": "Especial trocado"
             },
             {
-              "original": "↑↓ escolhe a linha ·"
+              "original": "↑↓ escolhe a linha · ◀▶ troca ·"
             },
             {
-              "original": "troca ▶ ·"
-            },
-            {
-              "original": "troca ◀ · {1} Avançar / Pronto! ·"
+              "original": "Avançar / Pronto! ·"
             },
             {
               "original": "Especial: {1}",
@@ -1834,7 +1836,7 @@ export default {
               "original": "CRIAR ATLETA"
             },
             {
-              "original": "↑↓←→ escolhe · A acessa / muda ▶ · X muda ◀ · Start ou Enter Avançar · B ou Esc Voltar"
+              "original": "↑↓ escolhe · ◀▶ muda · A acessa · Start ou Enter Avançar · B ou Esc Voltar"
             },
             {
               "original": "Sortear"
@@ -1905,7 +1907,8 @@ export default {
               "original": "Pausa",
               "onde": [
                 "Pausa da história"
-              ]
+              ],
+              "texto": "[colorido=#ff3d6e,#3dd5ff]Pausa[/colorido]"
             },
             {
               "original": "Segure"

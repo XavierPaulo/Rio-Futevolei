@@ -212,7 +212,8 @@ export function installCampUI(hud) {
       const lv = cf && cf.levelMode === 'escada' ? `Escada: nível ${e.join(', ')} nas chaves 1, 2 e 3` : `Aleatório: cada CPU sorteia de ${Math.min(...e)} a ${Math.max(...e)}`;
       // duplas dos jogadores no resumo: "J1 e J2 na dupla 1"
       const ds = cf ? [...new Set(cf.players.map(n => cf.seat[n]))].sort().map(d => `${cf.players.filter(n => cf.seat[n] === d).map(n => 'J' + n).join(' e ')} na dupla ${d + 1}`).join(' · ') : '';
-      if (s === 'camp-more') return `<h2>MAIS OPÇÕES</h2><p class="sub">${cf && cf.players.length > 1 && innerHeight >= 520 ? 'Cada jogador escolhe a sua dupla (jogadores na mesma dupla jogam juntos) · ' : ''}Dificuldade das duplas da CPU · ${lv}</p>`;
+      // 5.0: as opções ficam em uma coluna (◀▶ muda o valor); na tela baixa com 3 ou 4 jogadores, sem este resumo (para caber sem encolher)
+      if (s === 'camp-more') return `<h2>MAIS OPÇÕES</h2>${cf && cf.players.length >= 3 && innerHeight < 520 ? '' : `<p class="sub">${cf && cf.players.length > 1 && innerHeight >= 520 ? 'Cada jogador escolhe a sua dupla (jogadores na mesma dupla jogam juntos) · ' : ''}Dificuldade das duplas da CPU · ${lv}</p>`}`;
       return `<h2>NOVO CAMPEONATO</h2><ul class="camp-sum"><li><b>${DIFF_NAME[cf.diff]}</b> · ${lv}</li><li><b>${cf.pontos} pontos</b> por set${cf.pontos !== 18 ? ' (a final e as trocas de lado acompanham)' : ' (oficial)'}</li>${cf.players.length > 1 ? `<li>${ds}</li>` : ''}</ul>`; }
     if (s === 'camp-confirm') return `<h2>CAMPEONATO EM ANDAMENTO</h2><p class="sub">Começar outro abandona o atual (${esc(PHASE_NAME[T && T.stage] || '')}). Continuar e escolher os atletas?</p>`;
     if (s === 'camp-watch' && T) return `<h2>ASSISTIR</h2><p class="sub">Partidas só da CPU desta chave · na partida, Start resume (o resto é simulado a partir do placar)</p>`;

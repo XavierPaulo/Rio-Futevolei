@@ -68,7 +68,7 @@ export function cpuPlan(m, ti) {
   const tps = m.teamPlayers(ti);
   // quem recebe: o alvo do passe do companheiro, ou quem está mais perto da bola.
   // Se for o atleta de um humano, a CPU só posiciona os outros (o humano joga a bola).
-  const receiver = (m.lastToucher && m.lastToucher.team === ti) ? m.receiverAfter(m.lastToucher) : nearest(tps, ground);
+  const receiver = (m.lastToucher && m.lastToucher.team === ti) ? m.receiverAfter(m.lastToucher) : m.coverOf(ti, ground); // 5.0: a área de cada um na formação
   // a jogada segue o nível de quem vai receber
   const C = m.paramsOf(receiver);
 

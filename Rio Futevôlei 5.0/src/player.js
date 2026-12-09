@@ -40,6 +40,9 @@ export class Player {
     this.landTotal = 0; this.landCause = null; // tempo total parado ao aterrissar e o motivo ('special')
     this.fallCause = null;  // motivo da queda marcada para a aterrissagem (fallAfter)
     this.airSpecial = false; // usou especial neste pulo
+    // 5.0: empurrão do especial de ataque sem especial de defesa — cambaleia para trás (cara de tonto) e
+    // depois fica parado de joelhos se levantando (src/data/partida5.js → contraEspecial.tonto)
+    this.pushCause = null; this.pushTotal = 0; this.dazeAfter = 0;
   }
 
   canAct() { return (this.state === 'ground' || this.state === 'air') && this.pushT <= 0 && !(this.landT > 0); }
@@ -78,9 +81,10 @@ export class Player {
   // Empurrado para trás (nota "Ruim").
   // 5.0: dir (+1 / -1 no eixo x) e T (s) opcionais — o especial de ataque sem defesa especial empurra
   // sempre para o fundo da própria quadra (dir = side), no tempo do editor da Partida
-  pushBack(dist, dir = -this.facing, T = 0.28) {
+  pushBack(dist, dir = -this.facing, T = 0.28, cause = null, daze = 0) {
     T = Math.max(0.05, T);
     this.pushT = T;
+    this.pushTotal = T; this.pushCause = cause; this.dazeAfter = Math.max(0, +daze || 0);
     this.pushV = dir * dist / T;
     this.hold = null;
     this.telegraph = null;
@@ -116,6 +120,12 @@ export class Player {
       this.pushT -= dt;
       this.x += this.pushV * st;
       want = null;
+      // 5.0: fim do empurrão do especial: fica parado (de joelhos se levantando); no ar, espera a aterrissagem
+      if (this.pushT <= 0 && this.dazeAfter > 0 && this.state === 'ground') {
+        this.landT = Math.max(this.landT || 0, this.dazeAfter); this.landTotal = this.landT; this.landCause = 'contra';
+        this.dazeAfter = 0;
+      }
+      if (this.pushT <= 0) this.pushCause = null;
     }
     switch (this.state) {
       case 'dive':
@@ -151,7 +161,7 @@ export class Player {
             this.state = 'down';
             this.timer = this.fallAfter * md.recover;
             this.downTotal = this.timer; this.downCause = this.fallCause || (this.airSpecial ? 'special' : 'fall');
-            this.fallAfter = 0; this.fallCause = null; this.airSpecial = false;
+            this.fallAfter = 0; this.fallCause = null; this.airSpecial = false; this.dazeAfter = 0;
             this.downKind = 'back';
             this.swing = null;
             this.vx *= 0.3; this.vz *= 0.3;
@@ -161,6 +171,11 @@ export class Player {
             this.landT = landFreeze((this.stats || this.char.stats || {}).agilidade);
             // 5.0: especial pulando sem queda: o tempo parado também mostra o atleta de joelhos se levantando
             this.landTotal = this.landT; this.landCause = this.airSpecial ? 'special' : null; this.airSpecial = false;
+            // 5.0: empurrado pelo especial no ar: o tempo tonto começa ao tocar o chão
+            if (this.dazeAfter > 0 && !(this.pushT > 0)) {
+              this.landT = Math.max(this.landT, this.dazeAfter); this.landTotal = this.landT; this.landCause = 'contra';
+              this.dazeAfter = 0;
+            }
             this.vx = 0; this.vz = 0;
           }
         }

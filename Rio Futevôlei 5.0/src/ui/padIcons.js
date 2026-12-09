@@ -27,9 +27,9 @@ const SHOULDER = { ps: { R: 'R1', L: 'L1', L2: 'L2', R2: 'R2' }, xbox: { R: 'RB'
 
 // Tecla principal de cada ação em cada layout de teclado.
 const KEYS = {
-  full: { A: 'J', B: 'K', C: 'L', D: 'U', R: 'I', L: 'T', L2: 'G', R2: 'O', start: 'Esc', move: 'WASD', sel: 'H' },
-  kb1: { A: 'J', B: 'K', C: 'L', D: 'U', R: 'I', L: 'T', L2: 'G', R2: 'O', start: 'Esc', move: 'WASD', sel: 'H' },
-  kb2: { A: ',', B: '.', C: '/', D: ';', R: "'", L: 'Num7', R2: 'Num4', L2: '\\', start: 'Esc', move: '← ↑ ↓ →', sel: 'Num8' },
+  full: { A: 'J', B: 'K', C: 'L', D: 'Espaço', L: 'U', R: 'I', sel: 'O', L2: 'N', R2: 'M', start: 'Esc', move: 'WASD' },
+  kb1: { A: 'J', B: 'K', C: 'L', D: 'Espaço', L: 'U', R: 'I', sel: 'O', L2: 'N', R2: 'M', start: 'Esc', move: 'WASD' },
+  kb2: { A: 'Num1', B: 'Num2', C: 'Num3', D: 'Num0', L: 'Num4', R: 'Num5', sel: 'Num6', L2: 'Num7', R2: 'Num8', start: 'Esc', move: '← ↑ ↓ →' },
 };
 
 const isKeyboard = style => style in KEYS;

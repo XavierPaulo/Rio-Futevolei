@@ -551,13 +551,15 @@ function menuInput(dt, escTapped) {
     if (escTapped) hud.activate('calib-cancel');
     return;
   }
-  // 5.0: padrão de controle dos menus (ver Port.menu em src/input.js) — o direcional só navega
+  // 5.0: padrão de controle dos menus (ver Port.menu em src/input.js) — ↑↓ navega · ◀▶ muda a opção (fora das
+  // opções, ←→ vai para o botão ao lado, ex.: Voltar ↔ Avançar)
   const k = p.menu();
   if (k.up) hud.move(-1);
   else if (k.down) hud.move(1);
-  if (k.left) hud.side(-1);
-  else if (k.right) hud.side(1);
-  if (k.up || k.down || k.left || k.right) menuFeel(false);
+  let sided = false;
+  if (k.left) sided = hud.side(-1);
+  else if (k.right) sided = hud.side(1);
+  if (k.up || k.down || sided) menuFeel(false);
   // segurar Start (2 s, editável): passa direto pelas etapas e aperta o Pronto! (só conta um Start apertado já no menu,
   // para o Start que abriu a pausa não fechá-la sozinho)
   menuHoldA = k.start ? 0.001 : (k.holdStart && menuHoldA > 0 ? menuHoldA + dt : 0);

@@ -452,11 +452,11 @@ function secEspeciais(ed) {
   ed.append(card('Levantada perfeita (defesa especial)', fields(setLv('50'), setLv('100')),
     hint('No 1º ou 2º toque, o especial de defesa vai direto no parceiro, sem mira (no 3º toque passa a rede, como antes). O toque seguinte do parceiro fica mais preciso e mais forte (soma ao bônus por passe) e com a hitbox maior. Vale só nesse toque; o parceiro brilha em amarelo enquanto vale.')));
   // 5.0: especial de ataque só é pego com especial de defesa (senão: empurrão para o fundo e bola espirrada)
-  data.contraEspecial = { ativo: true, distanciaMax: 4, reducaoPorPonto: 0.25, distanciaMin: 0.5, tempo: 0.45, raio: 6, alturaMin: 2, alturaMax: 5, aviso: 'ESPIRROU!', ...(data.contraEspecial || {}) };
+  data.contraEspecial = { ativo: true, distanciaMax: 4, reducaoPorPonto: 0.25, distanciaMin: 0.5, tempo: 0.45, raio: 6, alturaMin: 2, alturaMax: 5, aviso: 'ESPIRROU!', tonto: 0.6, cambaleio: true, ...(data.contraEspecial || {}) };
   const CE = data.contraEspecial;
   const ceTxt = () => [1, 5, 10].map(f => `Força ${f}: ${Math.max(Math.min(+CE.distanciaMin, +CE.distanciaMax), Math.min(+CE.distanciaMax, +CE.distanciaMax - f * +CE.reducaoPorPonto)).toFixed(2).replace('.', ',')} m`).join(' · ');
   const ceHint = hint('');
-  const ceUpd = () => { ceHint.textContent = 'Quem toca a bola de um especial de ataque do adversário com qualquer coisa que não seja um especial de defesa (golpe normal, carrinho ou especial de ataque) é empurrado para o fundo da própria quadra e a bola sai espirrada: direção sorteada, sem mira, podendo cair fora. O toque conta. Vale para jogadores e CPU. Empurrão = distância máxima − Força × redução por ponto (nunca menos que o mínimo). Agora: ' + ceTxt() + '.'; };
+  const ceUpd = () => { ceHint.textContent = 'Quem toca a bola de um especial de ataque do adversário com qualquer coisa que não seja um especial de defesa (golpe normal, carrinho ou especial de ataque) é empurrado para o fundo da própria quadra e a bola sai espirrada: direção sorteada, sem mira, podendo cair fora. O toque conta. Vale para jogadores e CPU. Durante o empurrão o atleta cambaleia para trás com cara de tonto e, no fim, fica parado o tempo escolhido, de joelhos se levantando (0 s = sem tempo parado). Empurrão = distância máxima − Força × redução por ponto (nunca menos que o mínimo). Agora: ' + ceTxt() + '.'; };
   ceUpd();
   ed.append(card('Especial de ataque sem especial de defesa', fields(
     col(row('Regra', check('ligada (desligada = como antes)', CE.ativo !== false, v => { CE.ativo = v; changed(); })),
@@ -467,7 +467,9 @@ function secEspeciais(ed) {
     col(row('Bola espirrada cai até', slider(+CE.raio, v => { CE.raio = v; changed(); }, { min: 1, max: 12, step: 0.5, unit: 'm de quem tocou' })),
       row('Altura mínima', slider(+CE.alturaMin, v => { CE.alturaMin = v; changed(); }, { min: 0.5, max: 8, step: 0.1, unit: 'm' })),
       row('Altura máxima', slider(+CE.alturaMax, v => { CE.alturaMax = v; changed(); }, { min: 0.5, max: 10, step: 0.1, unit: 'm' })),
-      row('Aviso na tela', text(CE.aviso, v => { CE.aviso = v; changed(); }, { max: 30 })))), ceHint));
+      row('Aviso na tela', text(CE.aviso, v => { CE.aviso = v; changed(); }, { max: 30 })),
+      row('Cambaleio', check('cambaleia para trás com cara de tonto durante o empurrão', CE.cambaleio !== false, v => { CE.cambaleio = v; changed(); })),
+      row('Parado depois do empurrão', slider(+CE.tonto, v => { CE.tonto = v; changed(); }, { min: 0, max: 2, step: 0.05, unit: 's (de joelhos se levantando)' })))), ceHint));
 
   const box = el('div');
   for (const id of ids) {
@@ -567,6 +569,14 @@ function secFormacoes(ed) {
   const list = data.formacoes;
   ed.append(card('', el('div', 'title-row', `<h2>🧭 Formações (Select)</h2>`),
     hint(`Na dupla, o Select (View no Xbox, Share no PlayStation) passa para a próxima formação da lista (e volta à primeira depois da última). A partida começa na primeira. "Rede" é quem fica na frente; "fundo", o parceiro. Medidas em metros: x = distância da rede, z = posição no meio (+ = lado da câmera). "Recebendo" vale enquanto o adversário saca.`)));
+  // 5.0: socorro do parceiro e troca de posições ao voltar a uma formação
+  const SO = data.formacaoSocorro = data.formacaoSocorro || { chance: 0.35, vantagem: 1.2, inverterAoVoltar: true };
+  ed.append(card('Área de cada um e troca de posições', fields(
+    col(row('Chance do parceiro se meter', slider(Math.round((+SO.chance || 0) * 100), v => { SO.chance = v / 100; changed(); }, { min: 0, max: 100, step: 1, unit: '%' })),
+      row('Quando está mais perto da bola em', slider(+SO.vantagem || 0, v => { SO.vantagem = v; changed(); }, { min: 0, max: 5, step: 0.1, unit: 'm' }))),
+    col(row('Ao voltar a uma formação', check('os dois trocam de posição (quem estava no mar vai para a orla, quem estava na rede vai para o fundo)', SO.inverterAoVoltar !== false, v => { SO.inverterAoVoltar = v; changed(); })))),
+    hint('Vale para as formações com "Divisão da bola" por lados ou frente / fundo: a bola que cai na área do parceiro é dele, mas o outro se mete para salvar com essa chance quando está bem mais perto (ou na hora, se o dono estiver caído). A troca de posições vale para todas as formações, inclusive as novas: na primeira vez cada um fica onde estava; nas seguintes, inverte.')));
+  const DIVS = [['proximo', 'De quem estiver mais perto'], ['lados', 'Cada um no seu lado (mar / orla)'], ['frenteFundo', 'Um na frente, outro atrás']];
   list.forEach((f, i) => {
     const pv = courtFig((g, P, M) => {
       const dot = (p, cor, lbl, alpha = 1) => { const [x, y] = P(p.x, p.z); g.globalAlpha = alpha; g.fillStyle = cor; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = "900 11px Nunito, sans-serif"; g.fillText(lbl, x - 4, y + 4); g.globalAlpha = 1; };
@@ -591,14 +601,17 @@ function secFormacoes(ed) {
     acts.append(up, dn, del);
     head.append(ttl, acts);
     if (!f.recebendo) f.recebendo = { rede: { ...f.rede }, fundo: { ...f.fundo } };
+    const divSel = document.createElement('select');
+    for (const [v, l] of DIVS) divSel.add(new Option(l, v, false, (f.divisao || 'proximo') === v));
+    divSel.onchange = () => { f.divisao = divSel.value; changed(); };
     const figs = el('div', 'figs'); figs.append(fig('Vermelho = rede · azul = fundo · claro = recebendo o saque', pv.c));
     ed.append(card('', head, figs, fields(
-      col(row('Nome', text(f.nome, v => { f.nome = v || 'Formação'; ttl.textContent = `${i + 1}. ${f.nome}`; changed(); }, { max: 24 })), xz(f.rede, 'Rede'), xz(f.fundo, 'Fundo')),
+      col(row('Nome', text(f.nome, v => { f.nome = v || 'Formação'; ttl.textContent = `${i + 1}. ${f.nome}`; changed(); }, { max: 24 })), row('Divisão da bola', divSel), xz(f.rede, 'Rede'), xz(f.fundo, 'Fundo')),
       col(el('h4', '', 'Recebendo o saque'), xz(f.recebendo.rede, 'Rede'), xz(f.recebendo.fundo, 'Fundo')),
     )));
     pv.paint();
   });
-  ed.append(button('+ Nova formação', () => { list.push({ nome: 'Nova formação', rede: { x: 3, z: 0 }, fundo: { x: 6, z: 0 }, recebendo: { rede: { x: 3.5, z: 0 }, fundo: { x: 6.4, z: 0 } } }); changed(); render(); }, 'add'));
+  ed.append(button('+ Nova formação', () => { list.push({ nome: 'Nova formação', divisao: 'proximo', rede: { x: 3, z: 0 }, fundo: { x: 6, z: 0 }, recebendo: { rede: { x: 3.5, z: 0 }, fundo: { x: 6.4, z: 0 } } }); changed(); render(); }, 'add'));
 }
 
 // 5.0: cada tipo de saque (forte X / viagem B) com profundidade, lateral, força e Banana Shot
@@ -764,10 +777,11 @@ function secControle(ed) {
       row('Duração', slider(+C.carrinho.duracao, v => { C.carrinho.duracao = v; changed(); diveUpd(); }, { min: 0.15, max: 1, step: 0.01, unit: 's' }))),
       col(row('Recuperação', slider(+C.carrinho.recuperacao, v => { C.carrinho.recuperacao = v; changed(); }, { min: 0, max: 2, step: 0.05, unit: 's' })))), diveHint));
   // 5.0: animação de incapacitado (de joelhos se levantando) depois de um especial pulando ou de um carrinho
-  data.incapacitado = { ativo: true, deitado: 0.3, ...(data.incapacitado || {}) };
+  data.incapacitado = { ativo: true, deitado: 0.3, pulo: true, ...(data.incapacitado || {}) };
   const IC = data.incapacitado;
   ed.append(card('Incapacitado (de joelhos se levantando)', fields(
     col(row('Animação', check('de joelhos se levantando depois do especial pulando e do carrinho', IC.ativo !== false, v => { IC.ativo = v; changed(); }))),
+    col(row('Depois de qualquer pulo', check('de joelhos se levantando no tempo parado da aterrissagem (não só no especial)', IC.pulo !== false, v => { IC.pulo = v; changed(); }))),
     col(row('Deitado antes de ajoelhar', slider(Math.round(+IC.deitado * 100), v => { IC.deitado = v / 100; changed(); }, { min: 0, max: 90, step: 5, unit: '% do tempo no chão' })))),
     hint('Mostra que o atleta não pode se mover: depois do carrinho (tempo = Recuperação) e de um especial pulando (tempo da queda do especial, ou o parado ao aterrissar quando o especial não derruba), ele fica deitado um pouco e depois sobe de joelhos até ficar de pé. Desligado = deitado o tempo todo, como antes. O tempo em si não muda.')));
 
