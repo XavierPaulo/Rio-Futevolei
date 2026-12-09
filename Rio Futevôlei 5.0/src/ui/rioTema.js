@@ -7,6 +7,10 @@ import COL from '../data/colagem.js';
 const PADRAO = {
   ligado: true, calcadao: true, bola: true, animacoes: true, tempoEntrada: 320,
   cores: { sol: '#ffd21a', mar: '#0f8fa6', marFundo: '#0b2747', laranja: '#ff7a2e', verde: '#13914f', rosa: '#ff3d8b', pedraEscura: '#1a1622', pedraClara: '#fbf6e8', placa: '#1d4fa3' },
+  // estilo dos botões, títulos e logo: 'calcadao' (original da 5.0) | 'porDoSol' (Pôr do Sol no Arpoador, styles-pordosol.css).
+  // Os fundos das telas são os mesmos nos dois.
+  estilo: 'calcadao',
+  porDoSol: { manga: '#ffb23e', lagoa: '#0e7c74', coral: '#ff6f59', lilas: '#8e7cf0', rosa: '#ff8fb1', ameixa: '#3a1f3d', creme: '#fff6ea', voltar: '#ffe1d9' },
 };
 const svgUrl = svg => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 
@@ -27,12 +31,14 @@ export function bolaSVG(c) {
 }
 
 export function aplicarTema(cfg = COL.interface) {
-  const t = { ...PADRAO, ...(cfg || {}), cores: { ...PADRAO.cores, ...((cfg && cfg.cores) || {}) } };
+  const t = { ...PADRAO, ...(cfg || {}), cores: { ...PADRAO.cores, ...((cfg && cfg.cores) || {}) }, porDoSol: { ...PADRAO.porDoSol, ...((cfg && cfg.porDoSol) || {}) } };
   const b = document.body, r = document.documentElement.style, c = t.cores;
   b.classList.toggle('ui-rio', !!t.ligado);
   b.classList.toggle('rio-calcadao', !!t.ligado && !!t.calcadao);
   b.classList.toggle('rio-bola', !!t.ligado && !!t.bola);
   b.classList.toggle('rio-anima', !!t.ligado && !!t.animacoes);
+  b.classList.toggle('rio-pordosol', !!t.ligado && t.estilo === 'porDoSol');
+  for (const [k, v] of Object.entries(t.porDoSol)) r.setProperty('--pds-' + k, v);
   r.setProperty('--rio-sol', c.sol); r.setProperty('--rio-mar', c.mar); r.setProperty('--rio-mar-fundo', c.marFundo);
   r.setProperty('--rio-laranja', c.laranja); r.setProperty('--rio-verde', c.verde); r.setProperty('--rio-rosa', c.rosa);
   r.setProperty('--rio-pedra-e', c.pedraEscura); r.setProperty('--rio-pedra-c', c.pedraClara); r.setProperty('--rio-placa', c.placa);

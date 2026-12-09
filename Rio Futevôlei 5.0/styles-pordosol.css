@@ -1,0 +1,223 @@
+/* ============ 5.0: estilo de interface "Pôr do Sol no Arpoador" (por cima da interface carioca) ============
+   Liga com body.rio-pordosol (src/ui/rioTema.js lê src/data/colagem.js → interface.estilo = "porDoSol";
+   editor: docs/editor-visual.html → Interface carioca → Estilo). Proposta 2 do PDF "Estilos visuais de interface".
+   Claymorphism tropical: botões fofos de massinha (creme, cantos de 22 px, luz em cima, sombra de base),
+   foco em gradiente manga com a bola quicando, Pronto! verde-lagoa, Voltar coral clarinho, títulos "inflados"
+   em coral com contorno branco, fontes Fredoka (títulos e botões) + Nunito (textos).
+   Os FUNDOS das telas (folha com calçadão, mar do fim de tarde, sol girando) ficam como estão (styles-rio.css).
+   Como no styles-rio.css: só cor, sombra, canto, fonte e pseudo-elemento; nenhuma borda nem margem muda de
+   tamanho, para o encaixe das telas e o teste de telas continuarem valendo.
+   Cores: --pds-* (vêm de colagem.js → interface.porDoSol). */
+
+/* ---------- logo da tela inicial: placa "RIO" verde-lagoa fofinha e FUTEVÔLEI inflado em coral ---------- */
+body.rio-pordosol.ui-rio.art-colagem .overlay h1 {
+  font-family: 'Fredoka', 'Lilita One', sans-serif; font-weight: 700; letter-spacing: 0;
+  color: var(--pds-coral); -webkit-text-stroke: 0.07em #fff; paint-order: stroke fill;
+  text-shadow: 0 0.05em 0 #fff, 0 0.1em 0 color-mix(in srgb, var(--pds-coral) 70%, var(--pds-ameixa)), 0 0.16em 0.12em rgba(58, 31, 61, 0.3);
+  transform: none;
+}
+body.rio-pordosol.ui-rio.art-colagem .overlay h1 span {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pds-lagoa) 80%, #fff) 0%, var(--pds-lagoa) 55%);
+  color: #fff; -webkit-text-stroke: 0; text-shadow: 0 0.04em 0 rgba(0, 0, 0, 0.18);
+  border: 0.05em solid color-mix(in srgb, var(--pds-lagoa) 70%, #fff); border-radius: 0.28em; transform: none;
+  box-shadow: inset 0 0.05em 0 rgba(255, 255, 255, 0.45), 0 0.09em 0 color-mix(in srgb, var(--pds-lagoa) 60%, #000), 0 0.16em 0.14em rgba(58, 31, 61, 0.3);
+}
+body.rio-pordosol.ui-rio.art-colagem .overlay.title .sub {
+  font-family: 'Fredoka', 'Nunito', sans-serif; font-weight: 700; letter-spacing: 0;
+  color: var(--pds-ameixa); background: var(--pds-creme); border-radius: 999px; transform: none;
+  box-shadow: inset 0 2px 0 #fff, 0 3px 0 color-mix(in srgb, var(--pds-creme) 75%, var(--pds-ameixa)), 0 6px 10px rgba(58, 31, 61, 0.18);
+}
+
+/* ---------- títulos das telas: coral inflado com contorno branco ---------- */
+body.rio-pordosol.ui-rio.art-colagem .overlay h2,
+body.rio-pordosol.ui-rio.art-colagem .sel-title,
+body.rio-pordosol.ui-rio.art-colagem .jn-box h2 {
+  font-family: 'Fredoka', 'Lilita One', sans-serif; font-weight: 700; letter-spacing: 0;
+  color: var(--pds-coral); -webkit-text-stroke: 0.08em #fff; paint-order: stroke fill;
+  text-shadow: 0 0.05em 0 #fff, 0 0.1em 0 color-mix(in srgb, var(--pds-coral) 70%, var(--pds-ameixa)), 0 0.15em 0.12em rgba(58, 31, 61, 0.28);
+  transform: none;
+}
+body.rio-pordosol.ui-rio.art-colagem .overlay h2 span { -webkit-text-stroke: 0; }
+/* o pedacinho de calçadão sob o título e sob o placar sai: o título agora é "inflado" */
+body.rio-pordosol.ui-rio.art-colagem .overlay h2::after,
+body.rio-pordosol.ui-rio.art-colagem .sel-title::after,
+body.rio-pordosol.ui-rio.art-colagem .jn-box h2::after,
+body.rio-pordosol.ui-rio.art-colagem .score::after { display: none; }
+/* subtítulo das telas: pílula creme */
+body.rio-pordosol.ui-rio.art-colagem .overlay .sub {
+  color: var(--pds-ameixa); background: var(--pds-creme); border-radius: 999px; transform: none;
+  box-shadow: inset 0 2px 0 #fff, 0 3px 0 color-mix(in srgb, var(--pds-creme) 75%, var(--pds-ameixa));
+}
+
+/* ---------- botões: pastilha de massinha creme ---------- */
+body.rio-pordosol.ui-rio.art-colagem .menu-btn,
+body.rio-pordosol.ui-rio.art-colagem .menu-row,
+body.rio-pordosol.ui-rio.art-colagem .menu-list > * {
+  font-family: 'Fredoka', 'Lilita One', sans-serif; font-weight: 600;
+  color: var(--pds-ameixa); background: var(--pds-creme); background-origin: border-box;
+  border-color: transparent; border-radius: 22px; transform: none;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.95), inset 0 -3px 0 rgba(58, 31, 61, 0.06),
+    0 6px 0 color-mix(in srgb, var(--pds-creme) 78%, var(--pds-ameixa)), 0 11px 16px rgba(58, 31, 61, 0.2);
+  transition: transform 0.12s cubic-bezier(.3, 1.6, .5, 1), box-shadow 0.12s, background 0.12s;
+}
+body.rio-pordosol.ui-rio.art-colagem .menu-btn small, body.rio-pordosol.ui-rio.art-colagem .row-label small { font-family: 'Nunito', sans-serif; font-weight: 700; opacity: 0.85; }
+body.rio-pordosol.ui-rio.art-colagem .row-label { font-family: 'Fredoka', 'Lilita One', sans-serif; font-weight: 600; }
+/* foco: gradiente manga, cresce 5% e brilha */
+body.rio-pordosol.ui-rio.art-colagem .menu-btn.focus,
+body.rio-pordosol.ui-rio.art-colagem .menu-row.focus,
+body.rio-pordosol.ui-rio.art-colagem .menu-list > .focus {
+  color: var(--pds-ameixa); border-color: transparent;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pds-manga) 62%, #fff) 0%, var(--pds-manga) 58%, color-mix(in srgb, var(--pds-manga) 88%, var(--pds-coral)) 100%);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.6), 0 7px 0 color-mix(in srgb, var(--pds-manga) 68%, var(--pds-ameixa)),
+    0 0 0 4px color-mix(in srgb, var(--pds-manga) 35%, transparent), 0 14px 22px rgba(58, 31, 61, 0.28);
+  transform: scale(1.05);
+}
+/* apertar: afunda 6 px e a sombra de base some */
+body.rio-pordosol.ui-rio.art-colagem .menu-btn:active,
+body.rio-pordosol.ui-rio.art-colagem .menu-row:active {
+  transform: translateY(6px); transition-duration: 0.08s;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.6), 0 0 0 color-mix(in srgb, var(--pds-manga) 68%, var(--pds-ameixa)), 0 3px 6px rgba(58, 31, 61, 0.22);
+}
+/* bloqueado */
+body.rio-pordosol.ui-rio.art-colagem .menu-btn.off {
+  opacity: 1; color: color-mix(in srgb, var(--pds-ameixa) 55%, var(--pds-creme)); background: color-mix(in srgb, var(--pds-creme) 82%, var(--pds-ameixa));
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.5), 0 4px 0 color-mix(in srgb, var(--pds-creme) 65%, var(--pds-ameixa));
+}
+
+/* Pronto! / seguir: verde-lagoa com texto branco; Voltar: coral clarinho. No foco, os dois viram manga */
+body.rio-pordosol.ui-rio.art-colagem .menu-nav .nav-next,
+body.rio-pordosol.ui-rio.art-colagem .menu-btn.go {
+  color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--pds-lagoa) 78%, #fff) 0%, var(--pds-lagoa) 55%);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), 0 6px 0 color-mix(in srgb, var(--pds-lagoa) 60%, #000), 0 11px 16px rgba(58, 31, 61, 0.22);
+}
+body.rio-pordosol.ui-rio.art-colagem .menu-nav .nav-back:not(.focus) {
+  color: var(--pds-ameixa); background: var(--pds-voltar);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.9), 0 6px 0 color-mix(in srgb, var(--pds-voltar) 70%, var(--pds-coral)), 0 11px 16px rgba(58, 31, 61, 0.2);
+}
+body.rio-pordosol.ui-rio.art-colagem .menu-nav .nav-next.focus,
+body.rio-pordosol.ui-rio.art-colagem .menu-nav .nav-back.focus,
+body.rio-pordosol.ui-rio.art-colagem .menu-btn.go.focus {
+  color: var(--pds-ameixa);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pds-manga) 62%, #fff) 0%, var(--pds-manga) 58%, color-mix(in srgb, var(--pds-manga) 88%, var(--pds-coral)) 100%);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.6), 0 7px 0 color-mix(in srgb, var(--pds-manga) 68%, var(--pds-ameixa)),
+    0 0 0 4px color-mix(in srgb, var(--pds-manga) 35%, transparent), 0 14px 22px rgba(58, 31, 61, 0.28);
+}
+
+/* bola de futevôlei no item escolhido: adesivo no canto de cima, quicando 2 vezes (300 ms) */
+body.rio-pordosol.ui-rio.rio-bola.art-colagem .menu-btn.focus::before,
+body.rio-pordosol.ui-rio.rio-bola.art-colagem .menu-row.focus::before {
+  left: auto; right: -14px; top: -14px; width: 32px; height: 32px; margin-top: 0;
+  filter: drop-shadow(0 4px 3px rgba(58, 31, 61, 0.35));
+}
+body.rio-pordosol.ui-rio.rio-bola.art-colagem .menu-list.grid2 > .focus::before,
+body.rio-pordosol.ui-rio.rio-bola.art-colagem .menu-list.rows2 > .focus::before,
+body.rio-pordosol.ui-rio.rio-bola.art-colagem .menu-nav .menu-btn.focus::before { right: -10px; top: -12px; width: 26px; height: 26px; }
+body.rio-pordosol.ui-rio.rio-bola.rio-anima.art-colagem .menu-btn.focus::before,
+body.rio-pordosol.ui-rio.rio-bola.rio-anima.art-colagem .menu-row.focus::before { animation: pdsQuica 0.3s ease-out; }
+@keyframes pdsQuica { 0% { transform: translateY(-18px); } 40% { transform: translateY(0) scale(1.1, 0.88); } 65% { transform: translateY(-7px); } 85% { transform: translateY(0) scale(1.05, 0.94); } 100% { transform: none; } }
+
+/* linha de opção: valor numa pílula branca afundada; setas em verde-lagoa */
+body.rio-pordosol.ui-rio.art-colagem .opt { font-family: 'Nunito', sans-serif; color: var(--pds-ameixa); border-radius: 14px; }
+body.rio-pordosol.ui-rio.art-colagem .opt.on,
+body.rio-pordosol.ui-rio.art-colagem .menu-row.focus .opt.on {
+  border-color: transparent; background: #fff; background-origin: border-box;
+  box-shadow: inset 0 2px 5px rgba(58, 31, 61, 0.14);
+}
+body.rio-pordosol.ui-rio.art-colagem .menu-row .arrow { color: var(--pds-lagoa); border-color: var(--pds-lagoa); }
+
+/* barra de navegação: o calçadão embaixo dela (divisor) fica como está; só tira o tracejado */
+body.rio-pordosol.ui-rio.art-colagem .menu-nav { border-top-color: transparent; }
+
+/* dica de comandos: pílula ameixa */
+body.rio-pordosol.ui-rio.art-colagem .menu-hint,
+body.rio-pordosol.ui-rio.art-colagem .sel-hint,
+body.rio-pordosol.ui-rio.art-colagem .jn-help {
+  color: var(--pds-creme); background: color-mix(in srgb, var(--pds-ameixa) 92%, transparent); border-radius: 16px;
+  box-shadow: -10px 0 0 4px color-mix(in srgb, var(--pds-ameixa) 92%, transparent), 10px 0 0 4px color-mix(in srgb, var(--pds-ameixa) 92%, transparent), 0 8px 16px 4px rgba(58, 31, 61, 0.22);
+}
+/* descrição do item (balão ao lado do botão) */
+body.rio-pordosol.ui-rio.art-colagem .menu-btn .tip {
+  color: var(--pds-creme); background: var(--pds-ameixa); border-color: var(--pds-manga); border-radius: 14px;
+  box-shadow: 0 6px 14px rgba(58, 31, 61, 0.25);
+}
+body.rio-pordosol.ui-rio.art-colagem .menu-btn .tip::before { border-right-color: var(--pds-manga); }
+@media (max-width: 900px) { body.rio-pordosol.ui-rio.art-colagem .menu-btn .tip::before { border-right-color: transparent; border-bottom-color: var(--pds-manga); } }
+
+/* descrição breve da opção em foco (caixinha à esquerda): cartão creme arredondado com faixa manga */
+body.rio-pordosol.ui-rio.art-colagem .menu-desc {
+  color: var(--pds-ameixa); background: var(--pds-creme); border-color: #fff; border-radius: 18px;
+  box-shadow: inset 4px 0 0 var(--pds-manga), 0 5px 0 color-mix(in srgb, var(--pds-creme) 75%, var(--pds-ameixa)), 0 10px 18px rgba(58, 31, 61, 0.2);
+}
+body.rio-pordosol.ui-rio.art-colagem .menu-desc b { color: var(--pds-lagoa); font-family: 'Fredoka', 'Nunito', sans-serif; font-weight: 700; }
+body.rio-pordosol.ui-rio.art-colagem .menu-hint { font-family: 'Nunito', sans-serif; font-weight: 800; }
+
+/* ---------- Jogadores e seleção: cartões fofos em ameixa translúcido (o fundo do mar fica igual) ---------- */
+body.rio-pordosol.ui-rio.art-colagem .card {
+  border-radius: 22px; border-color: rgba(255, 246, 234, 0.35);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pds-lilas) 40%, transparent), color-mix(in srgb, var(--pds-ameixa) 78%, transparent));
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.25), 0 7px 0 color-mix(in srgb, var(--pds-ameixa) 80%, #000), 0 12px 20px rgba(0, 0, 0, 0.25);
+}
+body.rio-pordosol.ui-rio.art-colagem .card-name { font-family: 'Fredoka', 'Lilita One', sans-serif; font-weight: 700; -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(58, 31, 61, 0.6); }
+body.rio-pordosol.ui-rio.art-colagem .card-who { border-radius: 999px; border-color: transparent; }
+body.rio-pordosol.ui-rio.art-colagem .grid {
+  border-radius: 22px; border-color: rgba(255, 246, 234, 0.35);
+  background: color-mix(in srgb, var(--pds-ameixa) 55%, transparent);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.18), 0 10px 20px rgba(0, 0, 0, 0.22);
+}
+body.rio-pordosol.ui-rio.art-colagem .sl { border-radius: 14px; }
+body.rio-pordosol.ui-rio.art-colagem .jn-card { border-radius: 22px; background: color-mix(in srgb, var(--pds-ameixa) 45%, transparent); }
+
+/* ---------- partida: placar em pílula creme, números em manga ---------- */
+body.rio-pordosol.ui-rio.art-colagem .score {
+  font-family: 'Fredoka', 'Lilita One', sans-serif; font-weight: 700;
+  color: var(--pds-ameixa); background: var(--pds-creme); border-color: #fff; border-radius: 22px; transform: none;
+  box-shadow: inset 0 3px 0 #fff, 0 6px 0 color-mix(in srgb, var(--pds-creme) 75%, var(--pds-ameixa)), 0 10px 18px rgba(58, 31, 61, 0.25);
+}
+body.rio-pordosol.ui-rio.art-colagem .score em { color: var(--pds-coral); opacity: 1; }
+body.rio-pordosol.ui-rio.art-colagem .team,
+body.rio-pordosol.ui-rio.art-colagem .formation,
+body.rio-pordosol.ui-rio.art-colagem .ticker,
+body.rio-pordosol.ui-rio.art-colagem .legend,
+body.rio-pordosol.ui-rio.art-colagem .slow {
+  color: var(--pds-ameixa); background: var(--pds-creme); border-color: #fff; border-radius: 18px;
+  box-shadow: inset 0 2px 0 #fff, 0 5px 0 color-mix(in srgb, var(--pds-creme) 75%, var(--pds-ameixa)), 0 9px 16px rgba(58, 31, 61, 0.22);
+}
+body.rio-pordosol.ui-rio.art-colagem .team .name { font-family: 'Fredoka', 'Lilita One', sans-serif; font-weight: 700; }
+body.rio-pordosol.ui-rio.art-colagem .team .mvname { color: var(--pds-coral); }
+body.rio-pordosol.ui-rio.art-colagem .legend b { color: var(--pds-lagoa); }
+body.rio-pordosol.ui-rio.art-colagem .topstatus > span { color: var(--pds-ameixa); background: var(--pds-creme); border-color: #fff; border-radius: 999px; }
+/* PONTO! e companhia: branco inflado com camadas de coral */
+body.rio-pordosol.ui-rio.art-colagem .callout {
+  font-family: 'Fredoka', 'Lilita One', sans-serif; font-weight: 700;
+  -webkit-text-stroke: 0.06em var(--pds-coral); paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 var(--pds-coral), 0 0.11em 0 color-mix(in srgb, var(--pds-coral) 65%, var(--pds-ameixa)), 0 0.17em 0.14em rgba(58, 31, 61, 0.35);
+}
+body.rio-pordosol.ui-rio.art-colagem .callout.good { color: #fff; }
+body.rio-pordosol.ui-rio.art-colagem .callout.bad { color: var(--pds-rosa); -webkit-text-stroke-color: var(--pds-ameixa); }
+
+/* ---------- tutorial: cartão creme fofinho ---------- */
+body.rio-pordosol.ui-rio.art-colagem .tut {
+  color: var(--pds-ameixa); background: var(--pds-creme); border-color: #fff; border-radius: 22px;
+  box-shadow: inset 0 3px 0 #fff, 0 7px 0 color-mix(in srgb, var(--pds-creme) 75%, var(--pds-ameixa)), 0 14px 24px rgba(58, 31, 61, 0.28);
+}
+body.rio-pordosol.ui-rio.art-colagem .tut.tut-mini { background: color-mix(in srgb, var(--pds-creme) 95%, transparent); }
+body.rio-pordosol.ui-rio.art-colagem .tut.tut-card.done { box-shadow: 0 0 0 4px var(--pds-lagoa), 0 14px 24px rgba(58, 31, 61, 0.28); }
+body.rio-pordosol.ui-rio.art-colagem .tut-head img { border-radius: 18px; background: var(--pds-lilas); border-color: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--pds-lilas) 60%, var(--pds-ameixa)); }
+body.rio-pordosol.ui-rio.art-colagem .tut-who b, body.rio-pordosol.ui-rio.art-colagem .tut.tut-mini b { color: var(--pds-lagoa); font-family: 'Fredoka', 'Lilita One', sans-serif; font-weight: 700; }
+body.rio-pordosol.ui-rio.art-colagem .tut.tut-mini b em { color: var(--pds-coral); }
+body.rio-pordosol.ui-rio.art-colagem .tut h2 { font-family: 'Fredoka', 'Lilita One', sans-serif; font-weight: 700; color: var(--pds-coral); text-shadow: 0 3px 0 color-mix(in srgb, var(--pds-coral) 40%, transparent); }
+body.rio-pordosol.ui-rio.rio-calcadao.art-colagem .tut.tut-card::before { display: none; }
+body.rio-pordosol.ui-rio.art-colagem .tut-ok {
+  color: var(--pds-ameixa); background: linear-gradient(180deg, color-mix(in srgb, var(--pds-manga) 62%, #fff) 0%, var(--pds-manga) 60%);
+  border-color: transparent; border-radius: 18px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.6), 0 5px 0 color-mix(in srgb, var(--pds-manga) 68%, var(--pds-ameixa));
+}
+
+/* ---------- entrada das telas: os itens entram com mola (sobem e quicam; sem mudar de tamanho, para o teste de telas) ---------- */
+body.rio-pordosol.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > *,
+body.rio-pordosol.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-nav .menu-btn { animation-name: pdsMola; animation-timing-function: cubic-bezier(.3, 1.5, .5, 1); }
+body.rio-pordosol.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(even) { animation-name: pdsMola; }
+@keyframes pdsMola { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  body.rio-pordosol.ui-rio .menu-btn, body.rio-pordosol.ui-rio .menu-row { transition: none; }
+}

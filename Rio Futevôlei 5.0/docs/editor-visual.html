@@ -332,7 +332,23 @@ function partInterface() {
       row('Verde (Pronto!)', col('verde')), row('Rosa', col('rosa')), row('Placa de rua', col('placa')),
       row('Pedra escura', col('pedraEscura')), row('Pedra clara', col('pedraClara')),
     ), button('Voltar às cores padrão', () => { I.cores = { ...PAD }; changed(); render(); })),
+    estiloCard(I),
   ];
+}
+// 5.0: estilo dos botões, títulos e logo (styles-pordosol.css). Os fundos das telas não mudam.
+function estiloCard(I) {
+  const PDS = { manga: '#ffb23e', lagoa: '#0e7c74', coral: '#ff6f59', lilas: '#8e7cf0', rosa: '#ff8fb1', ameixa: '#3a1f3d', creme: '#fff6ea', voltar: '#ffe1d9' };
+  I.porDoSol = I.porDoSol || {};
+  const s = document.createElement('select');
+  for (const [v, t] of [['calcadao', 'Calçadão (original da 5.0)'], ['porDoSol', 'Pôr do Sol no Arpoador']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; s.append(o); }
+  s.value = I.estilo === 'porDoSol' ? 'porDoSol' : 'calcadao';
+  s.onchange = () => { I.estilo = s.value; changed(); };
+  const col = k => { const p = document.createElement('input'); p.type = 'color'; p.value = I.porDoSol[k] || PDS[k]; p.oninput = () => { I.porDoSol[k] = p.value; changed(); }; return p; };
+  return card('Estilo dos botões, títulos e logo', hint('Calçadão = visual original da 5.0 (placa azul, sombra dura). Pôr do Sol no Arpoador = botões fofos de massinha, foco manga, Pronto! verde-lagoa, Voltar coral clarinho, títulos inflados em coral e fonte Fredoka. Os fundos das telas são os mesmos nos dois. Recarregue o jogo depois de gravar.'), fields(
+    row('Estilo', s),
+    row('Manga (foco)', col('manga')), row('Lagoa (Pronto!, RIO)', col('lagoa')), row('Coral (títulos)', col('coral')), row('Lilás (cartões)', col('lilas')),
+    row('Rosa (erro)', col('rosa')), row('Ameixa (texto, dicas)', col('ameixa')), row('Creme (botão)', col('creme')), row('Voltar', col('voltar')),
+  ), button('Voltar às cores padrão do Pôr do Sol', () => { I.porDoSol = { ...PDS }; changed(); render(); }));
 }
 function partMenu() {
   const ath = document.createElement('div'); ath.className = 'ath';

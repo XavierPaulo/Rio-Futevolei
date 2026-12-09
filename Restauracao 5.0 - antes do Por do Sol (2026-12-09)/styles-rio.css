@@ -1,0 +1,218 @@
+/* ============ 5.0: interface carioca (por cima do estilo Colagem) ============
+   Liga com body.ui-rio (src/ui/rioTema.js lê src/data/colagem.js → "interface"; editor: docs/editor-visual.html).
+   Linguagem: ondas pretas e brancas do calçadão de Copacabana, placa de rua azul do Rio, sol de Ipanema
+   (raios laranja), bola de futevôlei verde-amarelo-azul no item escolhido, botão de seguir verde de "vai!".
+   Só cores, fundos, pseudo-elementos e animações de recorte (clip-path): nada muda de tamanho ou de lugar,
+   para o teste de telas continuar valendo (sem rolagem, nada fora da tela, texto ≥ 14 px). */
+
+/* ---------- menus: folha da revista com calçadão em cima e embaixo ---------- */
+body.ui-rio.art-colagem .overlay {
+  background:
+    radial-gradient(circle, rgba(31, 42, 102, 0.14) 1.4px, transparent 1.8px) 0 0 / 9px 9px,
+    linear-gradient(160deg, rgba(244, 236, 216, 0.92), rgba(240, 200, 140, 0.9));
+}
+body.ui-rio.rio-calcadao.art-colagem .overlay {
+  background:
+    var(--rio-onda) left top / 60px 24px repeat-x,
+    var(--rio-onda) left bottom / 60px 24px repeat-x,
+    radial-gradient(circle, rgba(31, 42, 102, 0.14) 1.4px, transparent 1.8px) 0 0 / 9px 9px,
+    linear-gradient(160deg, rgba(244, 236, 216, 0.92), rgba(240, 200, 140, 0.9));
+}
+/* tela inicial: sol de Ipanema girando devagar atrás do título */
+body.ui-rio.art-colagem .overlay.title::before {
+  content: ''; position: absolute; left: 50%; top: 30%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 122, 46, 0.11) 0 7deg, transparent 7deg 15deg);
+  -webkit-mask: radial-gradient(circle, #000 0, #000 18%, transparent 46%); mask: radial-gradient(circle, #000 0, #000 18%, transparent 46%);
+}
+body.ui-rio.rio-anima.art-colagem .overlay.title::before { animation: rioGira 90s linear infinite; }
+body.ui-rio.art-colagem .overlay.title .menu-fit { position: relative; z-index: 1; }
+@keyframes rioGira { to { transform: rotate(360deg); } }
+
+/* título: "RIO" vira placa de rua azul do Rio; FUTEVÔLEI em amarelo-sol com sombra de pôr do sol */
+body.ui-rio.art-colagem .overlay h1 {
+  color: var(--rio-sol); -webkit-text-stroke: 3px var(--rio-pedra-e);
+  text-shadow: 5px 6px 0 var(--rio-laranja), 9px 11px 0 var(--rio-pedra-e);
+}
+body.ui-rio.art-colagem .overlay h1 span {
+  background: var(--rio-placa); color: #fff; border: 0.06em solid #fff; border-radius: 0.14em;
+  box-shadow: 0 0 0 0.04em var(--rio-placa), 6px 7px 0 var(--rio-pedra-e); padding: 0 0.16em;
+}
+body.ui-rio.art-colagem .overlay.title .sub { font-family: 'Permanent Marker', 'Nunito', sans-serif; letter-spacing: 0.5px; }
+
+/* títulos das telas: um pedacinho de calçadão embaixo (placa da tela). Fica "solto" (absolute), sem ocupar
+   espaço: o encaixe das telas (fitOverlay) não encolhe nada por causa dele */
+body.ui-rio.rio-calcadao.art-colagem .overlay h2, body.ui-rio.rio-calcadao.art-colagem .sel-title, body.ui-rio.rio-calcadao.art-colagem .jn-box h2 { position: relative; }
+body.ui-rio.rio-calcadao.art-colagem .overlay h2::after,
+body.ui-rio.rio-calcadao.art-colagem .sel-title::after,
+body.ui-rio.rio-calcadao.art-colagem .jn-box h2::after {
+  content: ''; position: absolute; left: 18%; right: 18%; bottom: -10px; height: 10px; border-radius: 3px; pointer-events: none;
+  background: var(--rio-onda) left center / 25px 10px repeat-x; box-shadow: 0 0 0 3px var(--rio-pedra-c), 3px 4px 0 3px rgba(26, 22, 34, 0.35);
+}
+@media (max-height: 520px) {
+  body.ui-rio.rio-calcadao.art-colagem .overlay h2::after, body.ui-rio.rio-calcadao.art-colagem .sel-title::after, body.ui-rio.rio-calcadao.art-colagem .jn-box h2::after { display: none; }
+}
+
+/* papéis dos botões em cores de praia: canga, areia, água, mate, limão */
+body.ui-rio.art-colagem .menu-list > :nth-child(6n+2) { background: #ffd0a8; }
+body.ui-rio.art-colagem .menu-list > :nth-child(6n+3) { background: #f1d9a4; }
+body.ui-rio.art-colagem .menu-list > :nth-child(6n+4) { background: #ffc6dc; }
+body.ui-rio.art-colagem .menu-list > :nth-child(6n+5) { background: #bfe8ee; }
+body.ui-rio.art-colagem .menu-list > :nth-child(6n+6) { background: #d4efbf; }
+
+/* item escolhido: amarelo-sol, sombra forte e a bola de futevôlei chegando rolando */
+body.ui-rio.art-colagem .menu-btn.focus, body.ui-rio.art-colagem .menu-row.focus {
+  background: var(--rio-sol); box-shadow: 7px 8px 0 var(--rio-pedra-e), 0 0 0 3px var(--rio-pedra-e);
+}
+body.ui-rio.rio-bola.art-colagem .menu-btn.focus::before, body.ui-rio.rio-bola.art-colagem .menu-row.focus::before {
+  content: ''; position: absolute; left: -50px; top: 50%; width: 40px; height: 40px; margin-top: -20px; pointer-events: none;
+  background: var(--rio-bola) center / contain no-repeat; filter: drop-shadow(2px 3px 0 rgba(26, 22, 34, 0.45));
+}
+/* em grade e na barra de navegação a bola vira adesivo no canto (não sai da tela) */
+body.ui-rio.rio-bola.art-colagem .menu-list.grid2 > .focus::before, body.ui-rio.rio-bola.art-colagem .menu-list.rows2 > .focus::before,
+body.ui-rio.rio-bola.art-colagem .menu-nav .menu-btn.focus::before {
+  left: auto; right: -12px; top: -12px; width: 26px; height: 26px; margin-top: 0;
+}
+body.ui-rio.rio-bola.rio-anima.art-colagem .menu-btn.focus::before, body.ui-rio.rio-bola.rio-anima.art-colagem .menu-row.focus::before {
+  animation: rioRola 0.42s cubic-bezier(.2, 1.4, .4, 1);
+}
+@keyframes rioRola { from { transform: translateX(-26px) rotate(-300deg); opacity: 0; } 60% { opacity: 1; } }
+
+/* seguir / Pronto! em verde de "vai!"; Voltar em placa azul */
+body.ui-rio.art-colagem .menu-nav .nav-next, body.ui-rio.art-colagem .menu-btn.go { background: var(--rio-verde); color: #fff; }
+body.ui-rio.art-colagem .menu-nav .nav-next.focus, body.ui-rio.art-colagem .menu-btn.go.focus { background: var(--rio-sol); color: var(--rio-pedra-e); }
+body.ui-rio.art-colagem .menu-nav .nav-back:not(.focus) { background: var(--rio-placa); color: #fff; }
+body.ui-rio.art-colagem .menu-nav { border-bottom-style: solid; border-bottom-color: transparent; /* 5.0: barra no topo: a onda fica embaixo dela */ }
+body.ui-rio.rio-calcadao.art-colagem .menu-nav { background: var(--rio-onda) center bottom / 30px 6px repeat-x; }
+/* dica de comandos: faixa de papel preto, como etiqueta de barraca */
+body.ui-rio.art-colagem .menu-hint {
+  padding: 0; color: var(--rio-pedra-c); background: var(--rio-pedra-e);
+  border-radius: 3px; box-shadow: -7px 0 0 4px var(--rio-pedra-e), 7px 0 0 4px var(--rio-pedra-e), 10px 7px 0 4px rgba(26, 22, 34, 0.3);
+}
+body.ui-rio.art-colagem .opt.on { background: var(--rio-sol); }
+body.ui-rio.art-colagem .menu-row.focus .opt.on { background: var(--rio-pedra-c); }
+
+/* entrada da tela: cada papel aparece num corte rápido, um depois do outro, como passe de bola */
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] h1,
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] h2 { animation: rioSobe calc(var(--rio-entrada) * 1.1) cubic-bezier(.2, 1, .3, 1) backwards; animation-delay: calc(0ms - var(--rio-dt, 0ms)); }
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > *,
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-nav .menu-btn { animation: rioCorte var(--rio-entrada) cubic-bezier(.2, 1, .3, 1) backwards; animation-delay: calc(0ms - var(--rio-dt, 0ms)); }
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(even) { animation-name: rioCorteD; }
+/* --rio-dt (rioTema.js): tempo da entrada já passado quando o menu é redesenhado pelo cursor — a animação continua de onde estava */
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(2) { animation-delay: calc(40ms - var(--rio-dt, 0ms)); }
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(3) { animation-delay: calc(80ms - var(--rio-dt, 0ms)); }
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(4) { animation-delay: calc(120ms - var(--rio-dt, 0ms)); }
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(5) { animation-delay: calc(160ms - var(--rio-dt, 0ms)); }
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-list > :nth-child(n+6) { animation-delay: calc(200ms - var(--rio-dt, 0ms)); }
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-nav .menu-btn { animation-delay: calc(160ms - var(--rio-dt, 0ms)); }
+/* o que o cursor já visitou durante a entrada fica pronto (selecionado ou normal), sem refazer o corte */
+body.ui-rio.rio-anima.art-colagem .overlay[data-rio-in] .menu-fit [data-idx][data-rio-ja] { animation: none; }
+@keyframes rioCorte { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-30px -30px -30px -30px); } }
+@keyframes rioCorteD { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(-30px -30px -30px -30px); } }
+@keyframes rioSobe { from { clip-path: inset(100% -40px -40px -40px); } to { clip-path: inset(-40px -40px -40px -40px); } }
+
+/* ---------- Jogadores e seleção: fim de tarde no mar de Copacabana ---------- */
+body.ui-rio.art-colagem .join, body.ui-rio.art-colagem .select {
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 108%, color-mix(in srgb, var(--rio-laranja) 75%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--rio-mar-fundo) 0%, color-mix(in srgb, var(--rio-mar-fundo) 70%, var(--rio-mar)) 62%, color-mix(in srgb, var(--rio-mar) 70%, var(--rio-laranja)) 100%);
+}
+body.ui-rio.rio-calcadao.art-colagem .join, body.ui-rio.rio-calcadao.art-colagem .select {
+  background:
+    var(--rio-onda) left bottom / 60px 24px repeat-x,
+    radial-gradient(ellipse 70% 45% at 50% 108%, color-mix(in srgb, var(--rio-laranja) 75%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--rio-mar-fundo) 0%, color-mix(in srgb, var(--rio-mar-fundo) 70%, var(--rio-mar)) 62%, color-mix(in srgb, var(--rio-mar) 70%, var(--rio-laranja)) 100%);
+}
+/* Jogadores: o mar fica translúcido, para a praia aparecer atrás (como antes) */
+body.ui-rio.art-colagem .join {
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 108%, color-mix(in srgb, var(--rio-laranja) 60%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--rio-mar-fundo) 92%, transparent) 0%, color-mix(in srgb, var(--rio-mar-fundo) 72%, transparent) 60%, color-mix(in srgb, var(--rio-mar) 55%, transparent) 100%);
+}
+body.ui-rio.rio-calcadao.art-colagem .join {
+  background:
+    var(--rio-onda) left bottom / 60px 24px repeat-x,
+    radial-gradient(ellipse 70% 45% at 50% 108%, color-mix(in srgb, var(--rio-laranja) 60%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--rio-mar-fundo) 92%, transparent) 0%, color-mix(in srgb, var(--rio-mar-fundo) 72%, transparent) 60%, color-mix(in srgb, var(--rio-mar) 55%, transparent) 100%);
+}
+/* raios do sol saindo do horizonte, no lugar das listras */
+body.ui-rio.art-colagem .select::before {
+  opacity: 1; background: repeating-conic-gradient(from -90deg at 50% 100%, rgba(255, 210, 26, 0.09) 0 6deg, transparent 6deg 13deg);
+}
+body.ui-rio.art-colagem .sel-title, body.ui-rio.art-colagem .jn-box h2 {
+  color: var(--rio-sol); -webkit-text-stroke: 3px var(--rio-pedra-e);
+  text-shadow: 4px 5px 0 var(--rio-laranja), 7px 9px 0 var(--rio-pedra-e); transform: rotate(-1.5deg);
+}
+body.ui-rio.art-colagem .card { background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(6, 18, 36, 0.55)); border-color: rgba(251, 246, 232, 0.28); }
+body.ui-rio.art-colagem .grid { background: rgba(6, 18, 36, 0.5); border-color: color-mix(in srgb, var(--rio-sol) 55%, transparent); }
+body.ui-rio.art-colagem .jn-card { background: rgba(6, 18, 36, 0.35); }
+/* VS: o sol estoura atrás do "VS" */
+body.ui-rio.art-colagem .vs-mid { position: relative; isolation: isolate; }
+body.ui-rio.art-colagem .vs-mid::before {
+  content: ''; position: absolute; left: 50%; top: 45%; width: 70vmin; height: 70vmin; margin: -35vmin 0 0 -35vmin; z-index: -1; pointer-events: none; border-radius: 50%;
+  background: repeating-conic-gradient(var(--rio-sol) 0 9deg, transparent 9deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 10%, transparent 68%); mask: radial-gradient(circle, #000 10%, transparent 68%); opacity: 0.55;
+}
+body.ui-rio.rio-anima.art-colagem .vs-mid::before { animation: rioGira 14s linear infinite; }
+
+/* ---------- partida: placar do posto e avisos com sol ---------- */
+body.ui-rio.art-colagem .score { background: var(--rio-placa); color: #fff; }
+body.ui-rio.art-colagem .score em { color: var(--rio-sol); }
+body.ui-rio.rio-calcadao.art-colagem .score { position: relative; }
+body.ui-rio.rio-calcadao.art-colagem .score::after {
+  content: ''; position: absolute; left: 10px; right: 10px; bottom: -14px; height: 9px; pointer-events: none;
+  background: var(--rio-onda) left center / 24px 9px repeat-x; box-shadow: 0 0 0 2px var(--rio-pedra-c);
+}
+/* toques usados viram bolinhas de futevôlei */
+body.ui-rio.rio-bola.art-colagem .touches b.on { background: var(--rio-bola) center / cover; border-color: var(--rio-pedra-e); }
+/* PONTO! e companhia: raios de sol estouram atrás do texto */
+body.ui-rio.art-colagem .callout.good { color: var(--rio-sol); text-shadow: 5px 6px 0 var(--rio-laranja), 9px 11px 0 var(--rio-pedra-e); }
+body.ui-rio.rio-anima.art-colagem .callout.anim:not(.bad)::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 3.2em; height: 3.2em; margin: -1.6em 0 0 -1.6em; z-index: -1; pointer-events: none; border-radius: 50%;
+  background: repeating-conic-gradient(var(--rio-sol) 0 10deg, transparent 10deg 20deg);
+  -webkit-mask: radial-gradient(circle, #000 15%, transparent 70%); mask: radial-gradient(circle, #000 15%, transparent 70%);
+  animation: rioRaios 0.9s ease-out forwards;
+}
+@keyframes rioRaios { from { transform: scale(0.3) rotate(-40deg); opacity: 0.95; } to { transform: scale(1.25) rotate(25deg); opacity: 0; } }
+
+/* ---------- tutorial: prancheta do treinador em papel ---------- */
+body.ui-rio.art-colagem .tut {
+  color: var(--rio-pedra-e); background: #f4ecd8; border: 4px solid var(--rio-pedra-c); border-radius: 3px;
+  box-shadow: 0 0 0 3px var(--rio-pedra-e), 7px 9px 0 rgba(26, 22, 34, 0.45);
+}
+body.ui-rio.art-colagem .tut.tut-mini { background: rgba(244, 236, 216, 0.95); }
+body.ui-rio.art-colagem .tut.tut-card.done { box-shadow: 0 0 0 4px var(--rio-verde), 7px 9px 0 rgba(26, 22, 34, 0.45); }
+body.ui-rio.art-colagem .tut-head img { background: var(--rio-mar); border: 3px solid var(--rio-pedra-c); box-shadow: 0 0 0 2px var(--rio-pedra-e); }
+body.ui-rio.art-colagem .tut-who b, body.ui-rio.art-colagem .tut.tut-mini b { color: var(--rio-placa); }
+body.ui-rio.art-colagem .tut.tut-mini b em { color: #c2410c; }
+body.ui-rio.art-colagem .tut h2 { color: var(--rio-pedra-e); text-shadow: 3px 3px 0 var(--rio-sol); }
+body.ui-rio.rio-calcadao.art-colagem .tut.tut-card::before {
+  content: ''; position: absolute; left: -5px; right: -5px; top: -5px; height: 12px; pointer-events: none;
+  background: var(--rio-onda) left center / 30px 12px repeat-x;
+}
+body.ui-rio.art-colagem .tut-ok { background: var(--rio-sol); border: 3px solid var(--rio-pedra-e); border-radius: 3px; box-shadow: 3px 4px 0 var(--rio-pedra-e); }
+
+/* ---------- movimento reduzido: o tema fica parado ---------- */
+@media (prefers-reduced-motion: reduce) {
+  body.ui-rio .overlay *, body.ui-rio .overlay::before, body.ui-rio .vs-mid::before, body.ui-rio .callout::before { animation: none !important; }
+  body.ui-rio .callout::before { display: none; }
+}
+
+/* ---------- seleção: retratos com fundo de céu do fim de tarde; dica de comandos fora do calçadão ---------- */
+body.ui-rio.art-colagem .sl { background: linear-gradient(170deg, color-mix(in srgb, var(--rio-mar) 70%, #fff) 0%, var(--rio-mar) 45%, color-mix(in srgb, var(--rio-laranja) 80%, var(--rio-rosa)) 100%); border-color: rgba(251, 246, 232, 0.25); }
+body.ui-rio.art-colagem .sl.locked, body.ui-rio.art-colagem .sl.own { background: repeating-linear-gradient(45deg, #0c2340 0 6px, #102c4e 6px 12px); }
+body.ui-rio.art-colagem .sel-hint, body.ui-rio.art-colagem .jn-help {
+  position: relative; z-index: 1; padding: 0; border-radius: 3px;
+  background: rgba(6, 18, 36, 0.88); box-shadow: -7px 0 0 3px rgba(6, 18, 36, 0.88), 7px 0 0 3px rgba(6, 18, 36, 0.88);
+}
+
+/* tela baixa (celular deitado): calçadão mais fino, para não encostar no título */
+@media (max-height: 520px) {
+  body.ui-rio.rio-calcadao.art-colagem .overlay {
+    background:
+      var(--rio-onda) left top / 25px 10px repeat-x,
+      var(--rio-onda) left bottom / 25px 10px repeat-x,
+      radial-gradient(circle, rgba(31, 42, 102, 0.14) 1.4px, transparent 1.8px) 0 0 / 9px 9px,
+      linear-gradient(160deg, rgba(244, 236, 216, 0.92), rgba(240, 200, 140, 0.9));
+  }
+  body.ui-rio.rio-bola.art-colagem .menu-btn.focus::before, body.ui-rio.rio-bola.art-colagem .menu-row.focus::before { left: -40px; width: 30px; height: 30px; margin-top: -15px; }
+}

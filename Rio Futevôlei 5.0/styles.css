@@ -1247,3 +1247,80 @@ body .overlay .tips li { color: #241a33; }
 .spp-prev-slot .sp-prev:not(.on) { display: none; }
 .sp-panel .sp-prev-name { display: none; }
 .menu-prev { position: absolute; right: 14px; z-index: 2; pointer-events: none; }
+/* 5.0: telas de opções sempre em uma coluna (◀▶ muda o valor da opção, nunca pula para a do lado); em tela baixa,
+   linhas mais baixas e sem as descrições (o popup à esquerda mostra a descrição) — o texto não encolhe */
+@media (max-height: 520px) {
+  .menu-list.col1 { gap: 4px; }
+  .menu-list.col1 .menu-row, .menu-list.col1 .menu-btn { min-height: 30px; padding-top: 1px; padding-bottom: 1px; }
+  .menu-list.col1 .opt { min-height: 24px; padding-top: 0; padding-bottom: 0; }
+}
+/* Campeonato › Mais opções (até 7 linhas com 4 jogadores): linhas mais baixas para caber em uma coluna sem encolher */
+@media (min-height: 521px) {
+  .menu-list.tight { gap: 6px; }
+  .menu-list.tight .menu-row { min-height: 0; padding-top: 3px; padding-bottom: 3px; }
+  .menu-list.tight .opt { min-height: 34px; padding-top: 2px; padding-bottom: 2px; }
+}
+@media (max-height: 520px) {
+  .menu-list.col1.tight { gap: 3px; }
+  .menu-list.col1.tight .menu-row { min-height: 0; padding-top: 0; padding-bottom: 0; }
+  .menu-list.col1.tight .opt { min-height: 18px; padding-top: 0; padding-bottom: 0; border-width: 2px; }
+  .menu-list.col1.tight .opt-cur, .menu-list.col1.tight .row-label { line-height: 1.15; }
+}
+/* consumíveis e pausa técnica em uma coluna: botões em linha (ícone, nome e descrição), como nas grades */
+.menu-list.list1 .menu-btn { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; text-align: left; gap: 0 8px; min-height: 40px; padding: 4px 12px; font-size: 17px; line-height: 1.1; }
+.menu-list.list1 .menu-btn small { flex: 1 1 auto; margin: 0; text-align: right; }
+@media (max-height: 520px) {
+  .menu-list.list1 { gap: 3px; }
+  .menu-list.list1 .menu-btn { min-height: 0; padding-top: 0; padding-bottom: 0; font-size: 16px; }
+  .menu-list.list1 .it-ico { height: 1.2em; line-height: 1.2em; }
+  .overlay .menu-fit > .sub.list1-sub { display: none; }
+  .menu-list.list1.compact { gap: 2px; margin: 3px 0 1px; }
+  .menu-list.list1 .menu-btn { line-height: 1.1; }
+  .overlay .sub.tw-who img { width: 26px; height: 26px; }
+  .overlay .menu-nav .sub.tw-who.in-nav { flex: 1; margin: 0 !important; justify-content: center; text-align: left; line-height: 1.15; }
+}
+
+/* ============ 5.0 (2026-12-09): placar com a barra e os 2 especiais (ataque e defesa) dos 4 atletas ============
+   PC e console: cada dupla numa coluna colada na borda da tela, do lado da quadra dela; o placar fica sozinho no meio.
+   Celular deitado (altura até 520 px): "faixa de TV" com traços minimalistas — cada dupla numa faixa larga e baixa,
+   um atleta por coluna (rosto + barra / ataque / defesa). O especial fica aceso (ataque coral, defesa verde-lagoa)
+   quando a barra do atleta passa de 50%. Ponto de partida: pasta "Propostas placar especiais (2026-12-09)". */
+.board { left: 14px; right: 14px; transform: none; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+#hud .board .score { position: absolute; top: 0; left: 50%; transform: translateX(-50%); }
+.board .team { width: min(22vw, 240px); }
+.board .meters { gap: 4px; }
+.board .pm + .pm { padding-top: 5px; border-top: 2px dashed rgba(58, 31, 61, .15); }
+/* efeitos de consumível: ao lado da coluna da dupla (antes ficavam no canto, onde agora está a coluna) */
+.buffs.left { left: calc(min(22vw, 240px) + 34px); }
+.buffs.right { right: calc(min(22vw, 240px) + 34px); }
+/* especial aceso / apagado */
+.spf { background: rgba(120, 112, 108, .85); border-color: rgba(255, 255, 255, .55); }
+.pm.half .sprg[data-k="a"] .spf.spa { background: var(--pds-coral, #ff6f59); border-color: #ffd21a; }
+.pm.half .sprg[data-k="d"] .spf.spa { background: var(--pds-lagoa, #0e7c74); border-color: #ffd21a; }
+
+@media (max-height: 520px) {
+  .board { left: 50%; right: auto; transform: translateX(-50%); width: calc(100vw - 12px); justify-content: center; gap: 6px; }
+  #hud .board .score { position: static; left: auto; transform: none; align-self: center; padding: 0 10px; }
+  .board .team .name { font-size: 14px; }
+  .board .team { flex: 1; min-width: 0; width: auto; padding: 4px 7px; }
+  .board .meters { flex-direction: row; gap: 6px; margin-top: 3px; }
+  .board .t1 .meters, .board.swapped .t0 .meters { flex-direction: row-reverse; }
+  .board.swapped .t1 .meters { flex-direction: row; }
+  .board .pm { flex: 1; min-width: 0; }
+  .board .pm + .pm { padding-top: 0; border-top: 0; }
+  .board .pm .spr { flex-direction: column; gap: 2px; }
+  .board .touches { margin-top: 3px; }
+  .board .touches b { width: 8px; height: 8px; border-width: 1.5px; }
+  .board .team .mvname { min-height: 0; margin-top: 0; }
+  .buffs.left { left: 12px; }
+  .buffs.right { right: 12px; }
+  /* traços minimalistas: contorno fino, sem sombra pesada, especial só em contorno */
+  .board .team, .board .score { border-width: 1.5px !important; box-shadow: 0 2px 6px rgba(58, 31, 61, .18) !important; }
+  .board .pm img.face { width: 22px; height: 22px; margin: -3px 0; border-width: 1.5px; }
+  .board .pm .seg.s50 { height: 8px; }
+  .board .pm .seg.s100 { height: 5px; }
+  .board .pm.half .seg.s50 { box-shadow: 0 0 0 1.5px var(--pds-ameixa, #1a1622); }
+  .board .spf { background: transparent; color: rgba(58, 31, 61, .55); border: 1.5px solid rgba(58, 31, 61, .25); }
+  .board .pm.half .sprg[data-k="a"] .spf.spa { background: color-mix(in srgb, var(--pds-coral, #ff6f59) 14%, transparent); color: var(--pds-coral, #ff6f59); border-color: var(--pds-coral, #ff6f59); }
+  .board .pm.half .sprg[data-k="d"] .spf.spa { background: color-mix(in srgb, var(--pds-lagoa, #0e7c74) 14%, transparent); color: var(--pds-lagoa, #0e7c74); border-color: var(--pds-lagoa, #0e7c74); }
+}

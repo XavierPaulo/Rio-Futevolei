@@ -1,0 +1,7 @@
+Ponto de restauração: Rio Futevôlei 5.0 ANTES do estilo "Pôr do Sol no Arpoador" (9/12/2026).
+
+Para voltar ao visual original de agora:
+1. Copie todos os arquivos desta pasta para dentro de "Rio Futevôlei 5.0", substituindo (mesmas subpastas).
+2. Apague o arquivo novo "Rio Futevôlei 5.0/styles-pordosol.css" e as fontes novas "vendor/fonts/Fredoka-*.woff2" (opcional: sem os outros arquivos eles não são usados).
+
+Atalho sem copiar nada: no editor docs/editor-visual.html → Interface carioca → Estilo, escolha "Calçadão (original)" e salve.

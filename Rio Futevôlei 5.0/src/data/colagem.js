@@ -24,7 +24,9 @@
 //   atletas    — atletas mostrados no menu Visual Colagem · sugestoes — ideias de atletas (nome, ref, personalidade, visual)
 //   interface  — 5.0 interface carioca (menus, jogadores, seleção, placar, tutorial) no estilo Colagem: ligado,
 //                calcadao (faixas com as ondas do calçadão de Copacabana), bola (bola de futevôlei no item escolhido),
-//                animacoes (entrada das telas e raios do sol nos avisos), tempoEntrada (ms) e cores
+//                animacoes (entrada das telas e raios do sol nos avisos), tempoEntrada (ms) e cores;
+//                estilo ('calcadao' = original da 5.0 | 'porDoSol' = Pôr do Sol no Arpoador: botões, títulos e logo;
+//                os fundos das telas não mudam) e porDoSol (cores desse estilo)
 export default {
   "interface": {
     "ligado": true,
@@ -32,6 +34,17 @@ export default {
     "bola": true,
     "animacoes": true,
     "tempoEntrada": 320,
+    "estilo": "porDoSol",
+    "porDoSol": {
+      "manga": "#ffb23e",
+      "lagoa": "#0e7c74",
+      "coral": "#ff6f59",
+      "lilas": "#8e7cf0",
+      "rosa": "#ff8fb1",
+      "ameixa": "#3a1f3d",
+      "creme": "#fff6ea",
+      "voltar": "#ffe1d9"
+    },
     "cores": {
       "sol": "#ffd21a",
       "mar": "#0f8fa6",
