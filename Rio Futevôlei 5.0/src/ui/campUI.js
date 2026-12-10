@@ -29,10 +29,12 @@ export function coinSVG(face) {
 export function campDuplaPlayers(cfg) { const out = Array.from({ length: cfg.nd || 1 }, () => []); for (const n of cfg.players) out[cfg.seat[n]] && out[cfg.seat[n]].push(n); return out; }
 export function campCfgOut(cfg) { return { diff: cfg.diff, levelMode: cfg.levelMode, pontos: cfg.pontos, duplas: campDuplaPlayers(cfg).map((players, d) => ({ ids: [...cfg.ids[d]], players })) }; }
 
-// 5.0: chave do mata-mata — 4 duplas de cada lado (quartas), semifinalistas, a final e o campeão no meio
-// (e a disputa de 3º lugar embaixo). Coordenadas em % da área da chave. Cada vencedor novo segue a linha até
-// a próxima caixa (0,6 s) e aparece nela (0,2 s): 0,8 s no total.
+// 5.0: chave do mata-mata em círculo — as 8 duplas em volta (4 de cada lado: quartas), os semifinalistas e os
+// finalistas mais para dentro e o troféu (o campeão) no centro; a disputa de 3º lugar fica no canto de baixo.
+// Coordenadas numa área de 280 × 100 (o círculo tem raio 50 no meio). Cada vencedor novo segue a linha até o
+// próximo círculo (0,6 s) e aparece nele (0,2 s): 0,8 s no total.
 const BK_ANIM = 0.8;
+const BK_W = 280, BK_CX = 140, BK_CY = 50;
 let bkAnim = null; // { ids: Set, t0 } — animação em andamento (a tela é redesenhada a cada movimento no menu)
 function bracketHTML(c, T) {
   const q = i => T.matches.find(m => m.phase === 'quartas' && m.slot === i);
@@ -45,50 +47,65 @@ function bracketHTML(c, T) {
   if (fresh.length) { bkAnim = { ids: new Set(fresh), t0: performance.now() }; T.shown.push(...fresh); saveCamp(c); }
   const el = bkAnim ? (performance.now() - bkAnim.t0) / 1000 : 9;
   const anim = id => bkAnim && bkAnim.ids.has(id) && el < BK_ANIM + 0.1;
-  const LY = p => 12.5 + 25 * (p % 4);           // folhas (posição 0..7)
-  const SY = i => (i % 2 ? 75 : 25);              // semifinalistas (vencedor das quartas i)
-  const FY = j => (j ? 56 : 44);                  // finalistas (vencedor da semi j) na caixa da final
-  const lines = [], hi = [];
-  // segmento: [x1, y1, x2, y2] (horizontal ou vertical)
-  const seg = ([x1, y1, x2, y2], cls, d = null) => {
-    const h = y1 === y2, st = h ? `left:${Math.min(x1, x2)}%;top:${y1}%;width:${Math.abs(x2 - x1)}%` : `left:${x1}%;top:${Math.min(y1, y2)}%;height:${Math.abs(y2 - y1)}%`;
-    const o = h ? (x2 > x1 ? 'o-l' : 'o-r') : (y2 > y1 ? 'o-t' : 'o-b');
-    return `<i class="bk-ln ${h ? 'h' : 'v'} ${cls} ${d !== null ? 'an ' + o : ''}" style="${st}${d !== null ? `;--d:${(d - el).toFixed(3)}s` : ''}"></i>`;
+  // ângulos (graus, a partir do topo, sentido horário): posições 0..3 à esquerda (de cima para baixo), 4..7 à direita
+  const LA = p => (p < 4 ? 337.5 - 45 * p : 22.5 + 45 * (p - 4));
+  const QA = i => (LA(2 * i) + LA(2 * i + 1)) / 2;   // vencedor das quartas i
+  const FA = j => (j ? 90 : 270);                     // vencedor da semi j (finalista)
+  // raios: folhas, arco das quartas, semifinalistas, arco da semi, finalistas; e o raio de cada círculo
+  const R0 = 44, RA = 35, R1 = 28, RB = 20.5, R2 = 14, r0 = 5.5, r1 = 4.5, r2 = 4.5, rc = 6;
+  const pt = (a, r) => { const t = a * Math.PI / 180; return [BK_CX + r * Math.sin(t), BK_CY - r * Math.cos(t)]; };
+  const f = v => v.toFixed(2);
+  // caminho de um círculo até o próximo: para dentro até o arco, pelo arco até o meio do par, para dentro de novo
+  const route = (a0, rFrom, ra, a1, rTo) => {
+    const [x0, y0] = pt(a0, rFrom), [x1, y1] = pt(a0, ra), [x2, y2] = pt(a1, ra), [x3, y3] = pt(a1, rTo);
+    return `M${f(x0)} ${f(y0)}L${f(x1)} ${f(y1)}A${ra} ${ra} 0 0 ${a1 > a0 ? 1 : 0} ${f(x2)} ${f(y2)}L${f(x3)} ${f(y3)}`;
   };
-  // caminho de uma folha / caixa até a próxima (3 segmentos em cotovelo)
-  const elbow = (x0, y0, xj, y1, x1) => [[x0, y0, xj, y0], [xj, y0, xj, y1], [xj, y1, x1, y1]];
-  const pathQ = p => { const i = p >> 1; return p < 4 ? elbow(17, LY(p), 18.75, SY(i), 20.5) : elbow(83, LY(p), 81.25, SY(i), 79.5); };
-  const pathS = i => (i < 2 ? elbow(37.5, SY(i), 39.25, FY(0), 41) : elbow(62.5, SY(i), 60.75, FY(1), 59));
-  const pathF = () => [[50, 38, 50, 24]];
-  const draw = (path, won, id) => {
-    for (const sg of path) lines.push(seg(sg, 'base'));
-    if (won) path.forEach((sg, k) => hi.push(seg(sg, 'win', anim(id) ? k * (0.6 / path.length) : null)));
+  const pathQ = p => route(LA(p), R0 - r0, RA, QA(p >> 1), R1 + r1);
+  const pathS = i => route(QA(i), R1 - r1, RB, FA(i >> 1), R2 + r2);
+  const pathF = j => { const [x0, y0] = pt(FA(j), R2 - r2), [x1, y1] = pt(FA(j), rc); return `M${f(x0)} ${f(y0)}L${f(x1)} ${f(y1)}`; };
+  const lines = [], hi = [];
+  const draw = (d, won, id) => {
+    lines.push(`<path class="bk-ln" d="${d}"/>`);
+    if (won) hi.push(`<path class="bk-ln win ${anim(id) ? 'an' : ''}" pathLength="1" d="${d}"${anim(id) ? ` style="--d:${(-el).toFixed(3)}s"` : ''}/>`);
   };
   for (let p = 0; p < 8; p++) { const m = q(p >> 1); draw(pathQ(p), m && m.winner !== null && m.winner === T.bracket[p], m && m.id); }
   for (let i = 0; i < 4; i++) { const m = q(i), s2 = sm(i >> 1); draw(pathS(i), !!(m && s2 && s2.winner !== null && s2.winner === m.winner), s2 && s2.id); }
-  draw(pathF(), !!(fin && fin.winner !== null), fin && fin.id);
-  // caixas
-  const who = id => (id === null || id === undefined ? '<span class="bk-q">?</span>'
-    : `${isHuman(T, id) && humanTeams(T).length > 1 ? tags(T, id) : ''}${faces(T.teams[id].ids)}<span class="bk-n">${esc(short(T.teams[id].ids))}</span>`);
-  const box = (x, yc, id, { lost = false, popId = null, cls = '', h = 18 } = {}) => {
-    const pop = popId !== null && anim(popId);
-    return `<div class="bk-box ${cls} ${id !== null && id !== undefined && isHuman(T, id) ? 'me' : ''} ${lost ? 'lost' : ''} ${pop ? 'pop' : ''}" style="left:${x}%;top:${yc - h / 2}%;height:${h}%${pop ? `;--d:${(0.6 - el).toFixed(3)}s` : ''}">${who(id)}</div>`;
+  for (let j = 0; j < 2; j++) { const s2 = sm(j); draw(pathF(j), !!(fin && fin.winner !== null && s2 && fin.winner === s2.winner), fin && fin.id); }
+  // círculos das duplas (só os rostos, como as bandeiras); nas folhas, o nome do lado de fora
+  const known = id => id !== null && id !== undefined;
+  const human = id => known(id) && isHuman(T, id);
+  const nameOf = id => `${human(id) && humanTeams(T).length > 1 ? tags(T, id) : ''}<span class="bk-n">${esc(short(T.teams[id].ids))}</span>`;
+  const node = (a, R, r, id, { lost = false, popId = null, cls = '' } = {}) => {
+    const [x, y] = R ? pt(a, R) : [BK_CX, BK_CY], pop = popId !== null && popId !== undefined && anim(popId);
+    const st = `left:${f((x - r) / BK_W * 100)}%;top:${f(y - r)}%;width:${f(2 * r / BK_W * 100)}%;height:${f(2 * r)}%${pop ? `;--d:${(0.6 - el).toFixed(3)}s` : ''}`;
+    return `<div class="bk-nd ${cls} ${known(id) ? '' : 'empty'} ${human(id) ? 'me' : ''} ${lost ? 'lost' : ''} ${pop ? 'pop' : ''}" style="${st}"${known(id) ? ` title="${esc(short(T.teams[id].ids))}"` : ''}>${known(id) ? faces(T.teams[id].ids) : '<span class="bk-q">?</span>'}</div>`;
   };
-  const boxes = [];
-  for (let p = 0; p < 8; p++) { const m = q(p >> 1), id = T.bracket[p]; boxes.push(box(p < 4 ? 0 : 83, LY(p), id, { lost: !!(m && m.winner !== null && m.winner !== id) })); }
+  const nodes = [];
+  for (let p = 0; p < 8; p++) {
+    const m = q(p >> 1), id = T.bracket[p], lost = !!(m && m.winner !== null && m.winner !== id), [x, y] = pt(LA(p), R0);
+    nodes.push(node(LA(p), R0, r0, id, { lost }));
+    const side = p < 4 ? `right:${f((BK_W - (x - r0 - 1.5)) / BK_W * 100)}%` : `left:${f((x + r0 + 1.5) / BK_W * 100)}%`;
+    nodes.push(`<div class="bk-lb ${p < 4 ? 'l' : 'r'} ${human(id) ? 'me' : ''} ${lost ? 'lost' : ''}" style="${side};top:${f(y)}%">${nameOf(id)}</div>`);
+  }
   for (let i = 0; i < 4; i++) {
     const m = q(i), s2 = sm(i >> 1), id = m && m.winner !== null ? m.winner : null;
-    boxes.push(box(i < 2 ? 20.5 : 62.5, SY(i), id, { popId: m && m.id, lost: !!(s2 && s2.winner !== null && s2.winner !== id) }));
+    nodes.push(node(QA(i), R1, r1, id, { popId: m && m.id, lost: !!(s2 && s2.winner !== null && s2.winner !== id) }));
   }
-  // final: uma caixa com os dois finalistas (o da esquerda em cima)
-  const fRow = j => { const s2 = sm(j), id = s2 && s2.winner !== null ? s2.winner : null, pop = s2 && anim(s2.id);
-    return `<div class="bk-row ${id !== null && isHuman(T, id) ? 'me' : ''} ${fin && fin.winner !== null && fin.winner !== id ? 'lost' : ''} ${pop ? 'pop' : ''}" style="${pop ? `--d:${(0.6 - el).toFixed(3)}s` : ''}">${who(id)}</div>`; };
-  const sc = m => (m && m.winner !== null ? `<small class="bk-sc">${m.sets.map(x => x.join('-')).join(' / ')}</small>` : '');
-  boxes.push(`<div class="bk-box bk-final" style="left:41%;top:38%;height:24%"><b class="bk-tag">Final</b>${fRow(0)}${fRow(1)}${sc(fin)}</div>`);
-  boxes.push(box(41, 16, fin && fin.winner !== null ? fin.winner : null, { popId: fin && fin.id, cls: 'bk-champ', h: 16 }).replace(/">/, '"><b class="bk-tag">🏆 Campeão</b>'));
-  const tRow = id => `<div class="bk-row ${id !== null && id !== undefined && isHuman(T, id) ? 'me' : ''} ${ter && ter.winner !== null && ter.winner !== id ? 'lost' : ''}">${who(id)}</div>`;
-  boxes.push(`<div class="bk-box bk-third" style="left:41%;top:72%;height:24%"><b class="bk-tag">3º lugar</b>${tRow(ter ? ter.a : null)}${tRow(ter ? ter.b : null)}</div>`);
-  return `<div class="bk" aria-label="Chave do campeonato">${lines.join('')}${hi.join('')}${boxes.join('')}</div>`;
+  for (let j = 0; j < 2; j++) {
+    const s2 = sm(j), id = s2 && s2.winner !== null ? s2.winner : null;
+    nodes.push(node(FA(j), R2, r2, id, { popId: s2 && s2.id, lost: !!(fin && fin.winner !== null && fin.winner !== id) }));
+  }
+  // centro: o troféu; com a final decidida, o campeão no lugar dele
+  const champ = fin && fin.winner !== null ? fin.winner : null;
+  nodes.push(known(champ) ? node(0, 0, rc, champ, { popId: fin.id, cls: 'bk-champ' })
+    : `<div class="bk-nd bk-champ bk-cup" style="left:${f((BK_CX - rc) / BK_W * 100)}%;top:${BK_CY - rc}%;width:${f(2 * rc / BK_W * 100)}%;height:${2 * rc}%">🏆</div>`);
+  const sc = m => (m && m.winner !== null ? m.sets.map(x => x.join('-')).join(' / ') : '');
+  nodes.push(`<b class="bk-tag bk-ct" style="top:${BK_CY - rc - 6.5}%">${known(champ) ? '🏆 Campeão' : 'Final'}</b>`);
+  if (known(champ)) nodes.push(`<div class="bk-cn ${human(champ) ? 'me' : ''}" style="top:${BK_CY + rc + 1.5}%">${nameOf(champ)}<small class="bk-sc">${sc(fin)}</small></div>`);
+  // 3º lugar: no canto de baixo, à esquerda
+  const tRow = id => `<div class="bk-row ${human(id) ? 'me' : ''} ${ter && ter.winner !== null && ter.winner !== id ? 'lost' : ''}">${known(id) ? `${faces(T.teams[id].ids)}${nameOf(id)}` : '<span class="bk-q">?</span>'}</div>`;
+  nodes.push(`<div class="bk-third"><b class="bk-tag">3º lugar</b>${tRow(ter ? ter.a : null)}${tRow(ter ? ter.b : null)}</div>`);
+  return `<div class="bk" aria-label="Chave do campeonato"><svg class="bk-svg" viewBox="0 0 ${BK_W} 100" aria-hidden="true">${lines.join('')}${hi.join('')}</svg>${nodes.join('')}</div>`;
 }
 
 const DIFFS = ['facil', 'medio', 'dificil'], MODES = ['aleatorio', 'escada'];

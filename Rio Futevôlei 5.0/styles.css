@@ -1138,46 +1138,55 @@ body.art-colagem .camp-tbl, body.art-colagem .ko, body.art-colagem .tro { backgr
 /* celular deitado com 3 ou 4 jogadores: sem a descrição do especial (não cabe sem encolher) */
 @media (max-height: 520px) { .sp-panels.many .spp-desc { display: none; } }
 
-/* 5.0 Campeonato: chave do mata-mata (src/ui/campUI.js → bracketHTML). Coordenadas em % da área. */
-.bk { position: relative; width: min(94vw, 1080px); height: clamp(170px, 42vh, 360px); margin: 8px 0 4px; }
-.bk-ln { position: absolute; display: block; pointer-events: none; }
-.bk-ln.h { height: 0; border-top: 3px solid rgba(26, 22, 34, .55); margin-top: -1.5px; }
-.bk-ln.v { width: 0; border-left: 3px solid rgba(26, 22, 34, .55); margin-left: -1.5px; }
-.bk-ln.win.h { border-top-color: #ff4d6d; border-top-width: 4px; }
-.bk-ln.win.v { border-left-color: #ff4d6d; border-left-width: 4px; }
-/* vencedor seguindo a linha: cada segmento cresce a partir do começo (0,6 s no caminho todo) */
-.bk-ln.an { animation: bk-grow .2s linear var(--d, 0s) both; }
-.bk-ln.an.h { --sx: 0; --sy: 1; }
-.bk-ln.an.v { --sx: 1; --sy: 0; }
-.bk-ln.o-l { transform-origin: left center; } .bk-ln.o-r { transform-origin: right center; }
-.bk-ln.o-t { transform-origin: center top; } .bk-ln.o-b { transform-origin: center bottom; }
-@keyframes bk-grow { from { transform: scale(var(--sx), var(--sy)); } to { transform: none; } }
-.bk-box { position: absolute; width: 17%; display: flex; align-items: center; gap: 4px; padding: 0 6px; box-sizing: border-box; border-radius: 10px;
-  background: rgba(0, 0, 0, .35); border: 2px solid rgba(255, 255, 255, .25); font: 800 14px/1.1 'Nunito', sans-serif; overflow: hidden; white-space: nowrap; text-align: left; }
-.bk-box .cp-face { width: 22px; height: 22px; margin-right: 0; flex: none; }
-.bk-box .ptag { flex: none; }
+/* 5.0 Campeonato: chave do mata-mata em círculo (src/ui/campUI.js → bracketHTML). Área de 280 × 100: as linhas num
+   SVG com o mesmo tamanho e os círculos das duplas posicionados em % por cima. */
+.bk { --bkh: min(clamp(190px, 44vh, 460px), calc(94vw / 2.8)); position: relative; height: var(--bkh); width: calc(var(--bkh) * 2.8); margin: 6px auto 2px; }
+.bk-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.bk-ln { fill: none; stroke: rgba(26, 22, 34, .55); stroke-width: .75; stroke-linecap: round; stroke-linejoin: round; }
+.bk-ln.win { stroke: #ff4d6d; stroke-width: 1.15; }
+/* vencedor seguindo a linha até o próximo círculo (0,6 s) */
+.bk-ln.an { stroke-dasharray: 1; animation: bk-draw .6s linear var(--d, 0s) both; }
+@keyframes bk-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.bk-nd { position: absolute; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .35); border: 2px solid rgba(255, 255, 255, .6); box-shadow: 0 2px 0 rgba(26, 22, 34, .35); overflow: hidden; }
+.bk-nd .cp-face { width: 46%; height: auto; aspect-ratio: 1; margin: 0 -3%; flex: none; }
+.bk-nd.empty { background: rgba(255, 255, 255, .18); border-style: dashed; border-color: rgba(26, 22, 34, .35); box-shadow: none; }
+.bk-q { opacity: .5; font: 900 14px/1 'Nunito', sans-serif; }
+.bk-nd.me { border-color: #ffd34d; box-shadow: 0 0 0 2px rgba(255, 211, 77, .45), 0 2px 0 rgba(26, 22, 34, .35); }
+.bk-champ { border: 3px solid #ffd34d; background: rgba(26, 22, 34, .55); box-shadow: 0 0 0 3px rgba(255, 211, 77, .35), 0 3px 0 rgba(26, 22, 34, .4); }
+.bk-cup { font-size: calc(var(--bkh) * .065); line-height: 1; }
+.bk-lb { position: absolute; transform: translateY(-50%); display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  font: 800 14px/1.1 'Nunito', sans-serif; background: rgba(0, 0, 0, .3); padding: 2px 7px; border-radius: 8px; max-width: 26%; }
+.bk-lb .ptag { flex: none; }
 .bk-n { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.bk-q { opacity: .5; margin: auto; }
-.bk-box.me, .bk-row.me { border-color: #ffd34d; color: #ffe9a8; }
-.bk-box.lost, .bk-row.lost { opacity: .45; }
-.bk-box.pop, .bk-row.pop { animation: bk-pop .2s ease-out var(--d, 0s) both; }
-@keyframes bk-pop { from { opacity: 0; } to { opacity: 1; } }
-.bk-final, .bk-third, .bk-champ { width: 18%; flex-direction: column; align-items: stretch; justify-content: space-evenly; gap: 0; overflow: visible; padding-top: 6px; }
-.bk-champ { flex-direction: row; align-items: center; border-color: #ffd34d; }
-.bk-final .bk-row, .bk-third .bk-row { display: flex; align-items: center; gap: 4px; min-width: 0; border: 0; overflow: hidden; }
-.bk-tag { position: absolute; left: 8px; top: -11px; font: 900 14px/1 'Nunito', sans-serif; background: #1a1622; padding: 1px 6px; border-radius: 6px; color: #ffd34d; }
-.bk-sc { position: absolute; right: 6px; bottom: -11px; font: 900 14px/1 'Nunito', sans-serif; background: #1a1622; padding: 1px 6px; border-radius: 6px; }
-@media (max-height: 520px) { .bk-box .cp-face { width: 18px; height: 18px; } .bk-box .cp-face + .cp-face { display: none; } }
+.bk-lb.me, .bk-row.me, .bk-cn.me { color: #ffe9a8; }
+.bk-lb.me { box-shadow: inset 0 0 0 2px #ffd34d; }
+.bk-nd.lost, .bk-lb.lost, .bk-row.lost { opacity: .45; }
+.bk-nd.pop { animation: bk-pop .2s ease-out var(--d, 0s) both; }
+@keyframes bk-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+.bk-tag { font: 900 14px/1 'Nunito', sans-serif; background: #1a1622; padding: 2px 7px; border-radius: 6px; color: #ffd34d; white-space: nowrap; }
+.bk-ct { position: absolute; left: 50%; transform: translate(-50%, -50%); }
+.bk-cn { position: absolute; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font: 900 14px/1.1 'Nunito', sans-serif; white-space: nowrap; background: rgba(0, 0, 0, .35); padding: 2px 8px; border-radius: 8px; }
+.bk-sc { font: 800 12px/1 'Nunito', sans-serif; opacity: .9; }
+.bk-third { position: absolute; left: 0; bottom: 0; width: 19%; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px;
+  padding: 12px 8px 6px; border-radius: 10px; background: rgba(0, 0, 0, .35); border: 2px solid rgba(255, 255, 255, .25); font: 800 13px/1.1 'Nunito', sans-serif; }
+.bk-third .bk-tag { position: absolute; left: 8px; top: -9px; }
+.bk-row { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.bk-row .cp-face { width: 18px; height: 18px; margin: 0; flex: none; }
 /* 5.0 Campeonato: seleção normal só com a dupla dos jogadores (o adversário vem da chave) */
 .select.camp .side.right { visibility: hidden; }
 .cw { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; } .cw .cp-face { display: inline-block; margin: 0; }
-.bk-final .cp-face, .bk-third .cp-face { width: 18px; height: 18px; }
 /* 5.0: chave no celular deitado — mais baixa e o botão Assistir numa linha (em vez de encolher a tela) */
 @media (max-height: 520px) {
-  .bk { height: 140px; margin: 2px 0; }
+  .bk { --bkh: min(150px, calc(94vw / 2.8)); margin: 2px auto; }
   .camp-tl .menu-btn small { display: none; }
   .camp-tl .menu-btn { padding-top: 4px; padding-bottom: 4px; min-height: 0; }
-  .bk-box { padding: 0 4px; }
+  .bk-nd { border-width: 1.5px; } .bk-lb, .bk-cn, .bk-tag, .bk-third { font-size: 11px; } .bk-sc { font-size: 10px; }
+  .bk-lb { font-size: 10px; padding: 1px 4px; }
+  /* sem espaço: no 3º lugar só os rostos; embaixo do campeão (rostos no centro), só o placar da final */
+  .bk-third { width: auto; padding: 9px 5px 3px; } .bk-row .bk-n { display: none; } .bk-row .cp-face { width: 13px; height: 13px; }
+  .bk-cn .bk-n { display: none; } .bk-cn { padding: 1px 5px; }
 }
 
 /* 5.0: Comandos e Dicas (pausa) num painel de papel claro — legível em qualquer estilo e fundo */
