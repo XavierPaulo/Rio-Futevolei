@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../vendor/fonts/fonts.css">
 <link rel="stylesheet" href="editores.css">
 </head>
 <body>
@@ -30,7 +31,7 @@
 </div>
 <script type="module">
 import BRANDS from '../src/data/brands.js';
-import { LOGOS, drawBrandStrip, onLogoImage } from '../src/art/logos.js';
+import { LOGOS, BRAND_FONTS, BRAND_OUTLINE, drawBrandStrip, drawBrandFlag, onLogoImage } from '../src/art/logos.js';
 import { OPTIONS } from '../src/art/custom.js';
 import { clone, esc, makeId, saver, uploadImage, row, text, num, select, check, color, button, filePick, fixarPrevias } from './editores.js';
 
@@ -72,16 +73,17 @@ function renderNav() {
 }
 
 // ---------- prévia: placa e faixa do avião, desenhadas pelo próprio jogo ----------
-let boardC, bannerC;
+let boardC, bannerC, flagC;
 const forPage = b => (b.image ? { ...b, image: '../' + b.image } : b); // caminho da imagem a partir de docs/
 function drawPreview() {
   if (!cur || !boardC) return;
   const b = forPage(data[cur]);
   drawBrandStrip(boardC.getContext('2d'), b, boardC.width, boardC.height);
   drawBrandStrip(bannerC.getContext('2d'), b, bannerC.width, bannerC.height, { border: false });
+  drawBrandFlag(flagC.getContext('2d'), b, flagC.width, flagC.height);
 }
 onLogoImage(drawPreview);
-if (document.fonts) document.fonts.load("40px 'Lilita One'").then(drawPreview, () => {});
+if (document.fonts) Promise.all(Object.values(BRAND_FONTS).map(f => document.fonts.load(f[1].replace('{s}', 40)).catch(() => {}))).then(drawPreview);
 
 // ---------- edição ----------
 function render() {
@@ -106,10 +108,11 @@ function render() {
   const pv = document.createElement('div'); pv.className = 'preview';
   boardC = document.createElement('canvas'); boardC.width = 512; boardC.height = 136; boardC.title = 'Placa em volta da quadra';
   bannerC = document.createElement('canvas'); bannerC.width = 1024; bannerC.height = 180; bannerC.title = 'Faixa do avião';
-  boardC.style.cssText = 'width:100%;max-width:384px'; bannerC.style.cssText = 'width:100%;max-width:560px';
-  pv.append(boardC, bannerC); top.append(pv);
+  flagC = document.createElement('canvas'); flagC.width = 256; flagC.height = 176; flagC.title = 'Bandeirinha da rede';
+  boardC.style.cssText = 'width:100%;max-width:384px'; bannerC.style.cssText = 'width:100%;max-width:560px'; flagC.style.cssText = 'width:100%;max-width:128px';
+  pv.append(boardC, bannerC, flagC); top.append(pv);
   const hint = document.createElement('p'); hint.className = 'hint';
-  hint.textContent = 'Placa em volta da quadra e faixa puxada pelo avião, como no jogo. Cada partida sorteia 5 das marcas ativas (o peso aumenta a chance).';
+  hint.textContent = 'Placa em volta da quadra, faixa puxada pelo avião e bandeirinha da rede, como no jogo. Cada partida sorteia 5 das marcas ativas (o peso aumenta a chance).';
   top.append(hint);
 
   const f = document.createElement('section'); f.className = 'card';
@@ -128,12 +131,38 @@ function render() {
   d.textContent = 'A descrição aparece menor, embaixo do nome, em letras maiúsculas. Peso 0 = ativa, mas fora do sorteio.';
   f.append(d);
 
+  // 5.0: fonte e contorno do nome; ou só o logo, sem o nome
+  const tx = document.createElement('section'); tx.className = 'card';
+  tx.innerHTML = '<h4>Letra do nome</h4>';
+  const fontSel = select(Object.entries(BRAND_FONTS).map(([k, f]) => [k, f[0]]), b.font || 'lilita', v => { b.font = v; changed(); });
+  const outNum = num(b.outline ?? BRAND_OUTLINE, v => { b.outline = v; changed(); }, { min: 0, max: 12 });
+  const outBox = document.createElement('div'); outBox.className = 'inline';
+  outBox.append(outNum, button('Sem contorno', () => { b.outline = 0; outNum.value = 0; changed(); }));
+  const setOnlyLogo = v => { fontSel.disabled = outNum.disabled = v; };
+  tx.append(
+    row('Mostrar', check('Só o logo, centralizado (sem o nome)', !!b.logoOnly, v => { b.logoOnly = v; setOnlyLogo(v); changed(); })),
+    row('Fonte', fontSel),
+    row('Contorno (px)', outBox),
+  );
+  setOnlyLogo(!!b.logoOnly);
+  const th = document.createElement('p'); th.className = 'hint';
+  th.textContent = 'Contorno escuro em volta das letras do nome: 0 = sem contorno (padrão 4). Só o logo: some o nome e a descrição, e o logo fica no centro; uma imagem enviada ocupa a placa toda, bom para logo que já tem o nome escrito.';
+  tx.append(th);
+
   const lg = document.createElement('section'); lg.className = 'card';
   lg.innerHTML = '<h4>Logo</h4>';
   const msg = document.createElement('p'); msg.className = 'hint';
   const logoSel = select([['', '— só a inicial do nome —'], ...Object.keys(LOGOS).map(k => [k, LOGO_NAMES[k] || k])], b.logo || '', v => { b.logo = v; changed(); });
   logoSel.disabled = !!b.image;
   lg.append(row('Desenho do jogo', logoSel));
+  // 5.0: zoom do logo (aumenta ou diminui o logo nas placas, na faixa e na bandeirinha)
+  const zBox = document.createElement('div'); zBox.className = 'inline';
+  const zr = document.createElement('input'); zr.type = 'range'; zr.min = 20; zr.max = 300; zr.step = 5; zr.value = b.logoScale ?? 100;
+  const zl = document.createElement('span'); zl.textContent = zr.value + '%';
+  zr.oninput = () => { b.logoScale = +zr.value; zl.textContent = zr.value + '%'; changed(); };
+  zBox.append(zr, zl, button('100%', () => { delete b.logoScale; zr.value = 100; zl.textContent = '100%'; changed(); }));
+  lg.append(row('Tamanho do logo', zBox));
+  if (b.image) lg.append(row('Fundo da imagem', check('Tirar o fundo (para imagem sem transparência, como JPG)', !!b.removeBg, v => { if (v) b.removeBg = true; else delete b.removeBg; changed(); })));
   const up = filePick(b.image ? 'Trocar imagem' : 'Enviar imagem', async file => {
     if (!S.canSave()) { msg.textContent = 'Para enviar imagem, abra esta página pelo jogo (serve.ps1).'; return; }
     msg.textContent = 'enviando…';
@@ -144,10 +173,10 @@ function render() {
   if (b.image) ctl.push(button('Usar o desenho', () => { b.image = null; S.dirty(); render(); }));
   const box = document.createElement('div'); box.className = 'inline'; box.append(...ctl);
   lg.append(row('Imagem própria', box));
-  msg.textContent = b.image ? `Usando a imagem ${b.image}. Fundo transparente (PNG) fica melhor.` : 'Envie um PNG/JPG/WEBP/GIF (até 3 MB) para usar no lugar do desenho. Fundo transparente fica melhor.';
+  msg.textContent = b.image ? `Usando a imagem ${b.image}. Só aparece o que a imagem mostra: o transparente do PNG fica transparente.` : 'Envie um PNG/JPG/WEBP/GIF (até 3 MB) para usar no lugar do desenho. O que for transparente no PNG fica transparente na placa (JPG não tem transparência).';
   lg.append(msg);
 
-  ed.append(top, f, lg);
+  ed.append(top, f, tx, lg);
   fixarPrevias(ed); // 5.0: prévia sempre visível ao rolar
   drawPreview();
 }

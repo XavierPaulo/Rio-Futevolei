@@ -17,10 +17,10 @@ export default {
       "enabled": true,
       "shop": "lanchonete",
       "name": "Mate",
-      "desc": "cura 50 de sede · +2 Agilidade por 30 s",
+      "desc": "+2 Agilidade por 30 s",
       "price": 6,
       "icon": "🧉",
-      "image": null,
+      "image": "assets/itens/mate-1797024235828.png",
       "effect": {
         "sede": 50,
         "buff": {
@@ -34,10 +34,10 @@ export default {
       "enabled": true,
       "shop": "lanchonete",
       "name": "Suco",
-      "desc": "cura 80 de sede · +1 Pique por 15 s",
+      "desc": "+1 Pique por 15 s",
       "price": 8,
       "icon": "🧃",
-      "image": null,
+      "image": "assets/itens/suco-1797024242281.png",
       "effect": {
         "sede": 80,
         "buff": {
@@ -51,10 +51,10 @@ export default {
       "enabled": true,
       "shop": "lanchonete",
       "name": "Brownie",
-      "desc": "cura 50 de fome · +2 Precisão por 30 s",
+      "desc": "+2 Precisão por 30 s",
       "price": 7,
       "icon": "🍫",
-      "image": null,
+      "image": "assets/itens/brownie-1797024251984.png",
       "effect": {
         "fome": 50,
         "buff": {
@@ -68,10 +68,10 @@ export default {
       "enabled": true,
       "shop": "lanchonete",
       "name": "Sanduíche",
-      "desc": "cura 80 de fome · +1 Força por 15 s",
+      "desc": "+1 Força por 15 s",
       "price": 12,
       "icon": "🥪",
-      "image": null,
+      "image": "assets/itens/sanduiche-1797024258373.png",
       "effect": {
         "fome": 80,
         "buff": {

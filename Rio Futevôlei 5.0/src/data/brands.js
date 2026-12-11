@@ -8,6 +8,11 @@
 // image    logo enviado como imagem (caminho a partir da raiz do jogo) ou null
 // colors   bg = fundo do banner · fg = cor do nome · accent = faixa e detalhes
 // weight   peso no rodízio das placas (1 = normal; 2 = aparece o dobro)
+// font     fonte do nome (id em src/art/logos.js → BRAND_FONTS); sem font = Lilita One
+// outline  contorno do nome em px (0 = sem contorno); sem outline = 4
+// logoOnly true = sem nome nem descrição: só o logo, centralizado
+// removeBg true = apaga o fundo liso da imagem que encosta nas bordas (para JPG sem transparência)
+// logoScale zoom do logo em % (100 = normal; 20 a 300)
 export default {
   "sunburn": {
     "enabled": true,
@@ -20,7 +25,8 @@ export default {
       "fg": "#ffffff",
       "accent": "#ffd21a"
     },
-    "weight": 1
+    "weight": 1,
+    "logoOnly": false
   },
   "arabom": {
     "enabled": true,
@@ -125,5 +131,98 @@ export default {
       "accent": "#7cc95a"
     },
     "weight": 1
+  },
+  "marcaNova": {
+    "enabled": true,
+    "name": "Cordel e Carranca",
+    "product": "Games",
+    "logo": "",
+    "image": "assets/marcas/marcaNova-1796937305058.png",
+    "colors": {
+      "bg": "#ffffff",
+      "fg": "#ffffff",
+      "accent": "#e6a91a"
+    },
+    "weight": 2,
+    "logoOnly": true,
+    "logoScale": 105
+  },
+  "marcaNova2": {
+    "enabled": true,
+    "name": "Inter CTs",
+    "product": "Produto",
+    "logo": "",
+    "image": "assets/marcas/marcaNova2-1796936038272.png",
+    "colors": {
+      "bg": "#ffffff",
+      "fg": "#ffffff",
+      "accent": "#1d1a2b"
+    },
+    "weight": 2,
+    "logoOnly": true,
+    "logoScale": 155
+  },
+  "marcaNova3": {
+    "enabled": true,
+    "name": "Amaçaí",
+    "product": "Produto",
+    "logo": "",
+    "image": "assets/marcas/marcaNova3-1796936351973.png",
+    "colors": {
+      "bg": "#583160",
+      "fg": "#ffffff",
+      "accent": "#fadb60"
+    },
+    "weight": 1,
+    "logoOnly": true,
+    "font": "caveat",
+    "logoScale": 215
+  },
+  "marcaNova4": {
+    "enabled": true,
+    "name": "Piracanjuba",
+    "product": "Pro Force",
+    "logo": "",
+    "image": "assets/marcas/marcaNova4-1796936472711.png",
+    "colors": {
+      "bg": "#ffffff",
+      "fg": "#5f2f0c",
+      "accent": "#5f2f0c"
+    },
+    "weight": 1,
+    "outline": 0,
+    "removeBg": true,
+    "logoScale": 125
+  },
+  "marcaNova5": {
+    "enabled": true,
+    "name": "Japa Night",
+    "product": "Produto",
+    "logo": "",
+    "image": "assets/marcas/marcaNova5-1796936679683.jpg",
+    "colors": {
+      "bg": "#ffffff",
+      "fg": "#ffffff",
+      "accent": "#ff010b"
+    },
+    "weight": 1,
+    "logoOnly": true,
+    "removeBg": true,
+    "logoScale": 105
+  },
+  "marcaNova6": {
+    "enabled": true,
+    "name": "Mariana",
+    "product": "Produto",
+    "logo": "",
+    "image": "assets/marcas/marcaNova6-1796937836613.jpg",
+    "colors": {
+      "bg": "#000000",
+      "fg": "#ffffff",
+      "accent": "#9b5cff"
+    },
+    "weight": 1,
+    "removeBg": true,
+    "logoOnly": true
   }
 };

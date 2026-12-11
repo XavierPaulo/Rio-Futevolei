@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de Personagens 5.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="editores.css">
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js" } }</script>
+<style>
+.palco { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; }
+@media (max-width: 1000px) { .palco { grid-template-columns: minmax(0, 1fr); } }
+.rigbox { position: relative; width: 100%; max-width: min(520px, 60vh); margin: 0 auto; aspect-ratio: 1; touch-action: none; }
+.rigbox canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 12px; }
+.rigbox canvas.fundo { background: linear-gradient(var(--sky) 0 82%, var(--sand) 82%); }
+.rigbox canvas.juntas { cursor: crosshair; }
+.rigbox canvas.juntas.pega { cursor: grab; }
+.rigbox canvas.juntas.arrastando { cursor: grabbing; }
+.junta-info { min-height: 22px; text-align: center; font-weight: 900; font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+.live { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.live figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.live canvas { width: min(150px, 17vh); height: min(150px, 17vh); background: #e9cf9a; border-radius: 12px; }
+.live figcaption { font-weight: 900; font-size: 14px; color: var(--muted); }
+@media (max-width: 1000px) { .live { flex-direction: row; flex-wrap: wrap; justify-content: center; } }
+.tabela { display: grid; grid-template-columns: minmax(120px, 230px) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+.tabela .cab { font: 900 12px var(--body); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.tabela .nome { font-weight: 900; font-size: 14px; }
+.tabela .nome small { display: block; color: var(--muted); font-weight: 700; font-size: 13px; }
+.tabela .nome em { font-style: normal; color: var(--ok); font-size: 13px; font-weight: 900; }
+.sl { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.sl input[type="range"] { flex: 1; min-width: 0; accent-color: var(--zone); }
+.sl input[type="number"] { width: 74px; flex: none; padding: 4px 6px; }
+.sl span { font-weight: 900; color: var(--muted); font-size: 13px; }
+.reset { padding: 3px 8px; font-size: 13px; }
+.reset[hidden] { display: inline-block; visibility: hidden; }
+nav .it b { font-size: 13px; color: var(--ok); }
+@media (max-width: 640px) { .tabela { grid-template-columns: minmax(0, 1fr) auto; } .tabela .cab:nth-child(2), .tabela .cab:nth-child(3) { display: none; } .tabela .sl { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <a class="back" href="index.html">← Editores</a>
+      <h1>Editor de <span>Personagens</span> 5.0</h1>
+      <p class="kicker">O rig dos atletas: arraste os pontos das juntas na figura e mude a altura e a largura de cada parte do corpo (pernas, braços, tronco, cabeça…), para todos os atletas ou para um só. Vale nos estilos Colagem e Pincel; é só visual (a hitbox e a física não mudam).</p>
+    </div>
+    <div class="tools">
+      <span class="status" id="status"><i></i><span>carregando…</span></span>
+      <button id="undo" type="button" disabled>Desfazer tudo</button>
+      <button id="save" class="primary" type="button" disabled>Gravar no jogo</button>
+    </div>
+  </header>
+  <div class="main">
+    <nav id="nav" aria-label="Atletas"></nav>
+    <div class="editor" id="editor"></div>
+  </div>
+</div>
+<script type="module">
+import { RIG, PARTES, PARTE_IDS, JUNTAS, JUNTA_IDS, LIMITES, ENCAIXE_PESCOCO, rigDe } from '../src/art/rig.js';
+import { ultimoEsqueleto } from '../src/art/brush.js';
+import { CHARACTERS } from '../src/art/characters.js';
+import '../src/story/data.js'; // também registra os atletas do Modo História
+import { drawCollage } from '../src/art/collage.js';
+import { drawBrush } from '../src/art/brush.js';
+import { poseFor } from '../src/art/poses.js';
+import { dummy } from '../src/ui/portraits.js';
+import { P as CFG } from '../src/config.js';
+import { clone, esc, saver, check, button, select } from './editores.js';
+
+// ---------- dados ----------
+const atletas = Object.values(CHARACTERS).filter(c => c && c.id && c.name && !c.custom).map(c => [c.id, c.name]);
+const original = JSON.stringify(RIG);
+let data = clone(RIG);
+data.padrao ||= {}; data.atletas ||= {};
+let cur = 'padrao';
+
+const S = saver({
+  kind: 'personagens', original, get: () => data,
+  statusEl: document.getElementById('status'), saveBtn: document.getElementById('save'), undoBtn: document.getElementById('undo'),
+  onRestore: d => { data = d; sync(); render(); },
+  onUndo: () => { data = JSON.parse(original); sync(); render(); },
+});
+// o desenho do jogo lê o mesmo objeto: copia as mudanças para ele (a figura muda na hora)
+function sync() { for (const k of Object.keys(RIG)) delete RIG[k]; Object.assign(RIG, clone(data)); }
+// tira objetos vazios (o arquivo fica só com o que foi mudado)
+function limpa() {
+  const tidy = o => { if (!o) return; for (const g of ['partes', 'juntas']) { const m = o[g] || {}; for (const k of Object.keys(m)) if (!Object.keys(m[k]).length) delete m[k]; } };
+  tidy(data.padrao);
+  for (const [id, a] of Object.entries(data.atletas)) { tidy(a); if (!Object.keys(a.partes || {}).length && !Object.keys(a.juntas || {}).length) delete data.atletas[id]; }
+  data.padrao.partes ||= {}; data.padrao.juntas ||= {};
+}
+let navTimer = 0;
+const changed = () => { limpa(); sync(); S.dirty(); clearTimeout(navTimer); navTimer = setTimeout(renderNav, 150); refreshRows(); };
+
+// alvo da edição: o padrão (todos) ou os ajustes próprios do atleta
+const alvo = () => cur === 'padrao' ? data.padrao : (data.atletas[cur] ||= { partes: {}, juntas: {} });
+const proprio = (g, k, f) => { const o = cur === 'padrao' ? data.padrao : data.atletas[cur]; return !!(o && o[g] && o[g][k] && o[g][k][f] !== undefined); };
+const valor = (g, k, f) => rigDe(cur === 'padrao' ? null : cur)[g][k][f];
+function setVal(g, k, f, v) {
+  const a = alvo(); a[g] ||= {}; a[g][k] ||= {};
+  const neutro = g === 'partes' ? (f === 'encaixe' ? ENCAIXE_PESCOCO : 1) : 0;
+  // no padrão, voltar ao original apaga o campo; no atleta, valor igual ao do padrão também apaga
+  const base = cur === 'padrao' ? neutro : padraoVal(g, k, f);
+  if (Math.abs(v - base) < 1e-6) delete a[g][k][f]; else a[g][k][f] = v;
+}
+function padraoVal(g, k, f) { const p = ((data.padrao[g] || {})[k] || {})[f]; return typeof p === 'number' ? p : (g === 'partes' ? (f === 'encaixe' ? ENCAIXE_PESCOCO : 1) : 0); }
+function apaga(g, k, f) { const a = cur === 'padrao' ? data.padrao : data.atletas[cur]; if (a && a[g] && a[g][k]) delete a[g][k][f]; }
+const nMud = id => { const a = id === 'padrao' ? data.padrao : data.atletas[id]; if (!a) return 0; let n = 0; for (const g of ['partes', 'juntas']) for (const v of Object.values(a[g] || {})) n += Object.keys(v).length; return n; };
+
+// ---------- lista à esquerda ----------
+const nav = document.getElementById('nav');
+function renderNav() {
+  nav.innerHTML = '';
+  const item = (key, name) => {
+    const n = nMud(key);
+    const b = button('', () => { cur = key; render(); });
+    b.className = 'it'; b.setAttribute('aria-current', String(key === cur));
+    b.innerHTML = `<span class="nm">${esc(name)}</span>${n ? `<b>${n} ajuste${n > 1 ? 's' : ''}</b>` : ''}`;
+    nav.append(b);
+  };
+  const h = t => { const e = document.createElement('h3'); e.textContent = t; nav.append(e); };
+  h('Todos'); item('padrao', 'Todos os atletas (padrão)');
+  h('Atletas'); for (const [id, n] of atletas) item(id, n);
+  h('Opções'); item('opcoes', 'Ligar / pés no chão');
+}
+
+// ---------- figura com as juntas (arrastar) ----------
+const W = 512;
+const POSES = [['parado', 'Parado (pose do jogo)'], ['aberta', 'Pose aberta (juntas à vista)']];
+let poseSel = 'aberta', verEsq = true;
+function poseRig() {
+  if (poseSel === 'parado') return poseFor(dummy(), 0);
+  const p = poseFor(dummy(), 0);
+  p.torso = 0; p.neck = 0; p.bodyRot = 0; p.rootX = 0; p.rootY = 0;
+  p.armF = { sh: 1.1, el: 0.5 }; p.armB = { sh: -1.1, el: -0.5 };
+  p.legF = { hip: 0.45, knee: 0.5 }; p.legB = { hip: -0.45, knee: 0.25 };
+  return p;
+}
+// pontos que dá para pegar: [id, nome, ponto no esqueleto, tipo]
+// tipo 'mover' = desloca a junta (x/y) · 'osso' = muda a altura da parte (distância até a junta anterior)
+function pontos(sk) {
+  const L = [
+    ['quadril', 'Centro do quadril', sk.P, { tipo: 'mover', junta: 'quadril' }],
+    ['pescoco', 'Pescoço (altura do tronco)', sk.N, { tipo: 'osso', parte: 'tronco', de: sk.P }],
+    ['cabeca', 'Cabeça (altura do pescoço)', sk.H, { tipo: 'osso', parte: 'pescoco', de: sk.N }],
+  ];
+  for (const [s, lado] of [['F', 'da frente'], ['B', 'de trás']]) {
+    const a = sk['arm' + s], l = sk['leg' + s];
+    L.push(['ombro' + s, `Ombro ${lado}`, a.sh, { tipo: 'mover', junta: 'ombro' + s }]);
+    L.push(['cotovelo' + s, `Cotovelo ${lado} (altura do braço)`, a.el, { tipo: 'osso', parte: 'braco', de: a.sh }]);
+    L.push(['pulso' + s, `Pulso ${lado} (altura do antebraço)`, a.ha, { tipo: 'osso', parte: 'antebraco', de: a.el }]);
+    L.push(['quadril' + s, `Quadril ${lado}`, l.hip, { tipo: 'mover', junta: 'quadril' + s }]);
+    L.push(['joelho' + s, `Joelho ${lado} (altura da coxa)`, l.knee, { tipo: 'osso', parte: 'coxa', de: l.hip }]);
+    L.push(['tornozelo' + s, `Tornozelo ${lado} (altura da canela)`, l.ank, { tipo: 'osso', parte: 'canela', de: l.knee }]);
+    L.push(['ponta' + s, `Ponta do pé ${lado} (altura do pé)`, l.toe, { tipo: 'osso', parte: 'pe', de: l.ank }]);
+  }
+  return L;
+}
+const ossos = sk => [
+  [sk.P, sk.N], [sk.N, sk.H],
+  ...['F', 'B'].flatMap(s => { const a = sk['arm' + s], l = sk['leg' + s]; return [[sk.N, a.sh], [a.sh, a.el], [a.el, a.ha], [sk.P, l.hip], [l.hip, l.knee], [l.knee, l.ank], [l.ank, l.toe]]; }),
+];
+
+let fig = null; // { base, top, info, sk, m }
+let drag = null, hover = null;
+function figura() {
+  const box = document.createElement('div'); box.className = 'rigbox';
+  const base = document.createElement('canvas'); base.width = base.height = W; base.className = 'fundo';
+  const top = document.createElement('canvas'); top.width = top.height = W; top.className = 'juntas';
+  top.setAttribute('aria-label', 'Figura do atleta com as juntas: arraste os pontos');
+  box.append(base, top);
+  const info = document.createElement('p'); info.className = 'junta-info'; info.textContent = 'Passe o mouse num ponto e arraste.';
+  fig = { base, top, info, sk: null, m: null };
+  const toCanvas = e => { const r = top.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * W / r.height }; };
+  const toSk = c => fig.m.inverse().transformPoint(new DOMPoint(c.x, c.y));
+  const perto = c => {
+    if (!fig.sk) return null;
+    let best = null, bd = 16 * 16;
+    for (const p of pontos(fig.sk)) { const q = fig.m.transformPoint(new DOMPoint(p[2].x, p[2].y)), d = (q.x - c.x) ** 2 + (q.y - c.y) ** 2; if (d < bd) { bd = d; best = p; } }
+    return best;
+  };
+  top.addEventListener('pointerdown', e => {
+    const c = toCanvas(e), p = perto(c); if (!p) return;
+    top.setPointerCapture(e.pointerId);
+    const s0 = toSk(c), o = p[3];
+    drag = { p, s0, o };
+    if (o.tipo === 'mover') { const j = valor('juntas', o.junta, 'x'), k = valor('juntas', o.junta, 'y'); drag.ini = { x: j, y: k }; }
+    else { drag.ini = valor('partes', o.parte, 'altura'); drag.de = { x: o.de.x, y: o.de.y }; drag.len0 = Math.hypot(p[2].x - o.de.x, p[2].y - o.de.y) || 1; }
+    top.classList.add('arrastando');
+  });
+  top.addEventListener('pointermove', e => {
+    const c = toCanvas(e);
+    if (!drag) { hover = perto(c); top.classList.toggle('pega', !!hover); info.textContent = hover ? hover[1] : 'Passe o mouse num ponto e arraste.'; return; }
+    const s = toSk(c), o = drag.o;
+    const [lo, hi] = LIMITES.desloc, [elo, ehi] = LIMITES.escala, r1 = v => Math.round(v * 2) / 2, r2 = v => Math.round(v * 100) / 100;
+    if (o.tipo === 'mover') {
+      setVal('juntas', o.junta, 'x', Math.max(lo, Math.min(hi, r1(drag.ini.x + s.x - drag.s0.x))));
+      setVal('juntas', o.junta, 'y', Math.max(lo, Math.min(hi, r1(drag.ini.y + s.y - drag.s0.y))));
+      changed();
+      info.textContent = `${drag.p[1]}: x ${valor('juntas', o.junta, 'x')} · y ${valor('juntas', o.junta, 'y')}`;
+      return;
+    } else {
+      const len = Math.hypot(s.x - drag.de.x, s.y - drag.de.y); // só o comprimento muda (o ângulo é o das poses)
+      setVal('partes', o.parte, 'altura', Math.max(elo, Math.min(ehi, r2(drag.ini * len / drag.len0))));
+      changed();
+      info.textContent = `${PARTES[o.parte].nome}: altura ${Math.round(valor('partes', o.parte, 'altura') * 100)}%`;
+    }
+  });
+  const solta = () => { if (drag) { drag = null; top.classList.remove('arrastando'); } };
+  top.addEventListener('pointerup', solta); top.addEventListener('pointercancel', solta);
+  return [box, info];
+}
+function desenhaJuntas() {
+  const g = fig.top.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, W);
+  if (!fig.sk) return;
+  const T = p => fig.m.transformPoint(new DOMPoint(p.x, p.y));
+  if (verEsq) {
+    g.lineCap = 'round';
+    for (const [w, c] of [[5, 'rgba(255,255,255,.85)'], [2.5, '#ff5a3c']]) { // osso: linha laranja com borda branca
+      g.lineWidth = w; g.strokeStyle = c;
+      for (const [a, b] of ossos(fig.sk)) { const A = T(a), B = T(b); g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); }
+    }
+  }
+  for (const p of pontos(fig.sk)) {
+    const q = T(p[2]), on = (drag && drag.p[0] === p[0]) || (hover && hover[0] === p[0]);
+    const back = p[0].endsWith('B') && p[0] !== 'quadril';
+    g.beginPath(); g.arc(q.x, q.y, on ? 9 : 6.5, 0, Math.PI * 2);
+    g.fillStyle = p[3].tipo === 'mover' ? '#ff5a3c' : (back ? '#7fb0ff' : '#1f6fff');
+    g.globalAlpha = back ? 0.8 : 1; g.fill(); g.globalAlpha = 1;
+    g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke();
+  }
+}
+
+// ---------- prévia ao vivo (o mesmo desenho do jogo) ----------
+let anim = null;
+function previa() {
+  const box = document.createElement('div'); box.className = 'live';
+  const views = [];
+  for (const [cap, kind] of [['parado', 'idle'], ['correndo', 'run'], ['chute', 'kick']]) {
+    const f = document.createElement('figure'), c = document.createElement('canvas'); c.width = c.height = 256;
+    const fc = document.createElement('figcaption'); fc.textContent = cap;
+    f.append(c, fc); box.append(f); views.push({ c, kind });
+  }
+  return [box, views];
+}
+function atletaDaFigura() { return CHARACTERS[cur === 'padrao' || cur === 'opcoes' ? (CHARACTERS.tito ? 'tito' : atletas[0][0]) : cur]; }
+
+// ---------- tabela de partes e de juntas ----------
+let rows = [];
+function slider(get, set, { min, max, step, pct }) {
+  const box = document.createElement('div'); box.className = 'sl';
+  const r = document.createElement('input'); r.type = 'range'; r.min = min; r.max = max; r.step = step;
+  const n = document.createElement('input'); n.type = 'number'; n.min = pct ? min * 100 : min; n.max = pct ? max * 100 : max; n.step = pct ? 1 : step;
+  const u = document.createElement('span'); u.textContent = pct ? '%' : 'px';
+  const show = () => { const v = get(); r.value = v; if (document.activeElement !== n) n.value = pct ? Math.round(v * 100) : v; };
+  r.oninput = () => { set(+r.value); changed(); };
+  n.oninput = () => { if (n.value === '') return; let v = +n.value; if (pct) v /= 100; set(Math.max(min, Math.min(max, v))); changed(); };
+  box.append(r, n, u);
+  rows.push(show); show();
+  return box;
+}
+function resetBtn(test, run) {
+  const b = button(cur === 'padrao' ? '↺ original' : '↺ padrão', () => { run(); changed(); });
+  b.className = 'reset'; b.title = cur === 'padrao' ? 'Volta ao tamanho/posição original' : 'Tira o ajuste próprio (fica o valor de Todos os atletas)';
+  rows.push(() => { b.hidden = !test(); }); b.hidden = !test();
+  return b;
+}
+function refreshRows() { for (const f of rows) f(); }
+function tabelaPartes() {
+  const card = document.createElement('section'); card.className = 'card';
+  card.innerHTML = '<div class="title-row"><h2>Partes do corpo</h2></div>';
+  const t = document.createElement('div'); t.className = 'tabela';
+  t.innerHTML = '<span class="cab">Parte</span><span class="cab">Altura</span><span class="cab">Largura</span><span class="cab"></span>';
+  const [lo, hi] = LIMITES.escala;
+  for (const p of PARTE_IDS) {
+    const P = PARTES[p], nm = document.createElement('div'); nm.className = 'nome';
+    nm.innerHTML = `${esc(P.nome)}<small>altura: ${esc(P.altura)} · largura: ${esc(P.largura)}</small>`;
+    if (cur !== 'padrao') { const em = document.createElement('em'); nm.append(em); rows.push(() => { em.textContent = proprio('partes', p, 'altura') || proprio('partes', p, 'largura') ? 'ajuste próprio' : ''; }); }
+    t.append(nm,
+      slider(() => valor('partes', p, 'altura'), v => setVal('partes', p, 'altura', v), { min: lo, max: hi, step: 0.01, pct: true }),
+      slider(() => valor('partes', p, 'largura'), v => setVal('partes', p, 'largura', v), { min: lo, max: hi, step: 0.01, pct: true }),
+      resetBtn(() => proprio('partes', p, 'altura') || proprio('partes', p, 'largura'), () => { apaga('partes', p, 'altura'); apaga('partes', p, 'largura'); }));
+  }
+  card.append(t);
+  // encaixe do pescoço: de onde ele sai do tronco (padrão 25%, da base para cima)
+  const ek = document.createElement('div'); ek.className = 'tabela';
+  const enm = document.createElement('div'); enm.className = 'nome';
+  enm.innerHTML = 'Encaixe do pescoço<small>de onde o pescoço sai do tronco, em % do comprimento dele, da base para cima (a parte de baixo fica atrás da gola)</small>';
+  if (cur !== 'padrao') { const em = document.createElement('em'); enm.append(em); rows.push(() => { em.textContent = proprio('partes', 'pescoco', 'encaixe') ? 'ajuste próprio' : ''; }); }
+  const [e0, e1] = LIMITES.encaixe, vazio = document.createElement('span');
+  ek.append(enm, slider(() => valor('partes', 'pescoco', 'encaixe'), v => setVal('partes', 'pescoco', 'encaixe', v), { min: e0, max: e1, step: 0.01, pct: true }), vazio,
+    resetBtn(() => proprio('partes', 'pescoco', 'encaixe'), () => apaga('partes', 'pescoco', 'encaixe')));
+  card.append(ek);
+  const hint = document.createElement('p'); hint.className = 'hint';
+  hint.textContent = '100% = como o jogo desenha hoje. Altura estica o osso (as juntas da ponta acompanham); largura engorda ou afina a parte, inclusive as peças enviadas no editor de Artes.';
+  card.append(hint);
+  return card;
+}
+function tabelaJuntas() {
+  const card = document.createElement('section'); card.className = 'card';
+  card.innerHTML = '<div class="title-row"><h2>Pontos das juntas</h2></div>';
+  const t = document.createElement('div'); t.className = 'tabela';
+  t.innerHTML = '<span class="cab">Junta</span><span class="cab">X (para a frente)</span><span class="cab">Y (para baixo)</span><span class="cab"></span>';
+  const [lo, hi] = LIMITES.desloc;
+  for (const j of JUNTA_IDS) {
+    const nm = document.createElement('div'); nm.className = 'nome'; nm.textContent = JUNTAS[j];
+    if (cur !== 'padrao') { const em = document.createElement('em'); nm.append(document.createElement('br'), em); rows.push(() => { em.textContent = proprio('juntas', j, 'x') || proprio('juntas', j, 'y') ? 'ajuste próprio' : ''; }); }
+    t.append(nm,
+      slider(() => valor('juntas', j, 'x'), v => setVal('juntas', j, 'x', v), { min: lo, max: hi, step: 0.5 }),
+      slider(() => valor('juntas', j, 'y'), v => setVal('juntas', j, 'y', v), { min: lo, max: hi, step: 0.5 }),
+      resetBtn(() => proprio('juntas', j, 'x') || proprio('juntas', j, 'y'), () => { apaga('juntas', j, 'x'); apaga('juntas', j, 'y'); }));
+  }
+  card.append(t);
+  const hint = document.createElement('p'); hint.className = 'hint';
+  hint.textContent = 'Deslocamento em pixels do desenho de 256 px. Na figura: pontos laranja mudam de lugar (ombros, quadris, centro do quadril); pontos azuis ficam na ponta do osso e mudam a altura da parte (cotovelo, pulso, joelho, tornozelo, ponta do pé, pescoço, cabeça). Azul claro = lado de trás.';
+  card.append(hint);
+  return card;
+}
+
+// ---------- tela ----------
+const ed = document.getElementById('editor');
+function render() {
+  if (anim) cancelAnimationFrame(anim), anim = null;
+  rows = []; drag = null; hover = null;
+  renderNav();
+  ed.innerHTML = '';
+  const head = document.createElement('section'); head.className = 'card';
+  if (cur === 'opcoes') {
+    head.innerHTML = '<div class="title-row"><h2>Opções</h2></div>';
+    head.append(check('Rig ligado (desligado: todos os atletas voltam ao corpo original, sem apagar os ajustes)', data.ligado !== false, v => { data.ligado = v; changed(); }));
+    const br = document.createElement('br'); head.append(br);
+    head.append(check('Pés no chão: ao mudar a altura da coxa ou da canela, o corpo sobe ou desce para os pés continuarem na areia', data.pesNoChao !== false, v => { data.pesNoChao = v; changed(); }));
+    const h = document.createElement('p'); h.className = 'hint';
+    h.innerHTML = 'Os ajustes ficam em <code>src/data/personagens.js</code>. Valem nos estilos Colagem e Pincel (Configurações → Estilo de arte). Atleta enviado como imagem inteira no editor de Artes não tem rig (fica parado).';
+    head.append(h);
+    ed.append(head);
+    return;
+  }
+  const nome = cur === 'padrao' ? 'Todos os atletas' : CHARACTERS[cur].name;
+  head.innerHTML = `<div class="title-row"><h2>${esc(nome)}</h2></div>`;
+  const tools = document.createElement('div'); tools.className = 'inline';
+  tools.append(select(POSES, poseSel, v => { poseSel = v; }));
+  tools.append(check('Mostrar esqueleto', verEsq, v => { verEsq = v; }));
+  if (cur !== 'padrao') tools.append(button('Tirar todos os ajustes deste atleta', () => { if (confirm(`Tirar os ajustes próprios de ${nome}? (fica o padrão de Todos os atletas)`)) { delete data.atletas[cur]; changed(); render(); } }, 'danger'));
+  else tools.append(button('Voltar tudo ao original', () => { if (confirm('Voltar as partes e juntas de Todos os atletas ao original? (os ajustes próprios de cada atleta continuam)')) { data.padrao = { partes: {}, juntas: {} }; changed(); render(); } }, 'danger'));
+  head.append(tools);
+  const hint = document.createElement('p'); hint.className = 'hint';
+  hint.textContent = cur === 'padrao'
+    ? 'Vale para todos os atletas que não tiverem ajuste próprio naquela parte. A figura mostra o Tito como exemplo.'
+    : 'Ajustes próprios deste atleta. O que não for mudado aqui segue Todos os atletas (padrão).';
+  head.append(hint);
+  ed.append(head);
+
+  // palco: figura grande com as juntas + prévia animada
+  const palco = document.createElement('section'); palco.className = 'card previa-fixa';
+  const wrap = document.createElement('div'); wrap.className = 'palco';
+  const col = document.createElement('div');
+  col.append(...figura());
+  const [live, views] = previa();
+  wrap.append(col, live); palco.append(wrap); ed.append(palco);
+  ed.append(tabelaPartes(), tabelaJuntas());
+
+  const ch = atletaDaFigura();
+  const tick = now => {
+    const t = now / 1000;
+    drawCollage(fig.base.getContext('2d'), ch, poseRig(), 0.3);
+    const u = ultimoEsqueleto(); // pega o esqueleto logo depois de desenhar a figura (antes das prévias)
+    if (u) { fig.sk = u.sk; fig.m = u.m; }
+    desenhaJuntas();
+    for (const v of views) {
+      let d;
+      if (v.kind === 'run') d = dummy({ speed: 6, runPhase: t * 12 });
+      else if (v.kind === 'kick') { const k = (t % 1.4) / 1.4; d = dummy({ swing: { anim: 'kick', t: Math.min(1, k * 1.3) * CFG.swingTotal } }); }
+      else d = dummy();
+      drawCollage(v.c.getContext('2d'), ch, poseFor(d, t), t);
+    }
+    anim = requestAnimationFrame(tick);
+  };
+  anim = requestAnimationFrame(tick);
+}
+sync();
+render();
+// para testes (console): dados e posição das juntas na tela
+window.__rig = {
+  get data() { return data; }, render,
+  juntas: () => { if (!fig || !fig.sk) return []; const r = fig.top.getBoundingClientRect(); return pontos(fig.sk).map(p => { const q = fig.m.transformPoint(new DOMPoint(p[2].x, p[2].y)); return [p[0], r.left + q.x * r.width / W, r.top + q.y * r.height / W]; }); },
+};
+</script>
+</body>
+</html>

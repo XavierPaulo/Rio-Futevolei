@@ -23,7 +23,7 @@ import { buildStreet, Actor, BOUNDS } from './street.js';
 import { settings } from '../ui/settings.js';
 // 5.0: no modo de controle Novo (J1) a partida usa 1 especial de cada tipo (LB ataque / RB defesa; o nível
 // vem da barra): no menu da história aparecem só esses 2 (os botões a1 e d1, que a partida usa no Novo)
-const novoStory = () => ((settings.ctrlModes || {})[1]) === 'novo';
+const novoStory = () => true; // 5.0 (2026-12-10): só 2 especiais por atleta
 const NOVO_SLOTS = { a1: { label: 'Ataque', pad: 'LB' }, d1: { label: 'Defesa', pad: 'RB' } };
 const storySlotKeys = () => (novoStory() ? ['a1', 'd1'] : SLOT_KEYS);
 import { writeSave } from './save.js';

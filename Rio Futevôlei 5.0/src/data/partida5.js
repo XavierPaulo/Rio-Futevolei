@@ -674,7 +674,7 @@ export default {
         "A": {
           "cor": "#ff8a1f",
           "giro": 104,
-          "inicio": 0.58,
+          "inicio": 0.5,
           "fim": 1.3,
           "tempo": 1.2,
           "curva": 2.4,

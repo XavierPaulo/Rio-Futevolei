@@ -1033,12 +1033,14 @@ export class Hud {
     // 5.0: os 4 especiais de cada uma (LB LB, X X, RB RB, B B) entre os aprendidos daquele tipo e nível
     const name = id => { const d = TILT.data.specialDefs && TILT.data.specialDefs[id]; return id ? (d && d.name) || id : 'nenhum'; };
     const rows = [];
-    for (const who of ['giulia', 'zefa']) for (const r of SLOT_KEYS) {
-      const list = storyOptions(specials[who], r), eq = storySlots(specials[who]);
+    // 5.0 (2026-12-10): só 2 especiais por atleta (ataque e defesa); o nível vem da barra
+    for (const who of ['giulia', 'zefa']) for (const r of ['a1', 'd1']) {
+      const eq = storySlots(specials[who]), list = storyOptions(specials[who], r, {});
       if (!list.length) continue;
-      const set = v => { eq[r] = v; const pl = players && players[who]; if (pl && pl.tiltSp) pl.tiltSp[r] = v; };
+      const r2 = r[0] + '2';
+      const set = v => { eq[r] = eq[r2] = v; const pl = players && players[who]; if (pl && pl.tiltSp) pl.tiltSp[r] = pl.tiltSp[r2] = v; };
       rows.push({
-        type: 'choice', id: `sp-${who}-${r}`, label: `${who === 'giulia' ? 'Giulia' : 'Zefa'} · ${SP_SLOTS[r].label}<small>${SP_SLOTS[r].pad} · gasta ${SP_SLOTS[r].nivel}% da barra</small>`,
+        type: 'choice', id: `sp-${who}-${r}`, label: `${who === 'giulia' ? 'Giulia' : 'Zefa'} · Especial de ${SP_SLOTS[r].tipo}<small>${SP_SLOTS[r].pad} · 50% ou 100% pela barra</small>`,
         options: list.map(id => ({ value: id, html: name(id) })), value: eq[r],
         change: step => { const i = list.indexOf(eq[r]); set(list[(i + step + list.length) % list.length]); },
         pick: v => set(v),

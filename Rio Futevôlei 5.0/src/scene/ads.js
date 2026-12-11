@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { brands, rotation, pickLineup } from '../engine/brands.js';
-import { drawBrandStrip, drawLogo, onLogoImage } from '../art/logos.js';
+import { drawBrandStrip, drawBrandFlag, onLogoImage, BRAND_FONTS } from '../art/logos.js';
 
 // Publicidade na arena: as marcas de src/data/brands.js aparecem em
 //   • placas em volta da quadra (rodízio de marcas, como placa de LED)
@@ -34,22 +34,8 @@ function canvasTexture(w, h, draw) {
   return t;
 }
 
-// bandeira: logo em cima, nome embaixo
-function drawFlag(g, brand, w, h) {
-  const c = brand.colors;
-  g.fillStyle = c.bg; g.fillRect(0, 0, w, h);
-  g.fillStyle = c.accent; g.fillRect(0, h * 0.9, w, h * 0.1);
-  const ls = h * 0.6;
-  g.beginPath(); g.arc(w / 2, h * 0.36, ls * 0.52, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.85)'; g.fill();
-  drawLogo(g, brand, w / 2 - ls * 0.42, h * 0.36 - ls * 0.42, ls * 0.84);
-  let size = h * 0.2;
-  g.font = `${size}px 'Lilita One', 'Arial Black', sans-serif`;
-  while (g.measureText(brand.name).width > w * 0.92 && size > 8) { size -= 1; g.font = `${size}px 'Lilita One', 'Arial Black', sans-serif`; }
-  g.textAlign = 'center';
-  g.lineWidth = size * 0.14; g.strokeStyle = '#1a1622'; g.lineJoin = 'round';
-  g.strokeText(brand.name, w / 2, h * 0.84);
-  g.fillStyle = c.fg; g.fillText(brand.name, w / 2, h * 0.84);
-}
+// bandeira: logo em cima, nome embaixo (desenho em src/art/logos.js → drawBrandFlag)
+const drawFlag = drawBrandFlag;
 
 // pano que ondula: desloca os vértices numa onda que cresce a partir da ponta presa
 function waveCloth(geo, base, len, t, amp, freq, speed, axis = 'z') {
@@ -89,7 +75,8 @@ export function buildAds(root, { toon }) {
   };
   brands.onChange(invalidate);
   onLogoImage(invalidate); // logo enviado como imagem terminou de carregar
-  if (document.fonts) document.fonts.load("40px 'Lilita One'").then(invalidate, () => {});
+  // fontes das marcas (a do nome de cada marca pode ser outra): redesenha quando terminam de carregar
+  if (document.fonts) Promise.all(Object.keys(BRAND_FONTS).map(k => document.fonts.load(BRAND_FONTS[k][1].replace('{s}', 40)).catch(() => {}))).then(invalidate);
 
   // ---------- placas ----------
   const frameMat = toon('#26213a');

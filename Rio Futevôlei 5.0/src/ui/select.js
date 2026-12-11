@@ -13,7 +13,7 @@ import { settings, saveSettings } from './settings.js';
 import { LEVEL_NAMES, TIERS, tierOf, MIN_LEVEL, MAX_LEVEL } from '../difficulty.js';
 import { TILT, tiltSpecial } from '../tilt.js';
 import { HOODS } from '../story/data.js';
-import { SLOTS, SLOT_KEYS, specialsFor, choicesFor, normalizeSpecials, drawSpecials, V5, menuHoldTime } from '../v5.js';
+import { SLOTS, SLOT_KEYS, TWO_SLOTS, specialsFor, choicesFor, normalizeSpecials, drawSpecials, V5, menuHoldTime } from '../v5.js';
 import { SPECIAL_INFO } from '../art/custom.js';
 import { seatedPlayers } from '../input.js';
 import { SpecialPreview, previewOn } from './spPreview.js';
@@ -239,9 +239,9 @@ export class SelectScreen {
         <canvas width="256" height="256"></canvas>
         <div class="card-name"></div>
         <div class="card-sp"></div>
-        ${this.tilt ? `<div class="card-tsp">${SLOT_KEYS.map(row => `<div class="tsp-row" data-row="${row}">
+        ${this.tilt ? `<div class="card-tsp">${TWO_SLOTS.map(row => `<div class="tsp-row" data-row="${row}">
           <button type="button" class="arrow" data-tsp="${row}" data-d="-1" data-t="${team}" data-k="${k}" aria-label="Especial anterior">◀</button>
-          <span class="tsp-txt"><small>${SLOTS[row].label} · ${SLOTS[row].pad}</small><b></b></span>
+          <span class="tsp-txt"><small>Especial de ${SLOTS[row].tipo} · ${SLOTS[row].pad}</small><b></b></span>
           <button type="button" class="arrow" data-tsp="${row}" data-d="1" data-t="${team}" data-k="${k}" aria-label="Próximo especial">▶</button>
         </div>`).join('')}</div>` : ''}
         <div class="stats">${STAT_KEYS.map(s => `<div class="st"><em>${STAT_LABELS[s]}</em><span class="segs">${'<i></i>'.repeat(10)}</span><b></b></div>`).join('')}</div>
@@ -399,7 +399,8 @@ export class SelectScreen {
     }
   }
   // 5.0: modo de controle do jogador (Configurações → Controles)
-  novoOf(n) { return ((settings.ctrlModes || {})[n]) === 'novo'; }
+  // 5.0 (2026-12-10): todos os atletas têm só 2 especiais (um de ataque, um de defesa)
+  novoOf() { return true; }
   cycleSpecial(team, k, row, d) {
     if (row === 'lv') { this.changeLevel(team, k, d); return; }
     // 5.0: qualquer especial do tipo, menos o que já está no outro botão (50% / 100%) do mesmo tipo
@@ -730,7 +731,7 @@ export class SelectScreen {
           const box = card.el.querySelector('.card-tsp');
           const sp = this.tsp[team][k];
           box.hidden = !sp || this.phase === 'pick' || this.phase === 'cpu';
-          if (sp) for (const row of SLOT_KEYS) {
+          if (sp) for (const row of TWO_SLOTS) {
             const el = box.querySelector(`.tsp-row[data-row="${row}"]`);
             const tsd = tiltSpecial(sp[row]), name = tsd && tsd.name ? tsd.name : MOVES[sp[row]] ? MOVES[sp[row]].name.replace('!', '') : '—';
             const b = el.querySelector('b');
@@ -887,9 +888,9 @@ export class SelectScreen {
     const sp = this.tsp[team][k];
     if (!this.tilt || !sp) return '';
     const hidden = team === this.cpuTeam;
-    const rows = !hidden && this.novoOf(this.ownerOf(team, k)) ? ['a1', 'd1'] : SLOT_KEYS;
+    const rows = TWO_SLOTS; // 5.0: só 2 especiais por atleta, CPU também
     const name = id => { const d = tiltSpecial(id); return d && d.name ? d.name : MOVES[id] ? MOVES[id].name.replace('!', '') : '—'; };
-    return `<ul class="vs-sp">${rows.map(r => `<li><small>${SLOTS[r].label}</small> ${hidden ? '???' : name(sp[r])}</li>`).join('')}</ul>`;
+    return `<ul class="vs-sp">${rows.map(r => `<li><small>${SLOTS[r].tipo === 'ataque' ? 'Ataque' : 'Defesa'}</small> ${hidden ? '???' : name(sp[r])}</li>`).join('')}</ul>`;
   }
   showVs() {
     this.phase = 'vs';

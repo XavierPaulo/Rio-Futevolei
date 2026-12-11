@@ -20,6 +20,7 @@ export { ARTES };
 // peças do corpo: como a imagem é encaixada no esqueleto do atleta
 export const PECAS = {
   cabeca: { nome: 'Cabeça', desc: 'Cabeça com cabelo, rosto, chapéu e acessórios. Gira com o pescoço.', tamanho: '256 × 256 px', encaixe: 'centro da imagem = centro da cabeça' },
+  pescoco: { nome: 'Pescoço', desc: 'O pescoço, entre o tronco e a cabeça (sem a imagem, fica o pescoço desenhado pelo jogo).', tamanho: '64 × 128 px', encaixe: 'em pé: topo = base da cabeça, base = ombros' },
   tronco: { nome: 'Tronco', desc: 'Tronco com a blusa (regata, camiseta…) e a cintura da bermuda, do quadril ao pescoço.', tamanho: '128 × 256 px', encaixe: 'em pé: topo = pescoço, base = quadril' },
   braco: { nome: 'Braço', desc: 'Braço do ombro ao cotovelo (com a manga e a tatuagem, se tiver).', tamanho: '64 × 160 px', encaixe: 'em pé: topo = ombro, base = cotovelo' },
   antebraco: { nome: 'Antebraço', desc: 'Antebraço do cotovelo ao pulso (com munhequeira, relógio ou pulseiras).', tamanho: '64 × 160 px', encaixe: 'em pé: topo = cotovelo, base = pulso' },
@@ -27,6 +28,14 @@ export const PECAS = {
   coxa: { nome: 'Coxa', desc: 'Coxa do quadril ao joelho, com a perna da bermuda ou da sunga.', tamanho: '64 × 192 px', encaixe: 'em pé: topo = quadril, base = joelho' },
   canela: { nome: 'Canela', desc: 'Perna do joelho ao tornozelo.', tamanho: '64 × 192 px', encaixe: 'em pé: topo = joelho, base = tornozelo' },
   pe: { nome: 'Pé', desc: 'Pé descalço (ou o pé de pato), do tornozelo à ponta dos dedos.', tamanho: '96 × 64 px', encaixe: 'deitado: calcanhar à esquerda, ponta dos dedos à direita' },
+  // 5.0: mão e pé do lado de trás, quando são diferentes dos da frente (sem elas, o lado de trás usa a Mão / o Pé)
+  maoTras: { nome: 'Mão de trás', desc: 'A mão do braço de trás, quando é diferente da da frente (sem ela, vale a Mão).', tamanho: '64 × 64 px', encaixe: 'centro da imagem = centro da mão; dedos para baixo' },
+  peTras: { nome: 'Pé de trás', desc: 'O pé da perna de trás, quando é diferente do da frente (sem ele, vale o Pé).', tamanho: '96 × 64 px', encaixe: 'deitado: calcanhar à esquerda, ponta dos dedos à direita' },
+  // 5.0: membros "rubber hose" (de desenho animado antigo): uma peça só, sem cotovelo/joelho, que dobra em
+  // curva seguindo as mesmas poses. Com ela, braço+antebraço (ou coxa+canela) são ignorados.
+  // X e Y do editor deslocam o ombro/quadril (em px do desenho de 256 px, no sentido do tronco).
+  bracoInteiro: { nome: 'Braço inteiro (rubber hose)', desc: 'Braço inteiro, do ombro ao pulso, sem cotovelo: dobra em curva como mangueira, nas mesmas poses dos outros atletas. Substitui braço e antebraço. X e Y mudam a posição do ombro.', tamanho: '64 × 256 px', encaixe: 'em pé: topo = ombro, base = pulso' },
+  pernaInteira: { nome: 'Perna inteira (rubber hose)', desc: 'Perna inteira, do quadril ao tornozelo (com a perna da bermuda), sem joelho: dobra em curva como mangueira. Substitui coxa e canela. X e Y mudam a posição do quadril.', tamanho: '64 × 288 px', encaixe: 'em pé: topo = quadril, base = tornozelo' },
 };
 export const PECA_IDS = Object.keys(PECAS);
 

@@ -7,6 +7,7 @@ import { cpuParams, DEFAULT_LEVEL } from './difficulty.js';
 import { formationSpot, steer, nearest, cpuPlan, cpuUpdate } from './ai.js';
 const smoothstep = t => t * t * (3 - 2 * t);
 import HITBOX from './data/hitbox.js';
+import MUSICA from './data/musica.js'; // 5.0: apito de início (efeitos.apitoInicio.esperaSaque)
 import { TILT, TILT_KEYS, tiltBall, tiltName, tiltAimAt, tiltPoint, tiltSpecial, tiltStretch, tiltStretchFor, tiltArrowCfg, tiltTurnSpeed } from './tilt.js';
 import { specialsFor } from './v5.js';
 import { V5, SLOTS, slotOfKey, costOf, levelFx, typeOfSpecial, normalizeSpecials, zoneBand, zoneBands, zoneAt, zoneMove, specialBand, formations, formationHelp, heightOf } from './v5.js';
@@ -122,10 +123,13 @@ export class Match {
     if (this.tilt) {
       for (const pl of this.players) {
         const pick = (tiltSpecials[pl.team] && tiltSpecials[pl.team][pl.idx]) || {};
-        pl.tiltSp = normalizeSpecials(pick, pl.char.special);
+        // 5.0 (2026-12-10): só 2 especiais por atleta, CPU também — um de ataque e um de defesa; o nível
+        // (50% / 100%) vem da barra. O jogador escolhe na linha de 50%; a CPU fica com o de 100% (o do próprio atleta)
+        const o = !!this.ownerOf(pl), one = (x, y) => (o ? (pick[x] !== undefined ? pick[x] : pick[y]) : (pick[y] !== undefined ? pick[y] : pick[x]));
+        const sp = normalizeSpecials({ ...pick, a1: undefined, d1: undefined, a2: one('a1', 'a2'), d2: one('d1', 'd2') }, pl.char.special);
+        sp.a1 = sp.a2; sp.d1 = sp.d2;
+        pl.tiltSp = sp;
         pl.spPool = pick._pool || null; // 5.0: Modo História — só os especiais aprendidos
-        // 5.0 modo Novo: um especial de cada tipo; o nível (50% / 100%) vem da barra
-        if (this.isNovo(pl)) { const sp = pl.tiltSp; sp.a1 = sp.a2 = sp.a1 || sp.a2; sp.d1 = sp.d2 = sp.d1 || sp.d2; }
       }
     }
     for (const t of this.teams) { t.formIdx = 0; t.formNet = { 0: t.netIdx }; } // 5.0: formação da dupla (Select troca; src/data/partida5.js)
@@ -182,7 +186,8 @@ export class Match {
     return (t.pilot === 'fixed' ? t.fixed[pl.idx] : t.pilots && t.pilots[0]) || null;
   }
   // 5.0: todo jogador humano joga no modo de controle Padrão (o antigo modo de dois toques foi removido)
-  isNovo(pl) { return !!this.ownerOf(pl); }
+  // 5.0 (2026-12-10): vale para todos os atletas, CPU também — cada um tem só 2 especiais (ataque e defesa)
+  isNovo() { return true; }
   // 5.0 modo Padrão: LT (ataque) / RT (defesa) — o próximo especial do tipo (lista do editor; na história, só os aprendidos)
   cycleSpecial(pl, t) {
     const tipo = t === 'a' ? 'ataque' : 'defesa';
@@ -256,7 +261,19 @@ export class Match {
 
   // first = dupla que saca primeiro (cara ou coroa) · treino: a CPU (time 1) saca
   // side0 = lado do time 0 escolhido no cara ou coroa (-1 / 1; null = como está)
-  begin(first = 0, side0 = null) { this.setSide0(side0); this.resetRally(this.practice ? 1 : first); }
+  begin(first = 0, side0 = null) {
+    this.setSide0(side0); this.resetRally(this.practice ? 1 : first);
+    this.apitoInicio();
+  }
+  // 5.0: apito de início (src/data/musica.js → efeitos.apitoInicio), no começo da partida e de cada set:
+  // o saque só fica liberado depois dele (não na partida de fundo nem no treino; apito desligado = sem espera)
+  apitoInicio() {
+    const ap = (MUSICA.efeitos || {}).apitoInicio;
+    if (!this.demo && !this.practice && ap && ap.ligada !== false && ap.arquivo) {
+      this.apitoEspera = Math.max(0, +ap.esperaSaque || 0);
+      this.emit('apitoInicio');
+    }
+  }
   setSide0(side0) { if (side0 && this.teams[0].side !== side0) this.swapSides(); }
   // 5.0: próximo set (melhor de 3): placar zerado, quem saca vem do sorteio / da escolha
   nextSet(first = 0, side0 = null) {
@@ -268,6 +285,7 @@ export class Match {
     this.players.forEach(p => { p.mood = null; });
     this.emit('setStart', { setNo: this.setNo });
     this.resetRally(first);
+    this.apitoInicio(); // 5.0: apito de início também no começo de cada set
   }
   // 5.0: tempo técnico oficial (1 por dupla na partida, no Campeonato)
   useTempo(ti) { if (!(this.tempos[ti] > 0)) return false; this.tempos[ti]--; this.emit('tempo', { team: ti }); return true; }
@@ -374,6 +392,15 @@ export class Match {
       else pl.update(dt, steer(pl, formationSpot(this, pl)));
     }
     this.checkFormationKeys();
+
+    // 5.0: esperando o apito de início: ninguém saca (o tempo da CPU para sacar conta depois do apito)
+    if (this.apitoEspera > 0) {
+      this.apitoEspera -= dt;
+      this.timer = 0;
+      sv.update(dt, null);
+      this.ball.hold(this.serveBallPos());
+      return;
+    }
 
     if (this.pendingServe) {
       sv.update(dt, null);
@@ -1189,7 +1216,7 @@ export class Match {
       pl.meter = Math.max(0, pl.meter - (pl.swing && pl.swing.cost != null ? pl.swing.cost : SPECIAL.max));
       this.timeScale = 0.3;
       this.slowT = 0.55;
-      this.emit('special', { player: pl, move: mv });
+      this.emit('special', { player: pl, move: mv, tipo: typeOfSpecial(mv.id) || (mv.defense ? 'defesa' : 'ataque') }); // 5.0: o tipo escolhe o som (src/audio.js)
       if (res.toMate) {
         const L = (V5.defesaEspecial || {})[SLOTS[pl.swing && pl.swing.slot] ? SLOTS[pl.swing.slot].nivel : 100] || {};
         res.toMate.setBonus = { team: pl.team, bonus: +(L.bonus ?? 0.5), hitbox: +(L.hitbox ?? 1.3) };

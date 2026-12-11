@@ -625,18 +625,18 @@ export default {
       }
     },
     "zeBica": {
-      "name": "Zé da Bica",
-      "skin": "#8a5634",
-      "hairStyle": "curly",
+      "name": "Caio",
+      "skin": "#e8b48a",
+      "hairStyle": "careca",
       "hairColor": "#1b1310",
-      "headwear": "cap",
+      "headwear": "none",
       "hatColor": "#1d5cff",
       "topStyle": "regata",
       "topColor": "#1d5cff",
       "shortsStyle": "lisa",
       "shortsColor": "#ffcf2e",
       "wrist": "none",
-      "face": "none",
+      "face": "shades",
       "attack": "bicicleta",
       "defense": "sarrada",
       "stats": {

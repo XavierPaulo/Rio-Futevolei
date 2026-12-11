@@ -16,6 +16,9 @@ export const SLOTS = {
   d2: { tipo: 'defesa', nivel: 100, key: 'B', label: 'Defesa 100%', pad: 'RB' },
 };
 export const SLOT_KEYS = ['a1', 'a2', 'd1', 'd2'];
+// 5.0 (2026-12-10): todo atleta (jogador ou CPU) tem só 2 especiais, um de ataque e um de defesa;
+// o mesmo especial fica nos botões de 50% e 100% (o nível vem da barra). Estas são as linhas mostradas.
+export const TWO_SLOTS = ['a1', 'd1'];
 
 // ---------- 5.0: controle (editor da Partida → aba Controle) ----------
 // botões do controle pelo índice padrão do navegador (posição física, igual em qualquer marca)
@@ -109,7 +112,8 @@ export function drawSpecials(mates = []) {
     const list = pool.length ? pool : free;
     out[s] = list.length ? list[Math.floor(Math.random() * list.length)] : null;
   }
-  return { a1: out.a1, a2: out.a2, d1: out.d1, d2: out.d2 };
+  // 5.0 (2026-12-10): só 2 especiais por atleta — o de 100% de cada tipo vale também no 50%
+  return { a1: out.a2, a2: out.a2, d1: out.d2, d2: out.d2 };
 }
 
 // ---------- hitbox em 3 partes ----------

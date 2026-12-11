@@ -8,6 +8,11 @@ export const brands = createRegistry('brand', {
   name: { type: 'text', label: 'Nome' },
   product: { type: 'text', label: 'Produto' },
   logo: { type: 'choice', label: 'Logo', from: 'logos' },
+  font: { type: 'choice', label: 'Fonte do nome', from: 'brandFonts' },
+  outline: { type: 'number', label: 'Contorno do nome (px)', min: 0, max: 12 },
+  logoScale: { type: 'number', label: 'Tamanho do logo (%)', min: 20, max: 300 },
+  removeBg: { type: 'choice', label: 'Tirar o fundo da imagem', options: [false, true] },
+  logoOnly: { type: 'choice', label: 'Só o logo, sem o nome', options: [false, true] },
   colors: {
     type: 'group', label: 'Cores', fields: {
       bg: { type: 'color', label: 'Fundo' }, fg: { type: 'color', label: 'Nome' }, accent: { type: 'color', label: 'Detalhe' },

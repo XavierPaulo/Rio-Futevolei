@@ -6,7 +6,7 @@
 #   POST /api/golpes   { moves: { id: golpe }, models: { id: parametros }, hitbox, aiTreeText } grava
 #                      src/data/moves.js e src/data/trajectories.js (via tools/sync-moves.ps1),
 #                      src/data/hitbox.js e src/data/ai-tree.js (arvore de decisao da CPU)
-#   POST /api/dados/<atletas|marcas|itens|clima|partida|visual|teaser|artes|manual|musica|textos> { text } grava src/data/athletes.js, brands.js, items.js, weather.js, partida5.js, colagem.js, artes.js, manual.js, musica.js ou textos.js
+#   POST /api/dados/<atletas|marcas|itens|clima|partida|visual|teaser|artes|manual|musica|textos|personagens> { text } grava src/data/athletes.js, brands.js, items.js, weather.js, partida5.js, colagem.js, artes.js, manual.js, musica.js, textos.js ou personagens.js
 #   POST /api/imagem   { folder, id, dataUrl } grava uma imagem enviada em assets/<marcas|itens|artes>/ (hub: docs/index.html)
 # So aceita pedidos da propria pagina (mesma origem), nunca de outro site.
 param([int]$Port = 8765)
@@ -130,7 +130,7 @@ while ($listener.IsListening) {
             Send-Json $res 200 @{ ok = $true; path = "assets/$($data.folder)/$name" }
           } else {
             $kind = if ($rel -eq 'api/atletas') { 'atletas' } else { $rel.Substring(10) }
-            $files = @{ atletas = 'athletes.js'; marcas = 'brands.js'; itens = 'items.js'; clima = 'weather.js'; partida = 'partida5.js'; visual = 'colagem.js'; teaser = 'teaser.js'; artes = 'artes.js'; manual = 'manual.js'; musica = 'musica.js'; textos = 'textos.js' }
+            $files = @{ atletas = 'athletes.js'; marcas = 'brands.js'; itens = 'items.js'; clima = 'weather.js'; partida = 'partida5.js'; visual = 'colagem.js'; teaser = 'teaser.js'; artes = 'artes.js'; manual = 'manual.js'; musica = 'musica.js'; textos = 'textos.js'; personagens = 'personagens.js' }
             if (-not $files.ContainsKey($kind)) { throw "dados desconhecidos: $kind" }
             $text = if ($data.text) { $data.text } else { $data.athletesText }
             if (-not $text) { throw 'sem dados' }
@@ -145,6 +145,7 @@ while ($listener.IsListening) {
             if ($kind -eq 'manual' -and -not $chk.partes) { throw 'faltam partes' }
             if ($kind -eq 'musica' -and (-not $chk.abertura -or $null -eq $chk.menus)) { throw 'faltam abertura/menus' }
             if ($kind -eq 'textos' -and -not $chk.grupos) { throw 'faltam grupos' }
+            if ($kind -eq 'personagens' -and ($null -eq $chk.padrao -or $null -eq $chk.atletas)) { throw 'faltam padrao/atletas' }
             $tf = Join-Path $root "src\data\$($files[$kind])"
             $old = [IO.File]::ReadAllText($tf, $utf8)
             $m = [regex]::Match($old, '(?m)^export default') # a linha do export (nao um comentario que cite o nome)

@@ -38,6 +38,16 @@ export const CHARACTERS = {
     top: '#ffffff', topAccent: '#ff5a3c', shorts: '#ff5a3c', shortsAccent: '#ffffff',
     extra: 'freckles',
   },
+  // 5.0: Nando Nogueira (peças enviadas pelo autor em 11/12/2026, em assets/artes/nando-*.png): regata laranja,
+  // bermuda roxa, cabelo black e cavanhaque. Braços e pernas rubber hose, como o Tom. Ocupa a vaga do Pipoca na grade.
+  nando: {
+    id: 'nando', name: 'Nando Nogueira', special: 'pingoPipoca', color: '#ff6a1a',
+    stats: { forca: 5, agilidade: 7, precisao: 4, pique: 8 },
+    skin: '#7a4a28', skinShade: '#5a341a', eyes: '#1a1622',
+    hair: '#141014', hairHi: '#3a3036', hairStyle: 'buzz', beard: '#141014',
+    top: '#ff6a1a', topAccent: '#1a1622', topStyle: 'regata',
+    shorts: '#6a2a9a', shortsAccent: '#ff6a1a', shortsStyle: 'faixa',
+  },
   drauzio: {
     id: 'drauzio', name: 'Dráuzio', special: 'sarrada', color: '#e8281f',
     stats: { forca: 6, agilidade: 4, precisao: 7, pique: 7 },
@@ -80,6 +90,17 @@ export const CHARACTERS = {
     top: '#ff8a2e', topAccent: '#6b3a1e', topStyle: 'girafa',
     shorts: '#b8952a', shortsAccent: '#e3f230', shortsStyle: 'faixa',
     wrist: 'munhequeira', wristColor: '#e3f230',
+  },
+  // 5.0: Tom (peças enviadas pelo autor em 10/12/2026, em assets/artes/tom-*.png): regata amarela, bermuda
+  // azul, topete castanho. Braços e pernas "rubber hose" (dobram em curva, sem cotovelo e joelho): peças
+  // bracoInteiro e pernaInteira do editor de artes. Altura e atributos padrão. Ocupa a vaga da Dadá Girafa na grade.
+  tom: {
+    id: 'tom', name: 'Tom', special: 'pingoOmbro', color: '#ffe52e',
+    stats: { forca: 6, agilidade: 6, precisao: 6, pique: 6 },
+    skin: '#f0b96c', skinShade: '#d39a4e', eyes: '#1a1622',
+    hair: '#8b4a36', hairHi: '#b86e52', hairStyle: 'desgrenhado',
+    top: '#ffee22', topAccent: '#1a1622', topStyle: 'regata',
+    shorts: '#0a1eff', shortsAccent: '#ffee22', shortsStyle: 'faixa',
   },
   // Mestre Arcano (ref.: carta de tarô "FIM"): cartomante da praia, teatral e dramático.
   arcano: {
@@ -139,7 +160,7 @@ export const CHARACTERS = {
 // Grade da seleção: 12 vagas de atletas oficiais (as sem atleta ficam bloqueadas), embaixo as 6 vagas
 // dos jogadores criados (src/art/custom.js preenche CUSTOM_ROSTER) e a dupla de chefes.
 import { V5 } from '../v5.js';
-export const ROSTER = ['giulia', 'zefa', 'tubarao', 'pipoca', 'drauzio', 'varella', 'tito', 'dada', 'arcano', 'rosa', 'carneiro', 'pePato'];
+export const ROSTER = ['giulia', 'zefa', 'tubarao', 'nando', 'drauzio', 'varella', 'tito', 'tom', 'arcano', 'rosa', 'carneiro', 'pePato'];
 export const CUSTOM_ROSTER = [null, null, null, null, null, null];
 export const BOSSES = [null, null];
 

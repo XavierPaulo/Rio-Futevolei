@@ -57,7 +57,7 @@ const hud = new Hud();
 // golpes gravados no editor de golpes entram na hora, mesmo no meio da partida
 listenEditor(() => hud.toast('Golpes atualizados pelo editor'));
 const sfx = new Sfx();
-const music = new Music(); // 5.0: música dos menus (abertura na 1ª vez), até a partida começar
+const music = new Music(); // 5.0: música dos menus (tema toda vez que o jogo abre), até a tela Versus / a partida começar
 music.boot();
 const select = new SelectScreen(document.getElementById('hud'));
 const creator = new CreatorScreen(document.getElementById('hud'));
@@ -70,7 +70,7 @@ const joinScreen = new JoinScreen(document.getElementById('hud'), keyboard);
 let ports = {};
 
 const DEBUG_DEMO = new URLSearchParams(location.search).has('demo');
-const DEFAULT_TEAMS = [['giulia', 'zefa'], ['tubarao', 'pipoca']];
+const DEFAULT_TEAMS = [['giulia', 'zefa'], ['tubarao', 'nando']];
 
 let match;
 let game = { mode: 'solo', teams: DEFAULT_TEAMS }; // última partida configurada
@@ -614,6 +614,7 @@ function cpuDebug(dt) {
 }
 // 5.0 Teaser → MP4: na exportação o quadro é avançado à mão, com passo fixo (__rf.frameStep), e não pelo relógio
 let exportMode = false;
+let wasVs = false; // 5.0: a tela Versus acabou de aparecer?
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000);
@@ -621,7 +622,11 @@ function frame(now) {
   if (!exportMode) frameStep(dt);
 }
 function frameStep(dt) {
-  if (match && !match.demo && (mode === 'play' || mode === 'paused')) music.stop(); // 5.0: a partida começou: a música dos menus some
+  const vsScreen = mode === 'storyvs' || (mode === 'select' && select.phase === 'vs'); // 5.0: tela Versus (seleção ou história)
+  if (vsScreen && !wasVs) { sfx.unlock(); sfx.onEvent({ type: 'versus' }); } // 5.0: som da tela Versus (src/data/musica.js → efeitos.versus)
+  wasVs = vsScreen;
+  if (vsScreen || (match && !match.demo && (mode === 'play' || mode === 'paused'))) music.stop(); // 5.0: apareceu o Versus ou a partida começou: a música dos menus some num fade
+  else if (music.stoppedByMatch && (mode === 'menu' || mode === 'select' || mode === 'join' || mode === 'creator')) music.afterMatch(); // 5.0: de volta aos menus depois da partida: outra música
   menuPort.poll();
   for (const p of Object.values(ports)) p.poll();
   const escTapped = keyboard.tapped.has('Escape');
@@ -726,7 +731,7 @@ function frameStep(dt) {
     if (e.type === 'over' && match.camp) campOverT = 2.6;
     if (teaserEv) teaserEv(e);
     hud.onEvent(e, match);
-    sfx.onEvent(e);
+    sfx.onEvent(e, match); // 5.0: na partida de fundo, os apitos ficam de fora
     view.onEvent(e);
     if (e.type === 'over' && !match.demo && !match.story) mode = 'menu'; // menu de fim de jogo
   }

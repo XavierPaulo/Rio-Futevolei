@@ -5,6 +5,7 @@
 // A cabeça (cabelos, rosto, chapéus, acessórios) reaproveita o desenho cartoon,
 // então todas as opções do criador de atleta funcionam aqui também.
 import { drawChibiHead } from './chibi.js';
+import { rigDe } from './rig.js'; // 5.0 Personagens: juntas e tamanho das partes (aba Personagens)
 
 const INK = '#1a1622';
 const K = 1.6;            // escala das distâncias das poses
@@ -12,6 +13,9 @@ const K = 1.6;            // escala das distâncias das poses
 let HEAD = 0.43;          // escala da cabeça do cartoon (raio 46 → ~20 px)
 let OUTW = 1.3;           // espessura do contorno (metade da versão anterior)
 let HANDK = 1, FOOTK = 1, HEADOUT = 0.5, CARIC = null, BODY = 1, MUSC = 0, PEC = null; // PEC: peças trocadas por imagem (editor de artes) // MUSC: atleta sarado (0–1) // BODY: comprimento do tronco, pernas e braços
+// 5.0 Personagens: rig do atleta desenhado agora (src/art/rig.js): RG.partes[p] = { altura, largura }, RG.juntas[j] = { x, y }
+let RG = rigDe(null);
+const PT = p => RG.partes[p];
 const SHIFT = { x: 0.45, y: 0.55 }; // contorno mais grosso para baixo/trás (lado da sombra)
 const TAU = Math.PI * 2;
 
@@ -28,27 +32,32 @@ function shade(color, k) {
 }
 
 function skeleton(q) {
-  const P = V(q.rootX * K, -86 * BODY + q.rootY * K);
+  // 5.0 Personagens: comprimentos dos ossos × altura de cada parte; juntas deslocadas pelo rig
+  const J = RG.juntas, lc = PT('coxa').altura, ls = PT('canela').altura;
+  const drop = RG.pesNoChao ? ((1 - lc) * 42 + (1 - ls) * 40) * BODY : 0; // pés continuam na areia
+  const P = V(q.rootX * K + J.quadril.x, -86 * BODY + drop + q.rootY * K + J.quadril.y);
   const tu = V(Math.sin(q.torso), -Math.cos(q.torso));
-  const N = V(P.x + tu.x * 62 * BODY, P.y + tu.y * 62 * BODY);
-  const leg = (dx, L) => {
-    const hip = V(P.x + dx, P.y + 4);
-    const knee = from(hip, L.hip, 42 * BODY);
+  const TL = 62 * BODY * PT('tronco').altura;
+  const N = V(P.x + tu.x * TL, P.y + tu.y * TL);
+  const leg = (dx, L, o) => {
+    const hip = V(P.x + dx + o.x, P.y + 4 + o.y);
+    const knee = from(hip, L.hip, 42 * BODY * lc);
     const shin = L.hip - L.knee;
-    const ank = from(knee, shin, 40 * BODY);
-    const toe = V(ank.x + Math.cos(shin) * 13, ank.y - Math.sin(shin) * 13);
+    const ank = from(knee, shin, 40 * BODY * ls);
+    const ft = 13 * PT('pe').altura;
+    const toe = V(ank.x + Math.cos(shin) * ft, ank.y - Math.sin(shin) * ft);
     return { hip, knee, ank, toe };
   };
-  const arm = (dx, A) => {
-    const sh = V(N.x - tu.x * 6 + dx, N.y - tu.y * 6);
-    const el = from(sh, A.sh, 30 * BODY);
-    const ha = from(el, A.sh + A.el, 28 * BODY);
+  const arm = (dx, A, o) => {
+    const sh = V(N.x - tu.x * 6 + dx + o.x, N.y - tu.y * 6 + o.y);
+    const el = from(sh, A.sh, 30 * BODY * PT('braco').altura);
+    const ha = from(el, A.sh + A.el, 28 * BODY * PT('antebraco').altura);
     return { sh, el, ha };
   };
   const ha = q.torso + q.neck;
-  const hd = 22 * HEAD / 0.43; // cabeça maior fica mais longe do pescoço
+  const hd = 22 * HEAD / 0.43 * PT('pescoco').altura; // cabeça maior fica mais longe do pescoço
   const H = V(N.x + Math.sin(ha) * hd, N.y - Math.cos(ha) * hd);
-  const sk = { P, N, H, headAng: ha + q.bodyRot, legF: leg(5, q.legF), legB: leg(-5, q.legB), armF: arm(6, q.armF), armB: arm(-6, q.armB) };
+  const sk = { P, N, H, headAng: ha + q.bodyRot, legF: leg(5, q.legF, J.quadrilF), legB: leg(-5, q.legB, J.quadrilB), armF: arm(6, q.armF, J.ombroF), armB: arm(-6, q.armB, J.ombroB) };
   if (q.bodyRot) {
     const c = Math.cos(q.bodyRot), s = Math.sin(q.bodyRot);
     const C = V(P.x, P.y - 36 * K);
@@ -92,10 +101,10 @@ function part(ctx, outer, inner, color, { light = V(2.6, -2.4), shadow = 0.8 } =
 // 5.0 Artes: peça trocada por imagem (src/art/artes.js). A imagem fica em pé ao longo do osso a→b:
 // topo = a, base = b, cobrindo também a ponta arredondada (wa antes de a, wb depois de b).
 // t = { escala, x, y, giro } do editor de artes; back = membro de trás (um pouco mais escuro).
-function boneImg(ctx, pc, a, b, wa, wb, back) {
+function boneImg(ctx, pc, a, b, wa, wb, back, wk = 1) { // wk: largura da parte (aba Personagens)
   const { img, t } = pc, s = t.escala ?? 1;
   const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
-  const h = (L + wa + wb) * s, w = h * img.width / (img.height || 1);
+  const h = (L + wa + wb) * s, w = h * img.width / (img.height || 1) * wk;
   ctx.save();
   ctx.translate(a.x, a.y);
   ctx.rotate(Math.atan2(dy, dx) - Math.PI / 2 + (t.giro || 0) * Math.PI / 180);
@@ -104,14 +113,65 @@ function boneImg(ctx, pc, a, b, wa, wb, back) {
   ctx.restore();
 }
 // imagem centrada num ponto (cabeça, mão), girada pelo ângulo ang; size = lado da imagem com escala 1
-function pointImg(ctx, pc, c, ang, size, back) {
+function pointImg(ctx, pc, c, ang, size, back, sx = 1, sy = 1) { // sx/sy: largura/altura da parte (aba Personagens)
   const { img, t } = pc, s = t.escala ?? 1;
-  const h = size * s, w = h * img.width / (img.height || 1);
+  const h = size * s * sy, w = size * s * img.width / (img.height || 1) * sx;
   ctx.save();
   ctx.translate(c.x, c.y);
   ctx.rotate(ang + (t.giro || 0) * Math.PI / 180);
   if (back && 'filter' in ctx) ctx.filter = 'brightness(0.82)';
   ctx.drawImage(img, -w / 2 + (t.x || 0), -h / 2 + (t.y || 0), w, h);
+  ctx.restore();
+}
+
+// 5.0: membro "rubber hose" (peças bracoInteiro / pernaInteira): a imagem inteira, em pé (topo = a),
+// vai fatiada ao longo de uma curva que sai de a, passa pela articulação m (cotovelo/joelho das poses)
+// e chega em b — dobra como mangueira em vez de quebrar no cotovelo/joelho. wa/wb = pontas
+// arredondadas além de a e de b. Devolve a direção final da curva (para a mão).
+function hoseImg(ctx, pc, a, m, b, wa, wb, back, wk = 1) {
+  const { img, t } = pc, s = t.escala ?? 1;
+  const c = V(2 * m.x - (a.x + b.x) / 2, 2 * m.y - (a.y + b.y) / 2); // controle: a curva passa por m no meio
+  const N = 28, pts = [a];
+  for (let i = 1; i <= N; i++) { const u = i / N, v = 1 - u; pts.push(V(v * v * a.x + 2 * v * u * c.x + u * u * b.x, v * v * a.y + 2 * v * u * c.y + u * u * b.y)); }
+  const acc = [0];
+  for (let i = 1; i <= N; i++) acc.push(acc[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+  const Lc = acc[N] || 1;
+  const d0 = Math.atan2(c.y - a.y, c.x - a.x), d1 = Math.atan2(b.y - c.y, b.x - c.x);
+  // ponto e direção a uma distância u ao longo da curva (antes de a / depois de b: segue reto)
+  const at = u => {
+    if (u <= 0) return { p: V(a.x + Math.cos(d0) * u, a.y + Math.sin(d0) * u), ang: d0 };
+    if (u >= Lc) return { p: V(b.x + Math.cos(d1) * (u - Lc), b.y + Math.sin(d1) * (u - Lc)), ang: d1 };
+    let i = 1; while (acc[i] < u) i++;
+    const k = (u - acc[i - 1]) / ((acc[i] - acc[i - 1]) || 1), p = lerp(pts[i - 1], pts[i], k);
+    return { p, ang: Math.atan2(pts[i].y - pts[i - 1].y, pts[i].x - pts[i - 1].x) };
+  };
+  // a largura vem do membro esticado (não engorda nem afina ao dobrar)
+  const Lref = (Math.hypot(m.x - a.x, m.y - a.y) + Math.hypot(b.x - m.x, b.y - m.y) + wa + wb) * s;
+  const w = Lref * img.width / (img.height || 1) * wk, total = Lc + wa + wb, start = (Lc + wb - wa) / 2 - total * s / 2; // escala a partir do meio
+  const S = 32, sh = img.height / S, seg = total * s / S;
+  ctx.save();
+  if (back && 'filter' in ctx) ctx.filter = 'brightness(0.82)';
+  for (let i = 0; i < S; i++) {
+    const { p, ang } = at(start + (i + 0.5) * seg);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(ang - Math.PI / 2);
+    ctx.drawImage(img, 0, i * sh, img.width, sh, -w / 2, -seg * 0.65, w, seg * 1.3); // fatias sobrepostas: sem frestas na dobra
+    ctx.restore();
+  }
+  ctx.restore();
+  return d1;
+}
+// deslocamento X/Y do editor de artes (ombro/quadril do rubber hose), no sentido do tronco
+let TU = V(0, -1);
+// x = para a frente do tronco, y = para baixo ao longo do tronco
+const hoseShift = (p, t) => { const x = t.x || 0, y = t.y || 0; return V(p.x - TU.y * x - TU.x * y, p.y + TU.x * x - TU.y * y); };
+
+// 5.0 Personagens: desenha fn() esticado em volta do ponto c — sy ao longo da direção ang (0 = para baixo
+// na tela, como os ossos), sx na largura. Usado na mão e na cabeça desenhadas pelo jogo.
+function scaledAt(ctx, c, ang, sx, sy, fn) {
+  if (sx === 1 && sy === 1) return fn();
+  ctx.save();
+  ctx.translate(c.x, c.y); ctx.rotate(ang); ctx.scale(sx, sy); ctx.rotate(-ang); ctx.translate(-c.x, -c.y);
+  fn();
   ctx.restore();
 }
 
@@ -124,18 +184,21 @@ function drawLeg(ctx, L, ch, back) {
   const k = back ? 0.82 : 1;
   const skin = shade(ch.skin, k), shorts = shade(ch.shorts, k), acc = shade(ch.shortsAccent, k);
   const style = ch.shortsStyle || 'faixa';
-  const P = PEC || {};
+  const wc = PT('coxa').largura, wn = PT('canela').largura, wp = PT('pe').largura; // 5.0 Personagens: grossura
+  const P = PEC ? (back && PEC.peTras ? { ...PEC, pe: PEC.peTras } : PEC) : {}; // 5.0: pé de trás próprio, se enviado
+  // 5.0: rubber hose — a perna vem antes, para o pé ficar na frente dela (já traz a perna da bermuda)
+  if (P.pernaInteira) hoseImg(ctx, P.pernaInteira, hoseShift(L.hip, P.pernaInteira.t), L.knee, L.ank, 11 * wc, (5 + MUSC * 0.3) * wn, back, wc);
   if (P.pe) {
     // pé: deitado, calcanhar à esquerda e ponta à direita, ao longo de tornozelo→ponta
     const r = 5 * Math.sqrt(FOOTK), toe = FOOTK === 1 ? L.toe : lerp(L.ank, L.toe, FOOTK);
     ctx.save(); ctx.translate(L.ank.x, L.ank.y); ctx.rotate(Math.atan2(toe.y - L.ank.y, toe.x - L.ank.x));
-    const { img, t } = P.pe, s = t.escala ?? 1, len = (Math.hypot(toe.x - L.ank.x, toe.y - L.ank.y) + r * 2.2) * s, hh = len * img.height / (img.width || 1);
+    const { img, t } = P.pe, s = t.escala ?? 1, len = (Math.hypot(toe.x - L.ank.x, toe.y - L.ank.y) + r * 2.2) * s, hh = len * img.height / (img.width || 1) * wp;
     ctx.rotate((t.giro || 0) * Math.PI / 180);
     if (back && 'filter' in ctx) ctx.filter = 'brightness(0.82)';
     ctx.drawImage(img, -r * s + (t.x || 0), -hh / 2 + (t.y || 0), len, hh);
     ctx.restore();
   } else {
-  limb(ctx, L.ank, FOOTK === 1 ? L.toe : lerp(L.ank, L.toe, FOOTK), 5 * Math.sqrt(FOOTK), 4 * FOOTK, skin);
+  limb(ctx, L.ank, FOOTK === 1 ? L.toe : lerp(L.ank, L.toe, FOOTK), 5 * Math.sqrt(FOOTK) * wp, 4 * FOOTK * wp, skin);
   // 5.0 Colagem: pé de pato (nadadeira) calçado na areia (Seu Pé de Pato)
   if (ch.fins) {
     const dx = L.toe.x - L.ank.x, dy = L.toe.y - L.ank.y, Ln = Math.hypot(dx, dy) || 1, ux = dx / Ln, uy = dy / Ln, nx = -uy, ny = ux;
@@ -147,26 +210,36 @@ function drawLeg(ctx, L, ch, back) {
     for (const s of [-4, 0, 4]) { ctx.beginPath(); ctx.moveTo(L.toe.x + nx * s * 0.5, L.toe.y + ny * s * 0.5); ctx.lineTo(tip.x + nx * s, tip.y + ny * s); ctx.stroke(); }
   }
   }
-  if (P.canela) boneImg(ctx, P.canela, L.knee, L.ank, 7 + MUSC * 1.6, 5 + MUSC * 0.3, back);
-  else limb(ctx, L.knee, L.ank, 7 + MUSC * 1.6, 5 + MUSC * 0.3, skin); // panturrilha
-  if (P.coxa) { boneImg(ctx, P.coxa, L.hip, L.knee, 11, 7 + MUSC * 0.6, back); return; } // a coxa enviada já traz a bermuda
-  limb(ctx, L.hip, L.knee, 9.5 + MUSC * 1.6, 7 + MUSC * 0.6, skin);
+  if (P.pernaInteira) return;
+  if (P.canela) boneImg(ctx, P.canela, L.knee, L.ank, (7 + MUSC * 1.6) * wn, (5 + MUSC * 0.3) * wn, back, wn);
+  else limb(ctx, L.knee, L.ank, (7 + MUSC * 1.6) * wn, (5 + MUSC * 0.3) * wn, skin); // panturrilha
+  if (P.coxa) { boneImg(ctx, P.coxa, L.hip, L.knee, 11 * wc, (7 + MUSC * 0.6) * wc, back, wc); return; } // a coxa enviada já traz a bermuda
+  limb(ctx, L.hip, L.knee, (9.5 + MUSC * 1.6) * wc, (7 + MUSC * 0.6) * wc, skin);
   const end = lerp(L.hip, L.knee, style === 'sunga' ? 0.2 : 0.58);
-  limb(ctx, L.hip, end, 11, 10, shorts);
-  if (style === 'faixa') { ctx.strokeStyle = acc; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); const a = lerp(L.hip, end, 0.15); ctx.moveTo(a.x + 5, a.y); ctx.lineTo(end.x + 5, end.y); ctx.stroke(); }
-  if (style === 'florida') for (const t of [0.25, 0.55, 0.85]) { const p = lerp(L.hip, end, t); ctx.beginPath(); ctx.arc(p.x + (t > 0.5 ? 3 : -3), p.y, 2.2, 0, TAU); ctx.fillStyle = acc; ctx.fill(); }
+  limb(ctx, L.hip, end, 11 * wc, 10 * wc, shorts);
+  if (style === 'faixa') { ctx.strokeStyle = acc; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); const a = lerp(L.hip, end, 0.15); ctx.moveTo(a.x + 5 * wc, a.y); ctx.lineTo(end.x + 5 * wc, end.y); ctx.stroke(); }
+  if (style === 'florida') for (const t of [0.25, 0.55, 0.85]) { const p = lerp(L.hip, end, t); ctx.beginPath(); ctx.arc(p.x + (t > 0.5 ? 3 : -3) * wc, p.y, 2.2, 0, TAU); ctx.fillStyle = acc; ctx.fill(); }
 }
 
 function drawArm(ctx, A, ch, back, sleeve) {
   const k = back ? 0.82 : 1;
   const skin = shade(ch.skin, k);
-  const P = PEC || {};
-  if (P.antebraco) boneImg(ctx, P.antebraco, A.el, A.ha, 5.2 + MUSC * 1.2, 4.2 + MUSC * 0.4, back);
-  else limb(ctx, A.el, A.ha, 5.2 + MUSC * 1.2, 4.2 + MUSC * 0.4, skin);
+  const wb = PT('braco').largura, wa = PT('antebraco').largura, MO = PT('mao'); // 5.0 Personagens: grossura e mão
+  const P = PEC ? (back && PEC.maoTras ? { ...PEC, mao: PEC.maoTras } : PEC) : {}; // 5.0: mão de trás própria, se enviada
+  if (P.bracoInteiro) { // 5.0: rubber hose — braço inteiro em curva e a mão na ponta, na direção do fim da curva
+    // os dois ombros saem do mesmo buraco da regata (o de trás fica 12 px atrás no esqueleto)
+    const bt = P.bracoInteiro.t, end = hoseImg(ctx, P.bracoInteiro, hoseShift(A.sh, back ? { x: (bt.x || 0) + 12, y: bt.y } : bt), A.el, A.ha, (6.4 + MUSC * 1.9) * wb, (4.2 + MUSC * 0.4) * wa, back, wb);
+    const hr = 5.6 * HANDK, hand = capsule(A.ha, A.ha, hr, hr), handO = capsule(A.ha, A.ha, hr + OUTW, hr + OUTW);
+    if (P.mao) pointImg(ctx, P.mao, A.ha, end - Math.PI / 2, (hr + OUTW) * 2.4, back, MO.largura, MO.altura);
+    else scaledAt(ctx, A.ha, end - Math.PI / 2, MO.largura, MO.altura, () => part(ctx, handO, hand, skin));
+    return;
+  }
+  if (P.antebraco) boneImg(ctx, P.antebraco, A.el, A.ha, (5.2 + MUSC * 1.2) * wa, (4.2 + MUSC * 0.4) * wa, back, wa);
+  else limb(ctx, A.el, A.ha, (5.2 + MUSC * 1.2) * wa, (4.2 + MUSC * 0.4) * wa, skin);
   // braço de academia: mais grosso no meio (bíceps), afinando no cotovelo
-  if (P.braco) boneImg(ctx, P.braco, A.sh, A.el, 6.4 + MUSC * 1.9, 5.2 + MUSC * 0.7, back);
-  else if (MUSC > 0) { const mid = lerp(A.sh, A.el, 0.45); limb(ctx, mid, A.el, 6.4 + MUSC * 1.9, 5.2 + MUSC * 0.7, skin); limb(ctx, A.sh, mid, 6.4 + MUSC * 1.4, 6.4 + MUSC * 1.9, skin); }
-  else limb(ctx, A.sh, A.el, 6.4, 5.2, skin);
+  if (P.braco) boneImg(ctx, P.braco, A.sh, A.el, (6.4 + MUSC * 1.9) * wb, (5.2 + MUSC * 0.7) * wb, back, wb);
+  else if (MUSC > 0) { const mid = lerp(A.sh, A.el, 0.45); limb(ctx, mid, A.el, (6.4 + MUSC * 1.9) * wb, (5.2 + MUSC * 0.7) * wb, skin); limb(ctx, A.sh, mid, (6.4 + MUSC * 1.4) * wb, (6.4 + MUSC * 1.9) * wb, skin); }
+  else limb(ctx, A.sh, A.el, 6.4 * wb, 5.2 * wb, skin);
   // 5.0 Colagem: tatuagem de traço no braço da frente (punk)
   if (!back && ch.tattoo && !P.braco) {
     const c = lerp(A.sh, A.el, 0.45), dx = A.el.x - A.sh.x, dy = A.el.y - A.sh.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
@@ -176,13 +249,14 @@ function drawArm(ctx, A, ch, back, sleeve) {
   }
   // mão
   const hr = 5.6 * HANDK, hand = capsule(A.ha, A.ha, hr, hr), handO = capsule(A.ha, A.ha, hr + OUTW, hr + OUTW);
-  if (P.mao) pointImg(ctx, P.mao, A.ha, Math.atan2(A.ha.y - A.el.y, A.ha.x - A.el.x) - Math.PI / 2, (hr + OUTW) * 2.4, back);
-  else part(ctx, handO, hand, skin);
+  const hAng = Math.atan2(A.ha.y - A.el.y, A.ha.x - A.el.x) - Math.PI / 2;
+  if (P.mao) pointImg(ctx, P.mao, A.ha, hAng, (hr + OUTW) * 2.4, back, MO.largura, MO.altura);
+  else scaledAt(ctx, A.ha, hAng, MO.largura, MO.altura, () => part(ctx, handO, hand, skin));
   if (P.braco) return; // o braço enviado já traz a manga; antebraço enviado traz os acessórios do pulso
-  if (sleeve) limb(ctx, A.sh, lerp(A.sh, A.el, 0.5), 8, 7.5, shade(ch.top, k));
+  if (sleeve) limb(ctx, A.sh, lerp(A.sh, A.el, 0.5), 8 * wb, 7.5 * wb, shade(ch.top, k));
   if (!back && ch.wrist && !P.antebraco) {
     const w = ch.wristColor || ch.topAccent;
-    if (ch.wrist === 'munhequeira') limb(ctx, lerp(A.el, A.ha, 0.62), lerp(A.el, A.ha, 0.88), 6.2, 5.6, w);
+    if (ch.wrist === 'munhequeira') limb(ctx, lerp(A.el, A.ha, 0.62), lerp(A.el, A.ha, 0.88), 6.2 * wa, 5.6 * wa, w);
     else if (ch.wrist === 'spikes') {
       // 5.0 Colagem: pulseira de spikes (Tito)
       const a = lerp(A.el, A.ha, 0.6), b = lerp(A.el, A.ha, 0.86);
@@ -206,11 +280,12 @@ function drawTorso(ctx, sk, ch) {
   const { P, N } = sk;
   if (PEC && PEC.tronco) { // tronco enviado: blusa, bermuda e acessórios do peito vêm na imagem
     const L = Math.hypot(N.x - P.x, N.y - P.y) || 1;
-    boneImg(ctx, PEC.tronco, N, P, L * 0.04, L * 0.1);
+    boneImg(ctx, PEC.tronco, N, P, L * 0.04, L * 0.1, false, PT('tronco').largura);
     return;
   }
   const d = V(N.x - P.x, N.y - P.y), L = Math.hypot(d.x, d.y) || 1;
-  const n = V(-d.y / L, d.x / L);
+  const wt = PT('tronco').largura; // 5.0 Personagens: largura do tronco (todas as medidas de lado a lado)
+  const n = V(-d.y / L * wt, d.x / L * wt);
   const ring = (ws, extra = 0) => {
     // contorno do tronco: [k, meia largura] de baixo para cima, arredondado
     const left = ws.map(([k, w]) => V(P.x + d.x * k + n.x * (w + extra), P.y + d.y * k + n.y * (w + extra)));
@@ -282,21 +357,38 @@ function drawTorso(ctx, sk, ch) {
   }
 }
 
-function drawHead(ctx, ch, sk, face, time) {
-  // pescoço
-  limb(ctx, sk.N, lerp(sk.N, sk.H, 0.7), 5, 5, shade(ch.skin, 0.88));
-  if (PEC && PEC.cabeca) { pointImg(ctx, PEC.cabeca, sk.H, sk.headAng, 46 * HEAD * 2.6); return; } // cabeça enviada (cabelo, rosto e chapéu)
-  ctx.save();
-  ctx.translate(sk.H.x, sk.H.y);
-  ctx.scale(HEAD, HEAD);
-  drawChibiHead(ctx, ch, sk.headAng, face, time, HEADOUT, CARIC); // contorno da cabeça pela metade, como o corpo
-  ctx.restore();
+// 5.0 Personagens: o pescoço é desenhado atrás do tronco e sai dele a "encaixe" (padrão 25%) do próprio
+// comprimento, contando da base para cima: a base fica escondida atrás da gola, sem ponta solta no ombro.
+function drawNeck(ctx, ch, sk) {
+  const PN = PT('pescoco'), wn = PN.largura, e = Math.max(0, Math.min(0.6, PN.encaixe ?? 0.25));
+  const top = lerp(sk.N, sk.H, 0.7), k = e / (1 - e);
+  const base = V(sk.N.x + (sk.N.x - top.x) * k, sk.N.y + (sk.N.y - top.y) * k); // N fica a e do comprimento, a partir da base
+  if (PEC && PEC.pescoco) boneImg(ctx, PEC.pescoco, top, base, 5, 1, false, wn); // 5.0: pescoço enviado no editor de artes
+  else limb(ctx, base, top, 5 * wn, 5 * wn, shade(ch.skin, 0.88));
 }
+
+function drawHead(ctx, ch, sk, face, time) {
+  const CB = PT('cabeca'); // 5.0 Personagens
+  if (PEC && PEC.cabeca) { pointImg(ctx, PEC.cabeca, sk.H, sk.headAng, 46 * HEAD * 2.6, false, CB.largura, CB.altura); return; } // cabeça enviada (cabelo, rosto e chapéu)
+  // altura/largura da cabeça: esticada ao longo do eixo da cabeça (ângulo + π: a cabeça "aponta" para cima)
+  scaledAt(ctx, sk.H, sk.headAng + Math.PI, CB.largura, CB.altura, () => {
+    ctx.save();
+    ctx.translate(sk.H.x, sk.H.y);
+    ctx.scale(HEAD, HEAD);
+    drawChibiHead(ctx, ch, sk.headAng, face, time, HEADOUT, CARIC); // contorno da cabeça pela metade, como o corpo
+    ctx.restore();
+  });
+}
+
+// 5.0 Personagens: esqueleto do último atleta desenhado ({ sk: pontos, m: matriz do desenho → pixels do canvas, rig })
+let ULT = null;
+export const ultimoEsqueleto = () => ULT;
 
 // Desenha o atleta no estilo Pincel. Mesma assinatura do drawChibi.
 // opts (estilo Colagem): { cabeca, contorno, contornoCabeca, maos, pes, rosto } — versão caricata
 export function drawBrush(ctx, ch, pose, time, opts = null) {
   const o = opts || {};
+  RG = o.rig || rigDe(ch && ch.id); // 5.0 Personagens: rig deste atleta (padrão + ajustes próprios)
   HEAD = o.cabeca ?? 0.43; OUTW = o.contorno ?? 1.3; HEADOUT = o.contornoCabeca ?? 0.5; HANDK = o.maos ?? 1; FOOTK = o.pes ?? 1; CARIC = o.rosto || null; BODY = o.corpo ?? 1; MUSC = o.musculo ?? 0; PEC = o.pecas || null;
   const W = ctx.canvas.width;
   ctx.clearRect(0, 0, W, W);
@@ -305,9 +397,12 @@ export function drawBrush(ctx, ch, pose, time, opts = null) {
   ctx.scale(W / 256, W / 256);
   ctx.lineJoin = 'round';
   const sk = skeleton(pose);
+  ULT = { sk, m: ctx.getTransform(), rig: RG, id: ch && ch.id }; // 5.0 Personagens: o editor desenha as juntas por cima
+  TU = V(Math.sin(pose.torso + pose.bodyRot), -Math.cos(pose.torso + pose.bodyRot)); // 5.0: sentido do tronco (ombro/quadril do rubber hose)
   const sleeve = ch.topStyle === 'camiseta';
   drawArm(ctx, sk.armB, ch, true, sleeve);
   drawLeg(ctx, sk.legB, ch, true);
+  drawNeck(ctx, ch, sk); // 5.0 Personagens: atrás do tronco
   drawTorso(ctx, sk, ch);
   const legOnTop = pose.legF.hip > 1.6 || pose.legF.hip < -1.8 || Math.abs(pose.bodyRot) > 1.2;
   if (!legOnTop) drawLeg(ctx, sk.legF, ch, false);

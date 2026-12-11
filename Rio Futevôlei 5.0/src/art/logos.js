@@ -260,13 +260,54 @@ function logoImage(src) {
   }
   return img.complete && img.naturalWidth ? img : null;
 }
+// 5.0: "tirar o fundo" (brand.removeBg): para imagem sem transparência (JPG), apaga o fundo liso que
+// encosta nas bordas (cor do canto, com tolerância), preenchendo a partir das bordas: o branco de dentro
+// do logo continua. Feito uma vez por imagem e guardado num canvas.
+const cutouts = new Map();
+function cutout(img, src) {
+  let c = cutouts.get(src);
+  if (c) return c;
+  const w = img.naturalWidth, h = img.naturalHeight;
+  c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  try {
+    const d = g.getImageData(0, 0, w, h), px = d.data;
+    const r0 = px[0], g0 = px[1], b0 = px[2], tol = 60 * 60 * 3;
+    const near = i => { const dr = px[i] - r0, dg = px[i + 1] - g0, db = px[i + 2] - b0; return px[i + 3] > 0 && dr * dr + dg * dg + db * db <= tol; };
+    const seen = new Uint8Array(w * h), stack = [];
+    for (let x = 0; x < w; x++) stack.push(x, (h - 1) * w + x);
+    for (let y = 0; y < h; y++) stack.push(y * w, y * w + w - 1);
+    while (stack.length) {
+      const p = stack.pop();
+      if (seen[p]) continue;
+      seen[p] = 1;
+      if (!near(p * 4)) continue;
+      px[p * 4 + 3] = 0;
+      const x = p % w;
+      if (x > 0) stack.push(p - 1);
+      if (x < w - 1) stack.push(p + 1);
+      if (p >= w) stack.push(p - w);
+      if (p < w * (h - 1)) stack.push(p + w);
+    }
+    g.putImageData(d, 0, 0);
+  } catch { /* imagem de outra origem: fica como está */ }
+  cutouts.set(src, c);
+  return c;
+}
+function brandImage(brand) {
+  const img = brand.image ? logoImage(brand.image) : null;
+  if (!img || !brand.removeBg) return img;
+  const c = cutout(img, brand.image);
+  return Object.assign(c, { naturalWidth: c.width, naturalHeight: c.height });
+}
 
 // Desenha o logo da marca no quadrado (x, y, s): a imagem enviada, senão o desenho; logo desconhecido
 // (ou imagem ainda carregando): a inicial do nome.
 export function drawLogo(g, brand, x, y, s) {
   g.save();
   g.translate(x, y);
-  const img = brand.image ? logoImage(brand.image) : null;
+  const img = brandImage(brand);
   const paint = brand.image ? null : LOGOS[brand.logo];
   if (img) {
     const k = Math.min(s / img.naturalWidth, s / img.naturalHeight);
@@ -281,7 +322,58 @@ export function drawLogo(g, brand, x, y, s) {
   g.restore();
 }
 
-// Placa / faixa: fundo da marca, logo à esquerda, nome e produto à direita.
+// 5.0: fontes que a marca pode usar no nome (as do jogo, em vendor/fonts, e algumas do sistema).
+// [rótulo, peso + família do canvas]; a marca guarda o id em brand.font (sem font = Lilita One).
+export const BRAND_FONTS = {
+  lilita: ['Lilita One (padrão)', "400 {s}px 'Lilita One', 'Arial Black', sans-serif"],
+  fredoka: ['Fredoka', "700 {s}px 'Fredoka', 'Lilita One', sans-serif"],
+  nunito: ['Nunito Black', "900 {s}px 'Nunito', 'Arial Black', sans-serif"],
+  marker: ['Permanent Marker', "400 {s}px 'Permanent Marker', 'Lilita One', sans-serif"],
+  caveat: ['Caveat (manuscrita)', "700 {s}px 'Caveat', cursive"],
+  patrick: ['Patrick Hand', "400 {s}px 'Patrick Hand', cursive"],
+  impact: ['Impact', "400 {s}px Impact, 'Arial Black', sans-serif"],
+  arialblack: ['Arial Black', "900 {s}px 'Arial Black', Arial, sans-serif"],
+  georgia: ['Georgia (serifada)', "700 {s}px Georgia, 'Times New Roman', serif"],
+};
+export const brandFont = (brand, size) => (BRAND_FONTS[brand.font] || BRAND_FONTS.lilita)[1].replace('{s}', size);
+// contorno do nome: brand.outline = px visíveis na placa com o nome em tamanho cheio (0 = sem contorno);
+// acompanha o tamanho da letra (nome longo encolhe, contorno também)
+export const BRAND_OUTLINE = 4;
+function nameText(g, brand, size, x, y) {
+  const px = brand.outline ?? BRAND_OUTLINE;
+  if (px > 0) { g.lineWidth = 2 * px * size / 68; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText(brand.name, x, y); }
+  g.fillStyle = brand.colors.fg; g.fillText(brand.name, x, y);
+}
+// fonte do nome: diminui até caber na largura tw
+function fitName(g, brand, size, tw) {
+  g.font = brandFont(brand, size);
+  while (g.measureText(brand.name).width > tw && size > 8) { size -= 1; g.font = brandFont(brand, size); }
+  return size;
+}
+// 5.0: zoom do logo (brand.logoScale, em %: 100 = normal) e logo no quadrado de centro (cx, cy) e lado s.
+// Imagem enviada: só o que ela mostra (o transparente fica transparente, sem o círculo claro atrás);
+// desenho do jogo: no círculo claro, que destaca do fundo.
+export const logoZoom = brand => Math.max(20, Math.min(300, brand.logoScale ?? 100)) / 100;
+function logoBadge(g, brand, cx, cy, s) {
+  s *= logoZoom(brand);
+  if (!brand.image) { circle(g, cx, cy, s * 0.5); g.fillStyle = 'rgba(255,255,255,0.85)'; g.fill(); }
+  const k = brand.image ? 1 : 0.84;
+  drawLogo(g, brand, cx - s * k / 2, cy - s * k / 2, s * k);
+}
+// só o logo (brand.logoOnly): imagem enviada ocupa a área toda (cabe um logo largo, com nome escrito);
+// desenho do jogo vai no círculo claro, centralizado
+export function drawLogoCentered(g, brand, x, y, w, h) {
+  const img = brandImage(brand);
+  if (img) {
+    const k = Math.min(w / img.naturalWidth, h / img.naturalHeight) * logoZoom(brand);
+    const iw = img.naturalWidth * k, ih = img.naturalHeight * k;
+    g.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+    return;
+  }
+  logoBadge(g, brand, x + w / 2, y + h / 2, Math.min(w, h));
+}
+
+// Placa / faixa: fundo da marca, logo à esquerda, nome e produto à direita (ou só o logo, no centro).
 export function drawBrandStrip(g, brand, w, h, { border = true } = {}) {
   const c = brand.colors;
   g.clearRect(0, 0, w, h);
@@ -289,21 +381,33 @@ export function drawBrandStrip(g, brand, w, h, { border = true } = {}) {
   // faixa de destaque embaixo
   g.fillStyle = c.accent; g.fillRect(0, h * 0.88, w, h * 0.12);
   const pad = h * 0.08, ls = h - pad * 2;
-  // logo num círculo claro para destacar do fundo
-  circle(g, pad + ls / 2, h / 2, ls * 0.5); g.fillStyle = 'rgba(255,255,255,0.85)'; g.fill();
-  drawLogo(g, brand, pad + ls * 0.08, pad + ls * 0.08, ls * 0.84);
-  // nome (diminui até caber) e produto
-  const tx = pad * 2 + ls, tw = w - tx - pad;
-  let size = h * 0.5;
-  g.font = `${size}px 'Lilita One', 'Arial Black', sans-serif`;
-  while (g.measureText(brand.name).width > tw && size > 8) { size -= 2; g.font = `${size}px 'Lilita One', 'Arial Black', sans-serif`; }
-  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  g.lineWidth = size * 0.12; g.strokeStyle = INK; g.lineJoin = 'round';
-  g.strokeText(brand.name, tx + tw / 2, h * 0.56);
-  g.fillStyle = c.fg; g.fillText(brand.name, tx + tw / 2, h * 0.56);
-  g.font = `900 ${h * 0.15}px 'Nunito', sans-serif`;
-  g.fillStyle = c.fg; g.globalAlpha = 0.85;
-  g.fillText(brand.product.toUpperCase(), tx + tw / 2, h * 0.8);
-  g.globalAlpha = 1;
+  if (brand.logoOnly) {
+    drawLogoCentered(g, brand, pad * 2, pad, w - pad * 4, h * 0.88 - pad * 1.5);
+  } else {
+    // logo à esquerda (desenho do jogo num círculo claro para destacar do fundo)
+    logoBadge(g, brand, pad + ls / 2, h / 2, ls);
+    // nome (diminui até caber) e produto
+    const tx = pad * 2 + ls, tw = w - tx - pad;
+    const size = fitName(g, brand, h * 0.5, tw);
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    nameText(g, brand, size, tx + tw / 2, h * 0.56);
+    g.font = `900 ${h * 0.15}px 'Nunito', sans-serif`;
+    g.fillStyle = c.fg; g.globalAlpha = 0.85;
+    g.fillText(brand.product.toUpperCase(), tx + tw / 2, h * 0.8);
+    g.globalAlpha = 1;
+  }
   if (border) { g.lineWidth = h * 0.06; g.strokeStyle = INK; g.strokeRect(0, 0, w, h); }
+}
+
+// Bandeirinha da rede: logo em cima, nome embaixo (ou só o logo, maior e centralizado).
+export function drawBrandFlag(g, brand, w, h) {
+  const c = brand.colors;
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = c.bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = c.accent; g.fillRect(0, h * 0.9, w, h * 0.1);
+  if (brand.logoOnly) { drawLogoCentered(g, brand, w * 0.08, h * 0.06, w * 0.84, h * 0.78); return; }
+  logoBadge(g, brand, w / 2, h * 0.36, h * 0.62);
+  const size = fitName(g, brand, h * 0.2, w * 0.92);
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  nameText(g, brand, size, w / 2, h * 0.84);
 }

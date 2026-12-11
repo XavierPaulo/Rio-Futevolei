@@ -19,7 +19,7 @@
     <div>
       <a class="back" href="index.html">← Editores</a>
       <h1>Editor de <span>Música</span> 5.0</h1>
-      <p class="kicker">A música que toca desde a abertura do jogo e segue pelos menus até a partida começar. Grave e recarregue o jogo para ouvir.</p>
+      <p class="kicker">A música que toca desde a abertura do jogo e segue pelos menus até a partida começar, e os sons de efeito trocados por arquivo. Grave e recarregue o jogo para ouvir.</p>
     </div>
     <div class="tools">
       <span class="status" id="status"><i></i><span>carregando…</span></span>
@@ -31,7 +31,6 @@
 </div>
 <script type="module">
 import MUSICA from '../src/data/musica.js';
-import { ABERTURA_KEY } from '../src/music.js';
 import { clone, saver, row, text, num, check, button } from './editores.js';
 
 const original = JSON.stringify(MUSICA);
@@ -71,36 +70,54 @@ function render() {
   ed.innerHTML = '';
 
   const ab = document.createElement('section'); ab.className = 'card';
-  ab.innerHTML = '<h4>Abertura (só na primeira vez que o jogo roda)</h4>';
+  ab.innerHTML = '<h4>Música tema (toda vez que o jogo abre)</h4>';
   ab.append(row('Arquivo', songRow(data.abertura), true));
-  let heard = false; try { heard = !!localStorage.getItem(ABERTURA_KEY); } catch { /* sem armazenamento */ }
-  const st = document.createElement('p'); st.className = 'hint';
-  st.textContent = heard ? 'Neste navegador a abertura já tocou: nas próximas vezes toca uma das músicas de menus.' : 'Neste navegador a abertura ainda não tocou: ela toca na próxima vez que o jogo abrir.';
-  const again = button('Tocar a abertura de novo na próxima vez', () => { try { localStorage.removeItem(ABERTURA_KEY); } catch { /* ignora */ } render(); });
-  again.disabled = !heard;
-  const ln = document.createElement('div'); ln.className = 'inline'; ln.append(again, stopBtn());
-  ab.append(st, ln);
+  const ln = document.createElement('div'); ln.className = 'inline'; ln.append(stopBtn());
+  ab.append(ln);
   const h1 = document.createElement('p'); h1.className = 'hint';
-  h1.textContent = 'Começa com a tela de abertura e o menu inicial e some num fade quando a partida começa. Coloque o MP3 na pasta assets/musica/ do jogo e escreva o caminho (ex.: assets/musica/abertura.mp3). O navegador só libera o som depois do primeiro clique ou tecla.';
+  h1.textContent = 'Toca sempre que o jogo é aberto, desde a tela de abertura e o menu inicial, e some num fade quando aparece a tela Versus (ou quando a partida começa, onde não há Versus). Coloque o MP3 na pasta assets/musica/ do jogo e escreva o caminho (ex.: assets/musica/abertura.mp3). O navegador só libera o som depois do primeiro clique ou tecla.';
   ab.append(h1);
 
   const mn = document.createElement('section'); mn.className = 'card';
-  mn.innerHTML = '<h4>Músicas dos menus (nas outras vezes)</h4>';
-  if (!data.menus.length) { const e = document.createElement('p'); e.className = 'hint'; e.textContent = 'Nenhuma ainda: depois da primeira vez, os menus ficam sem música.'; mn.append(e); }
+  mn.innerHTML = '<h4>Músicas dos menus (depois de uma partida)</h4>';
+  if (!data.menus.length) { const e = document.createElement('p'); e.className = 'hint'; e.textContent = 'Nenhuma ainda: depois de uma partida, os menus ficam sem música.'; mn.append(e); }
   data.menus.forEach((m, i) => mn.append(songRow(m, () => { data.menus.splice(i, 1); changed(); render(); })));
   mn.append(button('+ Nova música', () => { data.menus.push({ arquivo: 'assets/musica/', ligada: true }); changed(); render(); }));
   const h2 = document.createElement('p'); h2.className = 'hint';
-  h2.textContent = 'Cada vez que o jogo abre, uma das músicas ligadas é sorteada e toca pelos menus até a partida começar.';
+  h2.textContent = 'Depois de cada partida, ao voltar aos menus, uma das músicas ligadas é sorteada e toca até a próxima partida começar.';
   mn.append(h2);
 
   const gl = document.createElement('section'); gl.className = 'card';
   gl.innerHTML = '<h4>Som</h4>';
   gl.append(
     row('Volume (0 a 1)', num(data.volume ?? 0.7, v => { data.volume = v; if (player) player.volume = v; changed(); }, { min: 0, max: 1, step: 0.05 })),
-    row('Fade ao começar a partida (s)', num(data.fade ?? 1.5, v => { data.fade = v; changed(); }, { min: 0, max: 10, step: 0.1 })),
+    row('Fade na tela Versus / ao começar a partida (s)', num(data.fade ?? 1.5, v => { data.fade = v; changed(); }, { min: 0, max: 10, step: 0.1 })),
     row('Repetir', check('Volta ao início se a música acabar antes da partida', data.repetir !== false, v => { data.repetir = v; changed(); })),
   );
-  ed.append(ab, mn, gl);
+  // 5.0: sons de efeito por arquivo (especial de ataque e de defesa)
+  data.efeitos = data.efeitos || {};
+  const fx = document.createElement('section'); fx.className = 'card';
+  fx.innerHTML = '<h4>Efeitos sonoros</h4>';
+  for (const [k, nome] of [['especialAtaque', 'Especial de ataque'], ['especialDefesa', 'Especial de defesa'],
+    ['apitoInicio', 'Apito de início'], ['apitoFim', 'Apito de fim'], ['apitoPonto', 'Apito de ponto'], ['versus', 'Tela Versus']]) {
+    const ef = data.efeitos[k] = data.efeitos[k] || { arquivo: '', ligada: false, volume: 1 };
+    const box = document.createElement('div'); box.className = 'song';
+    box.append(
+      text(ef.arquivo, v => { ef.arquivo = v.trim(); changed(); }, { max: 120 }),
+      check('Ligado', ef.ligada !== false, v => { ef.ligada = v; changed(); }),
+      button('▶ Ouvir', () => { listen(ef.arquivo); if (player) player.volume = Math.max(0, Math.min(1, ef.volume ?? 1)); }),
+      stopBtn(),
+    );
+    fx.append(
+      row(nome, box, true),
+      row('Volume do ' + nome.toLowerCase() + ' (0 a 1)', num(ef.volume ?? 1, v => { ef.volume = v; changed(); }, { min: 0, max: 1, step: 0.05 })),
+    );
+    if (k === 'apitoInicio') fx.append(row('Espera para liberar o saque depois do apito de início (s)', num(ef.esperaSaque ?? 1.5, v => { ef.esperaSaque = v; changed(); }, { min: 0, max: 10, step: 0.1 })));
+  }
+  const h3 = document.createElement('p'); h3.className = 'hint';
+  h3.textContent = 'Especiais: toca quando sai um especial daquele tipo (de qualquer atleta, CPU também), no lugar do som sintetizado. Apito de início: no começo da partida e de cada set; ninguém saca até passar a espera (apito desligado = sem espera). Apito de fim: quando a partida termina. Apito de ponto: a cada ponto (no ponto que encerra a partida toca só o de fim). Tela Versus: quando ela aparece, antes da partida. Os apitos não tocam na partida de fundo dos menus nem no treino do Tutorial (o de ponto toca no treino). Coloque o arquivo (WAV, MP3 ou OGG) na pasta assets/sons/ do jogo e escreva o caminho. Desligado ou sem arquivo, volta o som de antes.';
+  fx.append(h3);
+  ed.append(ab, mn, gl, fx);
 }
 render();
 </script>
