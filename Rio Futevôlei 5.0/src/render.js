@@ -8,6 +8,7 @@ import { poseFor } from './art/poses.js';
 import { settings } from './ui/settings.js';
 import { CameraRig } from './engine/camera.js';
 import { MOVES, pickMove, subareasFor, aimCell } from './moves.js';
+import { Torcida } from './scene/torcida.js'; // 5.0: público no fundo (andando e assistindo)
 
 // tamanho do plano do personagem (m) e onde ficam os pés no desenho (px do fundo)
 const SPRITE = { cartoon: { size: 2.5, feet: 10 }, caneta: { size: 3.05, feet: 8 }, pincel: { size: 3.05, feet: 8 }, colagem: { size: 3.05, feet: 8 } };
@@ -179,6 +180,8 @@ export class Renderer {
     }
     this.trailHist = [];
     this.buildTilt();
+    // 5.0: público no fundo da quadra (src/data/partida5.js → publico)
+    this.torcida = new Torcida(this.root, match, spr, this.shadowTex);
   }
 
   // ---------- Modo Tilt: pausa para mirar ----------
@@ -363,6 +366,7 @@ export class Renderer {
 
   onEvent(e) {
     const b = this.match.ball.pos;
+    if (e.type === 'point' && this.torcida) this.torcida.point(e.practice); // 5.0: quem assiste vibra
     if (e.type === 'grade') {
       if (settings.assists) this.gradeFlash(e.player, e.grade);
     } else if (e.type === 'hit') {
@@ -503,6 +507,8 @@ export class Renderer {
       const t = m.teams[pl.team];
       v.teamRing.material.opacity = m.state !== 'intro' && t.human && t.pilot === 'switch' && !m.pilotOf(pl) ? 0.55 : 0;
     }
+
+    if (this.torcida) this.torcida.update(dt, time, cam, rig); // 5.0: público no fundo
 
     // jogadores controlados
     this.pilots.forEach((p, i) => {

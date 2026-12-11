@@ -30,6 +30,10 @@
 //                  pulo = true: também no tempo parado depois de qualquer pulo (aterrissagem)
 //   aterrissagem   depois de um pulo, o atleta fica parado ao tocar o chão: max (s, agilidade 1) − porPonto
 //                  por ponto de agilidade acima de 1, nunca menos que min (s); arredonda em 0,00 s
+//   publico        5.0: público no fundo da quadra (lado do mar) durante a partida: andando (quantos passam
+//                  andando), assistindo (quantos ficam parados olhando a bola; vibram a cada ponto por vibrar s),
+//                  distancia (m do centro até a fila de quem assiste), largura (m da fila), velocidade (m/s de quem
+//                  anda). ligado = false tira o público. Código em src/scene/torcida.js
 //   controle       aba Controle do editor (só existe o modo de controle Padrão: LB / RB especiais,
 //                  LT / RT trocam, Select formação): desenho (arte do joystick
 //                  na tela de Comandos: mostrar, imagem, largura/altura da imagem em px e pontos
@@ -769,6 +773,15 @@ export default {
   },
   "aposToque": {
     "opacidade": 0.85
+  },
+  "publico": {
+    "ligado": true,
+    "andando": 6,
+    "assistindo": 8,
+    "vibrar": 2.5,
+    "distancia": 7.6,
+    "largura": 18,
+    "velocidade": 1.2
   },
   "campeonato": {
     "nome": "Campeonato Rio Futevôlei",

@@ -167,6 +167,7 @@ data.caraOuCoroa = { cpuSaque: (data.parOuImpar && data.parOuImpar.cpuSaca) ?? 0
 delete data.parOuImpar;
 data.rede = { limiteBola: 0.1, ...(data.rede || {}) };
 data.aposToque = { opacidade: 0.5, ...(data.aposToque || {}) };
+data.publico = { ligado: true, andando: 6, assistindo: 8, vibrar: 2.5, distancia: 7.6, largura: 18, velocidade: 1.2, ...(data.publico || {}) }; // 5.0: público no fundo
 data.campeonato = { nome: 'Campeonato Rio Futevôlei', grupos: { pontos: 18, trocaLado: 6 }, quartas: { pontos: 18, trocaLado: 6 }, semifinal: { pontos: 18, trocaLado: 6 }, terceiro: { pontos: 18, trocaLado: 6 },
   final: { sets: [18, 18, 15], trocaLado: [6, 6, 5] }, temposTecnicos: 1, pontosTabela: { vitoria: 3, derrota: 1 }, premios: [300, 150, 80], arena: 'copacabana', clima: 'aleatorio', nivelVariacao: 2, ...(data.campeonato || {}) };
 data.campeonato.quartas = data.campeonato.quartas || { ...data.campeonato.grupos };
@@ -299,6 +300,17 @@ function secHitbox(ed) {
     hint('O atleta só alcança a bola do próprio lado: se mais que esta parte da bola já passou da rede, ninguém (gente ou CPU) consegue tocar. 10% = quase nada pode passar.')));
   ed.append(card('Depois do toque', row('Opacidade de quem já tocou', slider(Math.round(+data.aposToque.opacidade * 100), v => { data.aposToque.opacidade = v / 100; changed(); }, { min: 10, max: 100, step: 5, unit: '%' })),
     hint('Na dupla (e na trinca), quem acabou de tocar não pode tocar de novo: fica com esta opacidade até o parceiro tocar ou a bola passar a rede. Vale para todos os atletas.')));
+  // 5.0: público no fundo da quadra
+  { const PB = data.publico;
+    ed.append(card('Público no fundo', fields(
+      col(row('Público', check('ligado', PB.ligado !== false, v => { PB.ligado = v; changed(); })),
+        row('Andando', slider(+PB.andando, v => { PB.andando = Math.round(v); changed(); }, { min: 0, max: 12, step: 1, unit: 'pessoas' })),
+        row('Assistindo', slider(+PB.assistindo, v => { PB.assistindo = Math.round(v); changed(); }, { min: 0, max: 16, step: 1, unit: 'pessoas' })),
+        row('Vibram depois do ponto', slider(+PB.vibrar, v => { PB.vibrar = v; changed(); }, { min: 0, max: 10, step: 0.1, unit: 's' }))),
+      col(row('Distância da quadra', slider(+PB.distancia, v => { PB.distancia = v; changed(); }, { min: 5.5, max: 13, step: 0.1, unit: 'm' })),
+        row('Largura da fila', slider(+PB.largura, v => { PB.largura = v; changed(); }, { min: 4, max: 40, step: 0.5, unit: 'm' })),
+        row('Velocidade de quem anda', slider(+PB.velocidade, v => { PB.velocidade = v; changed(); }, { min: 0.3, max: 4, step: 0.1, unit: 'm/s' })))),
+      hint('Durante a partida, personagens do jogo (os que não estão na quadra) ficam no fundo, do lado do mar: uns passam andando de um lado para o outro e outros ficam parados assistindo, olhando para a bola. A cada ponto, quem assiste vibra (pula com os braços para cima) por este tempo. A distância é do centro da quadra até a fila de quem assiste; quem anda passa um pouco mais atrás.'))); }
   ed.append(card('Hitbox do especial', row('Vai até', slider(data.hitboxEspecial.ate, v => { data.hitboxEspecial.ate = v; changed(); }, { min: 0.6, max: 1.8, step: 0.01, unit: '× altura' })),
     hint('Inteira, sem dividir: qualquer altura dentro dela solta o especial. O alcance para frente/trás de cada especial fica no editor de golpes (aba "Golpes do jogo").')));
   startPainters([a.paint]);
