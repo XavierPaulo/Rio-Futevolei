@@ -13,6 +13,8 @@
 // logoOnly true = sem nome nem descrição: só o logo, centralizado
 // removeBg true = apaga o fundo liso da imagem que encosta nas bordas (para JPG sem transparência)
 // logoScale zoom do logo em % (100 = normal; 20 a 300)
+// nameAs   "image" = no lugar do nome e da descrição, mostra a imagem nameImage (enviada); sem nameAs = nome escrito
+// nameImage imagem que vai no lugar do nome (caminho a partir da raiz do jogo) · nameScale = zoom dela em % (100 = normal)
 export default {
   "sunburn": {
     "enabled": true,

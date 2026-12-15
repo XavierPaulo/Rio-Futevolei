@@ -361,6 +361,7 @@ export class StoryMode {
         gearBuffs: { 0: [gearHas(s.gear, 'stat').map(e => ({ stat: e.effect.stat, v: e.effect.v || 1 })), []] },
         tiltSpecials: { 0: [{ ...storySlots(sp.giulia), _pool: learnedPool(sp.giulia) }, { ...storySlots(sp.zefa), _pool: learnedPool(sp.zefa) }], 1: cfg.opp.map(athleteSpecials) }, // 5.0: os 4 botões // CPU: os especiais do editor de atletas
         arena: s.hood, // a paisagem do bairro do CT
+        cpuSpecials: s.difficulty === 'dificil', // 5.0 (2026-12-13): especiais da CPU aparecem no placar só no nível Difícil
       },
       title: cfg.title,
     }, (won, match) => {

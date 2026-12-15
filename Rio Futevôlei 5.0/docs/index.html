@@ -39,6 +39,11 @@ h2.sec { font: 900 12px var(--body); letter-spacing: 1.4px; text-transform: uppe
       <p>Abre o jogo. Recarregue depois de gravar num editor.</p>
       <small>localhost:8769</small>
     </a>
+    <a class="tile game" href="../?evento">
+      <span class="ico">🎪</span><b>Jogar no Modo Evento</b>
+      <p>O jogo enxuto para eventos: só a Exibição 2 contra 2, só a Colagem e só os atletas do evento.</p>
+      <small>localhost:8769/?evento</small>
+    </a>
     <a class="tile game" href="teaser.html">
       <span class="ico">🎬</span><b>Teaser</b>
       <p>Clipes de rock dos anos 90 feitos com o jogo: o completo (1:30) e a versão rock de 30 segundos, com lances, golpes, fotos dos atletas e paisagens do Rio.</p>
@@ -73,6 +78,11 @@ h2.sec { font: 900 12px var(--body); letter-spacing: 1.4px; text-transform: uppe
       <p>Patrocinadores das placas, da faixa do avião e da bandeirinha: logo, nome, descrição, cores. Criar, excluir, ativar.</p>
       <small>src/data/brands.js</small>
     </a>
+    <a class="tile" href="editor-banners.html">
+      <span class="ico">📏</span><b>Banners</b>
+      <p>Largura e altura das placas em volta da quadra (e se ficam na areia), da faixa do avião e da bandeirinha da rede.</p>
+      <small>src/data/banners.js</small>
+    </a>
     <a class="tile" href="editor-itens.html">
       <span class="ico">🛍️</span><b>Itens</b>
       <p>O que se compra nas lojas: imagem, nome, descrição, preço e efeito. Criar, excluir, ativar.</p>
@@ -98,15 +108,30 @@ h2.sec { font: 900 12px var(--body); letter-spacing: 1.4px; text-transform: uppe
       <p>O rig dos atletas: arraste os pontos das juntas e mude a altura e a largura de cada parte do corpo (pernas, braços, tronco, cabeça…), para todos ou para um atleta só.</p>
       <small>src/data/personagens.js</small>
     </a>
+    <a class="tile" href="editor-movimentos.html">
+      <span class="ico">🤸</span><b>Movimentos</b>
+      <p>Os keyframes do corpo em cada golpe (chute, cabeça, shark, bicicleta…) e na preparação: veja o movimento, ande pela linha do tempo e arraste as juntas. Vale para todos os atletas.</p>
+      <small>src/data/golpes-poses.js</small>
+    </a>
+    <a class="tile" href="editor-evento.html">
+      <span class="ico">🎪</span><b>Modo Evento</b>
+      <p>Os atletas do evento (pelo menos 4) e a ordem na grade, onde o cursor começa, os consumíveis que ficam de fora e o nome no menu.</p>
+      <small>src/data/evento.js</small>
+    </a>
+    <a class="tile" href="../?celular&amp;controles">
+      <span class="ico">📱</span><b>Controles de toque (celular)</b>
+      <p>Abre o jogo como no celular, já no editor de controles: direcional (opacidade parado e usando, tamanho), arco dos 6 botões (curvatura, inclinação, espaços) e cada botão (comando, tamanho, cor, emoji ou imagem). "Gravar no jogo" vira o padrão de fábrica.</p>
+      <small>src/data/toque.js</small>
+    </a>
     <a class="tile" href="editor-textos.html">
       <span class="ico">💬</span><b>Textos</b>
       <p>Todos os textos do jogo por tela (menus, partida, tutorial, campeonato, narração e falas do Modo História), com fonte, cor, negrito, itálico, sombra, sublinhado, tachado e colorido.</p>
       <small>src/data/textos.js</small>
     </a>
-    <a class="tile" href="editor-musica.html">
-      <span class="ico">🎵</span><b>Música</b>
-      <p>A música da abertura (só na primeira vez que o jogo roda) e as músicas dos menus das outras vezes: arquivo, volume e fade quando a partida começa.</p>
-      <small>src/data/musica.js · assets/musica/</small>
+    <a class="tile" href="editor-sons.html">
+      <span class="ico">🎚️</span><b>Sons e Músicas</b>
+      <p>A mesa de som do jogo: cada música e cada efeito sonoro (golpe, rede, apitos, especiais, menus…) com volume, pan e o arquivo que toca. Envie MP3, WAV ou MIDI e ouça antes de gravar.</p>
+      <small>src/data/musica.js · assets/musica/ · assets/sons/</small>
     </a>
     <a class="tile" href="manual-controles.html">
       <span class="ico">🎮</span><b>Manual de controles</b>

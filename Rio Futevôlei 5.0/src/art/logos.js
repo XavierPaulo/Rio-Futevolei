@@ -373,6 +373,18 @@ export function drawLogoCentered(g, brand, x, y, w, h) {
   logoBadge(g, brand, x + w / 2, y + h / 2, Math.min(w, h));
 }
 
+// 5.0: imagem enviada no lugar do nome (brand.nameAs === 'image' e brand.nameImage): cabe inteira na área
+// (x, y, w, h), centralizada; enquanto carrega (ou sem imagem), o nome escrito aparece. Devolve true se desenhou.
+export const usesNameImage = brand => brand.nameAs === 'image' && !!brand.nameImage && !brand.logoOnly;
+function drawNameImage(g, brand, x, y, w, h) {
+  const img = usesNameImage(brand) ? logoImage(brand.nameImage) : null;
+  if (!img) return false;
+  const k = Math.min(w / img.naturalWidth, h / img.naturalHeight) * Math.max(20, Math.min(300, brand.nameScale ?? 100)) / 100;
+  const iw = img.naturalWidth * k, ih = img.naturalHeight * k;
+  g.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+  return true;
+}
+
 // Placa / faixa: fundo da marca, logo à esquerda, nome e produto à direita (ou só o logo, no centro).
 export function drawBrandStrip(g, brand, w, h, { border = true } = {}) {
   const c = brand.colors;
@@ -386,6 +398,11 @@ export function drawBrandStrip(g, brand, w, h, { border = true } = {}) {
   } else {
     // logo à esquerda (desenho do jogo num círculo claro para destacar do fundo)
     logoBadge(g, brand, pad + ls / 2, h / 2, ls);
+    // 5.0: ou a imagem enviada no lugar do nome e da descrição
+    if (drawNameImage(g, brand, pad * 2 + ls, pad, w - pad * 3 - ls, h * 0.88 - pad * 1.5)) {
+      if (border) { g.lineWidth = h * 0.06; g.strokeStyle = INK; g.strokeRect(0, 0, w, h); }
+      return;
+    }
     // nome (diminui até caber) e produto
     const tx = pad * 2 + ls, tw = w - tx - pad;
     const size = fitName(g, brand, h * 0.5, tw);
@@ -407,6 +424,7 @@ export function drawBrandFlag(g, brand, w, h) {
   g.fillStyle = c.accent; g.fillRect(0, h * 0.9, w, h * 0.1);
   if (brand.logoOnly) { drawLogoCentered(g, brand, w * 0.08, h * 0.06, w * 0.84, h * 0.78); return; }
   logoBadge(g, brand, w / 2, h * 0.36, h * 0.62);
+  if (drawNameImage(g, brand, w * 0.05, h * 0.68, w * 0.9, h * 0.21)) return; // 5.0: imagem no lugar do nome
   const size = fitName(g, brand, h * 0.2, w * 0.92);
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   nameText(g, brand, size, w / 2, h * 0.84);

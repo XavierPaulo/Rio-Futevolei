@@ -102,7 +102,7 @@ export default {
   "recorte": {
     "borda": 1.5,
     "cor": "#f1e8d6",
-    "lados": 14,
+    "lados": 10,
     "sombraX": 2.5,
     "sombraY": 3.5,
     "sombraCor": "rgba(40, 18, 10, 0.32)"

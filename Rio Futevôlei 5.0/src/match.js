@@ -49,10 +49,13 @@ export class Match {
   //   (tutorial: a CPU sempre saca) · conds = condições iniciais { time: [cond por atleta] }
   constructor(rosters, { mode = 'solo', level = DEFAULT_LEVEL, params = null, control = {}, levels = {}, tilt = false, tiltSpecials = {},
     pointsToWin = POINTS_TO_WIN, weather = [], drain = false, timeouts = 0, consumables = [], practice = false, conds = {}, condScale = 1, gearBuffs = {},
-    sets = null, swaps = null, tempos = 0, camp = null, sides = null, ctrl = {} } = {}) {
+    sets = null, swaps = null, tempos = 0, camp = null, sides = null, ctrl = {}, cpuSpecials = false } = {}) {
     this.mode = mode;
     this.ctrl = ctrl || {}; // 5.0: modo de controle de cada jogador (só existe o modo Padrão: { 1: 'novo', … })
     this.tilt = !!tilt; // 5.0: a partida de fundo dos menus (demo) também usa as regras da 5.0
+    // 5.0 (2026-12-13): os especiais da CPU continuam sendo usados, mas só aparecem no placar no Modo História
+    // nível Difícil (cpuSpecials) e na partida de fundo dos menus (demo), como antes (src/hud.js)
+    this.cpuSpecials = !!cpuSpecials || mode === 'demo';
     this.tiltPause = null; // Modo Tilt: { pl, n, key, mv, touchNo, angle, t } enquanto o jogo está parado para mirar
     this.glide = null; // 5.0: atleta deslizando até a bola antes do toque (aproximacao)
     this.cpuParams = params || cpuParams(level);
@@ -1076,11 +1079,12 @@ export class Match {
       const hb = pl.setBonus ? pl.setBonus.hitbox : 1;
       return { reach: this.reachFor(pl, mv) * hb, side: this.sideReachFor(pl) * hb, lo: mv.band[0] - pad, hi: mv.band[1] * hb + pad, c: pl.reachCenter(), zones, special: !!mv.special };
     }
-    // 5.0: CPU no Tilt — no golpe, as 3 partes com a parte usada em destaque (especial: a hitbox inteira)
-    if (this.tilt && pl.ai && sw && sw.tilt && sw.t <= 0.45 && this.state === 'rally') {
-      const tl = sw.tilt, pad = this.bandPadFor(pl);
+    // 5.0: no golpe (CPU e jogador), as 3 partes com a parte usada em destaque (especial: a hitbox inteira) — nunca
+    // a hitbox antiga, de uma peça só (golpe no vazio, sem bola na hitbox: as 3 partes iguais)
+    if (this.tilt && sw && sw.kind !== 'serve' && sw.kind !== 'dive' && sw.t <= 0.45 && this.state === 'rally') {
+      const tl = sw.tilt || { key: sw.btn === 'A' ? 'A' : 'B', special: sw.kind === 'special' }, pad = this.bandPadFor(pl);
       const mv = tl.special ? this.moveFor(pl) : this.tiltMove(pl, tl.key || 'B');
-      const zones = tl.special ? null : zoneBands(heightOf(pl.char)).map((z, i, a) => ({ lo: (i ? z.lo : z.lo - pad), hi: (i === a.length - 1 ? z.hi + pad : z.hi), cor: z.cor, on: z.key === tl.zone }));
+      const zones = tl.special ? null : zoneBands(heightOf(pl.char)).map((z, i, a) => ({ lo: (i ? z.lo : z.lo - pad), hi: (i === a.length - 1 ? z.hi + pad : z.hi), cor: z.cor, on: tl.zone ? z.key === tl.zone : undefined }));
       return { reach: this.reachFor(pl, mv), side: this.sideReachFor(pl), lo: mv.band[0] - pad, hi: mv.band[1] + pad, c: pl.reachCenter(), zones, special: !!tl.special, used: true };
     }
     if (!sw || sw.kind === 'serve') return null;

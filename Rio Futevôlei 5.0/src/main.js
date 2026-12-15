@@ -26,6 +26,8 @@ import { installCampUI, campDuplaPlayers, campCfgOut } from './ui/campUI.js';
 import { loadCamp, saveCamp, newTournament, nextMatch, recordResult, finish as campFinish, formatOf, PHASE_NAME, CAMP, teamName, isHuman, playersOf, humanTeams, levelOf, simulate as campSimulate, advance as campAdvanceT, recordWatched, simulateStage, campAthletes } from './camp.js';
 import { menuHoldTime, normalizeSpecials, drawSpecials, V5 } from './v5.js';
 import { instalaTextos } from './textos.js';
+import { EVENTO, EV, atletasEvento } from './evento.js';
+import { MOBILE, TouchControls, TouchEditor, touchEndFrame } from './touch.js'; // 5.0 Celular
 
 instalaTextos(); // 5.0: textos editados no editor de textos (src/data/textos.js) trocam os originais na tela
 
@@ -68,9 +70,16 @@ const keyboard = new Keyboard();
 const menuPort = new Port(keyboard, menuSource());
 const joinScreen = new JoinScreen(document.getElementById('hud'), keyboard);
 let ports = {};
+// 5.0 Celular: direcional, 6 botões em arco, pausa e formação na tela (src/touch.js) e o editor deles
+const touch = MOBILE ? new TouchControls() : null;
+const touchEd = touch ? new TouchEditor(touch) : null;
+const seatTouch = () => { if (MOBILE && !seatedPlayers().length) seats[1] = { kind: 'touch' }; };
 
 const DEBUG_DEMO = new URLSearchParams(location.search).has('demo');
-const DEFAULT_TEAMS = [['giulia', 'zefa'], ['tubarao', 'nando']];
+// 5.0 Modo Evento: a partida de fundo também só com os atletas do evento
+const EV_ATL = atletasEvento();
+const DEFAULT_TEAMS = EVENTO && EV_ATL.length >= 4 ? [[EV_ATL[0], EV_ATL[2]], [EV_ATL[1], EV_ATL[3]]] : [['giulia', 'zefa'], ['tubarao', 'nando']];
+if (EVENTO) document.title = 'Rio Futevôlei · ' + (EV.nome || 'Modo Evento');
 
 let match;
 let game = { mode: 'solo', teams: DEFAULT_TEAMS }; // última partida configurada
@@ -141,6 +150,7 @@ function openJoin(from = 'boot') {
   joinScreen.open({
     from, sfx,
     onDone: () => {
+      seatTouch(); // 5.0 Celular: sem ninguém na tela Jogadores, o J1 volta para o toque
       setupPorts();
       // o botão que fechou a tela continua apertado: não vale como toque no menu
       menuPort.poll(); for (const p of Object.values(ports)) p.poll();
@@ -152,7 +162,7 @@ function openJoin(from = 'boot') {
     },
   });
 }
-hud.playersText = () => { const ns = seatedPlayers(); return ns.length ? ns.map(n => 'J' + n + ': ' + (seats[n].kind === 'kb' ? 'teclado' : padKind(seats[n].id) === 'xbox' ? 'controle Xbox' : padKind(seats[n].id) === 'ps' ? 'controle PlayStation' : 'controle')).join(' · ') : 'ninguém'; };
+hud.playersText = () => { const ns = seatedPlayers(); return ns.length ? ns.map(n => 'J' + n + ': ' + (seats[n].kind === 'kb' ? 'teclado' : seats[n].kind === 'touch' ? 'toque na tela' : padKind(seats[n].id) === 'xbox' ? 'controle Xbox' : padKind(seats[n].id) === 'ps' ? 'controle PlayStation' : 'controle')).join(' · ') : 'ninguém'; };
 
 function showTitle() {
   newMatch('demo', DEFAULT_TEAMS); // no fundo, a CPU joga contra ela mesma
@@ -310,6 +320,7 @@ hud.actions = {
   // tempo técnico oficial pedido pelo jogador (menu de pausa, com a bola parada)
   campTempo(ti = 0) {
     if (!match.camp || !match.useTempo(ti)) { hud.close(); this.resume(); return; }
+    arena.ads.nextBoards(); // 5.0: as placas das marcas trocam na pausa técnica
     mode = 'paused';
     hud.techPause(match, [ti], [ti]);
   },
@@ -346,6 +357,8 @@ hud.actions = {
   devicesChanged() { setupPorts(); }, // 5.0: tipo de botões trocado (ícones)
   devicesChanged() { setupPorts(); },
   players() { openJoin('settings'); },
+  // 5.0 Celular: editor dos controles de toque (Configurações → Controles); fechando, volta à mesma tela
+  touchEditor() { if (touchEd) touchEd.show(() => { if (hud.stack) hud.render(); }); },
   styleChanged() { applyArtStyle(); },
 };
 
@@ -483,8 +496,10 @@ function finishStoryMatch(won) {
   cb(won, m);
 }
 
+seatTouch(); // 5.0 Celular: só o J1, com os controles de toque
 showTitle();
-openJoin('boot'); // 5.0: antes do menu inicial, cada jogador escolhe o seu dispositivo
+if (!MOBILE) openJoin('boot'); // 5.0: antes do menu inicial, cada jogador escolhe o seu dispositivo (no celular, não: só existe o J1)
+else if (new URLSearchParams(location.search).has('controles')) hud.actions.touchEditor(); // hub dos editores → Controles de toque
 { const boot = document.getElementById('boot'); if (boot) boot.remove(); } // 5.0: tela de carregamento (index.html)
 
 let teaserCam = null, teaserEv = null;
@@ -632,6 +647,9 @@ function frameStep(dt) {
   const escTapped = keyboard.tapped.has('Escape');
   if (mode === 'join') joinScreen.update();
   keyboard.endFrame();
+  touchEndFrame();
+  // 5.0 Celular: direcional e botões só na partida (e no bairro do Modo História); pausa também no bairro; formação só na partida
+  if (touch) touch.setVisible(mode === 'play' || mode === 'story', mode === 'play' || mode === 'story', mode === 'play' && !(match && match.camp && match.camp.watch));
 
   if (mode === 'storyvs') { // tela de versus por cima do bairro
     menuInput(dt, escTapped);
@@ -708,6 +726,8 @@ function frameStep(dt) {
     if (tutorial) tutorial.onEvent(e);
     if (match.story) story.onMatchEvent(e, match);
     if (e.type === 'over' && match.story) storyOverT = 3;
+    // 5.0: as placas das marcas só trocam na pausa técnica (troca de lado); a faixa do avião segue como era
+    if (e.type === 'swap') arena.ads.nextBoards();
     if (e.type === 'swap' && match.story && mode === 'play') openSwapBag();
     // 5.0 Exibição e Campeonato: na troca de lado, os jogadores podem trocar os especiais (editor da Partida →
     // Especiais 50% e 100% → Troca de especiais na partida); na Exibição, depois vem a pausa técnica
@@ -723,6 +743,7 @@ function frameStep(dt) {
         if (t.human || !(match.tempos[ti] > 0) || match.state !== 'point') continue;
         if (o.score - t.score >= 3 && o.score >= match.pointsToWin - 8) {
           match.useTempo(ti);
+          arena.ads.nextBoards(); // 5.0: as placas das marcas trocam no tempo técnico
           const res = match.cpuConsume(ti);
           hud.toast(`TEMPO TÉCNICO · ${t.name}${res.length ? ': ' + res.join(' · ') : ''}`, 4);
         }
@@ -767,5 +788,5 @@ function frameStep(dt) {
 requestAnimationFrame(frame);
 
 // ganchos de depuração
-window.__rf = { get match() { return match; }, get mode() { return mode; }, hud, music, scene, camera, view, select, arena, story, finishStoryMatch: won => finishStoryMatch(won), newMatch: (...a) => newMatch(...a), renderer,
+window.__rf = { touch, touchEd, get match() { return match; }, get mode() { return mode; }, hud, music, scene, camera, view, select, arena, story, finishStoryMatch: won => finishStoryMatch(won), newMatch: (...a) => newMatch(...a), renderer,
   setExportMode: on => { exportMode = !!on; }, frameStep: dt => frameStep(dt) };

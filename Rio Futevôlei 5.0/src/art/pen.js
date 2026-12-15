@@ -152,15 +152,17 @@ function skeleton(q) {
     const toe = V(ank.x + Math.cos(shin) * 13, ank.y - Math.sin(shin) * 13);
     return { hip, knee, ank, toe };
   };
+  // 5.0 Movimentos: o braço desenhado na frente do corpo sai do ombro do lado de trás (e o de trás, do lado da frente),
+  // como no corpo de lado; dx/dy = deslocamento do ombro no keyframe (editor de Movimentos)
   const arm = (dx, A) => {
-    const sh = V(N.x - tu.x * 6 + dx, N.y - tu.y * 6);
+    const sh = V(N.x - tu.x * 6 + dx + (A.dx || 0) * K, N.y - tu.y * 6 + (A.dy || 0) * K);
     const el = from(sh, A.sh, 30);
     const ha = from(el, A.sh + A.el, 28);
     return { sh, el, ha };
   };
   const ha = q.torso + q.neck;
   const H = V(N.x + Math.sin(ha) * 26, N.y - Math.cos(ha) * 26);
-  const sk = { P, N, H, headAng: ha + q.bodyRot, legF: leg(5, q.legF), legB: leg(-5, q.legB), armF: arm(6, q.armF), armB: arm(-6, q.armB) };
+  const sk = { P, N, H, headAng: ha + q.bodyRot, legF: leg(5, q.legF), legB: leg(-5, q.legB), armF: arm(-6, q.armF), armB: arm(6, q.armB) };
   if (q.bodyRot) {
     const c = Math.cos(q.bodyRot), s = Math.sin(q.bodyRot);
     const C = V(P.x, P.y - 36 * K);

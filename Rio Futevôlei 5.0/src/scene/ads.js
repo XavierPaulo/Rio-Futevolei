@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { brands, rotation, pickLineup } from '../engine/brands.js';
 import { drawBrandStrip, drawBrandFlag, onLogoImage, BRAND_FONTS } from '../art/logos.js';
+import BANNERS from '../data/banners.js';
 
 // Publicidade na arena: as marcas de src/data/brands.js aparecem em
-//   • placas em volta da quadra (rodízio de marcas, como placa de LED)
+//   • placas em volta da quadra (5.0: trocam de marca só a cada pausa técnica / troca de lado — nextBoards)
 //   • faixa puxada por um avião que cruza o céu a cada minuto (uma marca por passagem)
 //   • bandeirinha no poste da rede do lado mais afastado (troca de marca de tempos em tempos)
 // Com o rodízio, cada marca aparece bem mais de 5 vezes numa partida.
 export const ADS = {
-  boardSwap: 15,     // s entre trocas das placas
   flagSwap: 20,      // s entre trocas da bandeirinha
   planeEvery: 60,    // s entre passagens do avião
   planeFirst: 12,    // s até a primeira passagem
@@ -16,13 +16,59 @@ export const ADS = {
   debugK: null,      // testes: fixa o avião nesta fração da passagem (0 a 1)
 };
 
-const BOARD = { w: 3.0, h: 0.8, y: 0.5 };
-// placas: fileira do fundo (lado do mar) e uma fileira atrás de cada linha de fundo
-const BOARD_SPOTS = [
-  ...[-10.5, -7.5, -4.5, -1.5, 1.5, 4.5, 7.5, 10.5].map(x => ({ x, z: -7.2, ry: 0 })),
-  ...[-4.5, -1.5, 1.5, 4.5].map(z => ({ x: -12.3, z, ry: Math.PI / 2 })),
-  ...[-4.5, -1.5, 1.5, 4.5].map(z => ({ x: 12.3, z, ry: -Math.PI / 2 })),
-];
+// 5.0: tamanhos editáveis no editor de banners (src/data/banners.js); a base da placa fica na areia (base 0)
+const num = (v, d, min, max) => (Number.isFinite(+v) ? Math.max(min, Math.min(max, +v)) : d);
+// tamanhos (m) a partir dos dados, com limites (usado também pelo editor de banners)
+export function bannerSizes(d = BANNERS) {
+  const P = d.placa || {}, F = d.faixa || {}, B = d.bandeira || {};
+  return {
+    board: { w: num(P.largura, 3, 0.5, 12), h: num(P.altura, 0.8, 0.2, 4), gap: num(P.espaco, 0, 0, 6), base: num(P.base, 0, 0, 3) },
+    banner: { w: num(F.largura, 15, 3, 60), h: num(F.altura, 2.6, 0.5, 12) },
+    flag: { w: num(B.largura, 1.35, 0.3, 4), h: num(B.altura, 0.92, 0.2, 3) },
+  };
+}
+const SIZES = bannerSizes();
+const BOARD = SIZES.board;
+// placas: fileira do fundo (lado do mar, x de -12 a 12) e uma fileira atrás de cada linha de fundo (z de -6 a 6);
+// quantas cabem depende da largura e do espaço. Ordem = caminho em U (fundo esquerdo → mar → fundo direito):
+// placas vizinhas na lista são vizinhas na arena (para espalhar as marcas — ver spreadBrands)
+export function boardSpots(board = BOARD) {
+  const fill = len => {
+    const pitch = board.w + board.gap, n = Math.max(1, Math.floor((len + board.gap) / pitch));
+    return Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * pitch);
+  };
+  return [
+    ...fill(12).reverse().map(z => ({ x: -12.3, z, ry: Math.PI / 2 })),
+    ...fill(24).map(x => ({ x, z: -7.2, ry: 0 })),
+    ...fill(12).map(z => ({ x: 12.3, z, ry: -Math.PI / 2 })),
+  ];
+}
+const BOARD_SPOTS = boardSpots();
+// 5.0: marcas das placas numa troca: lista ponderada (rodízio pelo peso) espalhada pelo caminho das placas —
+// round robin ponderado (cada marca volta só depois das outras; a de peso maior aparece mais vezes), sem nunca
+// repetir a marca da placa ao lado (com 2 marcas ou mais). round = nº da troca: a sequência anda uma placa,
+// então toda placa muda de marca a cada troca.
+export function spreadBrands(list, n, round = 0) {
+  const ids = [...new Set(list.map(b => b.id))];
+  if (!ids.length) return [];
+  const byId = new Map(list.map(b => [b.id, b]));
+  const w = new Map(ids.map(id => [id, list.filter(b => b.id === id).length]));
+  const total = ids.reduce((s, id) => s + w.get(id), 0);
+  const cur = new Map(ids.map(id => [id, 0]));
+  const seq = [];
+  for (let k = 0; k < n + round; k++) {
+    let best = null;
+    const prev = seq[k - 1];
+    for (const id of ids) {
+      cur.set(id, cur.get(id) + w.get(id));
+      if (id === prev && ids.length > 1) continue; // nunca a mesma marca lado a lado
+      if (best === null || cur.get(id) > cur.get(best)) best = id;
+    }
+    cur.set(best, cur.get(best) - total);
+    seq.push(best);
+  }
+  return seq.slice(round).map(id => byId.get(id));
+}
 
 function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas');
@@ -59,9 +105,11 @@ export function buildAds(root, { toon }) {
   const texFor = (brand, kind) => {
     const key = brand.id + ':' + kind;
     if (!cache.has(key)) {
-      cache.set(key, kind === 'board' ? canvasTexture(512, 136, (g, w, h) => drawBrandStrip(g, brand, w, h))
-        : kind === 'banner' ? canvasTexture(1024, 180, (g, w, h) => drawBrandStrip(g, brand, w, h))
-          : canvasTexture(256, 176, (g, w, h) => drawFlag(g, brand, w, h)));
+      // 5.0: o desenho tem a proporção do banner (largura × altura do editor de banners): nada fica esticado
+      const px = (W, w, h) => [W, Math.max(16, Math.round(W * h / w))];
+      cache.set(key, kind === 'board' ? canvasTexture(...px(512, BOARD.w, BOARD.h), (g, w, h) => drawBrandStrip(g, brand, w, h))
+        : kind === 'banner' ? canvasTexture(...px(1024, BANNER.w, BANNER.h), (g, w, h) => drawBrandStrip(g, brand, w, h))
+          : canvasTexture(...px(256, FLAG.w, FLAG.h), (g, w, h) => drawFlag(g, brand, w, h)));
     }
     return cache.get(key);
   };
@@ -88,20 +136,21 @@ export function buildAds(root, { toon }) {
     const back = new THREE.Mesh(new THREE.PlaneGeometry(BOARD.w, BOARD.h), mat);
     back.position.z = -0.04; back.rotation.y = Math.PI;
     const frame = new THREE.Mesh(new THREE.BoxGeometry(BOARD.w + 0.1, BOARD.h + 0.1, 0.06), frameMat);
-    for (const sx of [-1, 1]) {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, BOARD.y, 0.06), frameMat);
-      leg.position.set(sx * (BOARD.w / 2 - 0.15), -BOARD.y / 2, 0);
+    if (BOARD.base > 0) for (const sx of [-1, 1]) { // 5.0: pernas só se a placa não estiver na areia
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, BOARD.base, 0.06), frameMat);
+      leg.position.set(sx * (BOARD.w / 2 - 0.15), -BOARD.h / 2 - 0.05 - BOARD.base / 2, 0);
       g.add(leg);
     }
     g.add(frame, face, back);
-    g.position.set(spot.x, BOARD.y + BOARD.h / 2 - 0.1, spot.z);
+    // 5.0: base da moldura encostada na areia (um pouquinho enterrada, por causa das ondulações da areia)
+    g.position.set(spot.x, BOARD.base + BOARD.h / 2 + 0.05 - (BOARD.base > 0 ? 0 : 0.08), spot.z);
     g.rotation.y = spot.ry;
     group.add(g);
     return mat;
   });
 
   // ---------- bandeirinha no poste afastado da rede (z negativo, lado do mar) ----------
-  const FLAG = { x: 0, z: -5.3, top: 4.1, w: 1.35, h: 0.92 };
+  const FLAG = { x: 0, z: -5.3, top: 4.1, w: SIZES.flag.w, h: SIZES.flag.h };
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, FLAG.top - 2.6, 6), toon('#e9e9e9'));
   mast.position.set(FLAG.x, (FLAG.top + 2.6) / 2, FLAG.z);
   group.add(mast);
@@ -193,7 +242,7 @@ export function buildAds(root, { toon }) {
   model.scale.setScalar(2.4);
   plane.add(model);
   const TAIL = -2.2 * 2.4;
-  const BANNER = { gap: 3.2, w: 15, h: 2.6 };
+  const BANNER = { gap: 3.2, w: SIZES.banner.w, h: SIZES.banner.h };
   const bannerGeo = new THREE.PlaneGeometry(BANNER.w, BANNER.h, 24, 2);
   bannerGeo.translate(-BANNER.w / 2, 0, 0); // a faixa vai atrás do avião (x negativo)
   const bannerBase = Float32Array.from(bannerGeo.attributes.position.array);
@@ -208,6 +257,7 @@ export function buildAds(root, { toon }) {
   let flight = null; // { start, end, t0, brand }
   let passes = 0;
   let lineup = pickLineup(); // as marcas desta partida (ver reshuffle)
+  let boardRound = 0, boardKey = '', boardSet = []; // 5.0: troca das placas (só na pausa técnica)
 
   const fwd = new THREE.Vector3();
   return {
@@ -215,9 +265,10 @@ export function buildAds(root, { toon }) {
     update(t, camera) {
       const list = rotation(lineup);
       if (!list.length) return;
-      // placas: cada uma com uma marca, todas andam uma posição a cada troca
-      const step = Math.floor(t / ADS.boardSwap);
-      boards.forEach((mat, i) => show(mat, list[(i + step) % list.length], 'board'));
+      // placas: marcas espalhadas (nunca a mesma lado a lado); só mudam na pausa técnica (nextBoards)
+      const key = boardRound + ':' + list.map(b => b.id).join(',');
+      if (key !== boardKey) { boardKey = key; boardSet = spreadBrands(list, boards.length, boardRound); }
+      boards.forEach((mat, i) => show(mat, boardSet[i], 'board'));
       // bandeirinha: troca de marca e tremula; vira para a câmera para ficar legível
       show(flagMat, list[Math.floor(t / ADS.flagSwap + 4) % list.length], 'flag');
       waveCloth(flagGeo, flagBase, FLAG.w, t, 0.09, 6, 7);
@@ -260,7 +311,10 @@ export function buildAds(root, { toon }) {
     // quantas vezes cada marca já apareceu no avião (para testes)
     get passes() { return passes; },
     // nova partida: sorteia as marcas dela (avião em voo termina com a faixa que já tem)
-    reshuffle() { lineup = pickLineup(); },
+    reshuffle() { lineup = pickLineup(); boardRound = 0; },
+    // 5.0: pausa técnica (troca de lado ou tempo técnico): as placas trocam de marca
+    nextBoards() { boardRound++; },
+    get boardBrands() { return boardSet.map(b => b.id); }, // testes
     get lineup() { return [...lineup]; },
   };
 }

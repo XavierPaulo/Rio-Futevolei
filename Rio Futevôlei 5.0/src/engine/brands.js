@@ -13,6 +13,8 @@ export const brands = createRegistry('brand', {
   logoScale: { type: 'number', label: 'Tamanho do logo (%)', min: 20, max: 300 },
   removeBg: { type: 'choice', label: 'Tirar o fundo da imagem', options: [false, true] },
   logoOnly: { type: 'choice', label: 'Só o logo, sem o nome', options: [false, true] },
+  nameAs: { type: 'choice', label: 'Ao lado do logo', options: ['text', 'image'] }, // 5.0: nome escrito ou imagem enviada (nameImage)
+  nameScale: { type: 'number', label: 'Tamanho da imagem do nome (%)', min: 20, max: 300 },
   colors: {
     type: 'group', label: 'Cores', fields: {
       bg: { type: 'color', label: 'Fundo' }, fg: { type: 'color', label: 'Nome' }, accent: { type: 'color', label: 'Detalhe' },

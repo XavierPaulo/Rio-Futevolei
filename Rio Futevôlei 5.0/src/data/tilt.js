@@ -62,7 +62,7 @@ export default {
   },
   "specialDefs": {
     "bicicleta": {
-      "name": "Bicicleta",
+      "name": "Meia Bicicleta",
       "dist": 10,
       "apex": 2.6,
       "launch": 0,
@@ -72,7 +72,7 @@ export default {
       "reach": 1.75
     },
     "meiaBicicleta": {
-      "name": "Meia-Bicicleta",
+      "name": "Bicicleta",
       "dist": 8,
       "apex": 2.7,
       "launch": 0,

@@ -3,6 +3,7 @@
 // atributos em destaque, um cursor por jogador escolhendo ao mesmo tempo,
 // a CPU escolhendo a dupla dela no modo solo/cooperativo e, no fim, a tela de VS.
 import { CHARACTERS, ROSTER, CUSTOM_ROSTER, BOSSES, STAT_LABELS } from '../art/characters.js';
+import { EVENTO, EV, atletasEvento } from '../evento.js';
 import { fitInto } from './fit.js';
 import { MOVES } from '../moves.js';
 import { drawAthlete } from '../art/draw.js';
@@ -21,6 +22,12 @@ import { SpecialPreview, previewOn } from './spPreview.js';
 // vagas: 0..11 oficiais, 12..17 jogadores criados (fileira própria, embaixo), 18..19 chefes —
 // recalculadas a cada abertura
 const COLS = 6;
+// 5.0 Modo Evento: a grade só com os atletas do evento (src/data/evento.js), numa fileira, sem vagas de jogadores
+// criados nem chefes; o cursor já começa no atleta de EV.cursor (em destaque, sem estar escolhido)
+const RO = () => EVENTO ? atletasEvento() : ROSTER;
+const CR = () => EVENTO ? [] : CUSTOM_ROSTER;
+const BO = () => EVENTO ? [] : BOSSES;
+const cursorIni = () => { if (!EVENTO) return -1; const i = RO().indexOf(EV.cursor); return i < 0 ? 0 : i; };
 const STAT_KEYS = ['forca', 'agilidade', 'precisao', 'pique'];
 const VS_TIME = 1.7;
 
@@ -78,11 +85,11 @@ export class SelectScreen {
     this.spFocus = {}; this.spDone = {};
     this.active = true;
     this.armed = false; // 5.0: só lê os controles depois que todos soltarem os botões da tela anterior
-    this.slots = [...ROSTER, ...CUSTOM_ROSTER, ...BOSSES];
+    this.slots = [...RO(), ...CR(), ...BO()];
     this.phase = 'pick'; // pick → cpu → ready → vs
     this.t = 0;
     this.teams = [range(size).map(() => null), range(size).map(() => null)];
-    const c = (n, team, slots, idx) => ({ n, team, slots, idx: -1, home: idx, done: false, shake: 0 }); // 5.0: ninguém pré-selecionado (idx -1 = cursor fora da grade)
+    const c = (n, team, slots, idx) => ({ n, team, slots, idx: cursorIni(), home: idx, done: false, shake: 0 }); // 5.0: ninguém pré-selecionado (idx -1 = cursor fora da grade; Modo Evento: no atleta de EV.cursor)
     // no cooperativo cada jogador escolhe o seu atleta; o 3º da trinca (da CPU) fica com o jogador 1
     this.cursors = mode === 'versus' ? [c(1, 0, range(size), 0), c(2, 1, range(size), 1)]
       : mode === 'coop' ? [c(1, 0, size === 3 ? [0, 2] : [0], 0), c(2, 0, [1], 1)]
@@ -173,7 +180,7 @@ export class SelectScreen {
     this.applySides();
   }
   applySides() {
-    const size = this.size, c = (n, team, slots, idx) => ({ n, team, slots, idx: -1, home: idx, done: false, shake: 0 }); // 5.0: ninguém pré-selecionado (idx -1 = cursor fora da grade)
+    const size = this.size, c = (n, team, slots, idx) => ({ n, team, slots, idx: cursorIni(), home: idx, done: false, shake: 0 }); // 5.0: ninguém pré-selecionado (idx -1 = cursor fora da grade; Modo Evento: no atleta de EV.cursor)
     this.humans = { 0: this.players.filter(n => this.sideOf[n] === 0), 1: this.players.filter(n => this.sideOf[n] === 1) };
     this.sides = { 0: [...this.humans[0]], 1: [...this.humans[1]] };
     this.saveSides();
@@ -229,7 +236,7 @@ export class SelectScreen {
   build() {
     const slot = (id, i) => {
       if (id) return `<div class="sl" data-slot="${i}"><img src="${portrait(id)}" alt=""><span>${CHARACTERS[id].name}</span></div>`;
-      const boss = i >= ROSTER.length + CUSTOM_ROSTER.length, own = !boss && i >= ROSTER.length;
+      const boss = i >= RO().length + CR().length, own = !boss && i >= RO().length;
       if (own) return `<div class="sl locked own" data-slot="${i}"><b>+</b><span>vaga livre</span></div>`;
       return `<div class="sl locked ${boss ? 'boss' : ''}" data-slot="${i}"><b>?</b>${boss ? '<span>CHEFE</span>' : ''}</div>`;
     };
@@ -258,10 +265,10 @@ export class SelectScreen {
         <div class="sel-main">
           <div class="side left" data-n="${this.size}">${range(this.size).map(k => card(0, k)).join('')}</div>
           <div class="grid-wrap">
-            <div class="grid">${ROSTER.map((id, i) => slot(id, i)).join('')}</div>
-            <p class="grid-label">Seus jogadores · crie em Criar Jogador</p>
-            <div class="grid own-row">${CUSTOM_ROSTER.map((id, i) => slot(id, ROSTER.length + i)).join('')}</div>
-            <div class="grid boss-row">${BOSSES.map((id, i) => slot(id, ROSTER.length + CUSTOM_ROSTER.length + i)).join('')}</div>
+            <div class="grid"${EVENTO ? ' style="grid-template-columns: repeat(' + RO().length + ', clamp(52px, 5.6vw, 82px))"' : ''}>${RO().map((id, i) => slot(id, i)).join('')}</div>
+            ${EVENTO ? '' : '<p class="grid-label">Seus jogadores · crie em Criar Jogador</p>'}
+            ${EVENTO ? '' : `<div class="grid own-row">${CR().map((id, i) => slot(id, RO().length + i)).join('')}</div>`}
+            ${EVENTO ? '' : `<div class="grid boss-row">${BO().map((id, i) => slot(id, RO().length + CR().length + i)).join('')}</div>`}
             ${this.cpuSlots().length && !this.cpuLevel ? `<div class="diff lv-panel" aria-label="Níveis da CPU">
               <div class="diff-head"><b>${this.cpuLevel ? 'Nível da CPU' : 'Nível de cada CPU'}</b></div>
               <p class="lv-help">${this.cpuLevel ? `Todas as CPUs no nível ${this.cpuLevel} (${LEVEL_NAMES[this.cpuLevel - 1]}). Um nível por atleta: Exibição → Mais opções.` : 'Depois de escolher os atletas, ajuste o nível de cada atleta da CPU no cartão dele (1 = Turista … 12 = Lenda).'}</p>
@@ -469,9 +476,10 @@ export class SelectScreen {
   moveCursor(c, dx, dy) {
     // 5.0: a tela abre sem ninguém em destaque; o 1º toque no direcional só mostra o cursor
     if (c.idx < 0) { c.idx = c.home; return; }
+    if (EVENTO) { const n = RO().length; if (dx) c.idx = (c.idx + dx + n) % n; return; } // uma fileira só
     let i = c.idx;
     // fileiras de 6: oficiais (2), jogadores criados (1) e, embaixo de tudo, os 2 chefes
-    const bossStart = ROSTER.length + CUSTOM_ROSTER.length, rows = bossStart / COLS;
+    const bossStart = RO().length + CR().length, rows = bossStart / COLS;
     if (i < bossStart) {
       let row = Math.floor(i / COLS), col = i % COLS;
       if (dx) col = (col + dx + COLS) % COLS;
@@ -522,7 +530,7 @@ export class SelectScreen {
   startCpu() {
     if (this.cpuTeam === null) { this.afterPicks(); return; }
     // a CPU "passeia" pela grade e escolhe atletas diferentes dos seus adversários
-    const free = ROSTER.map((id, i) => ({ id, i })).filter(s => s.id);
+    const free = RO().map((id, i) => ({ id, i })).filter(s => s.id);
     const taken = new Set(this.teams[1 - this.cpuTeam]);
     let pool = free.filter(s => !taken.has(s.id));
     if (pool.length < this.size) pool = free;
@@ -538,7 +546,7 @@ export class SelectScreen {
     if (cp.stepT > 0) return;
     cp.stepT = 0.09;
     cp.hop++;
-    const free = ROSTER.map((id, i) => ({ id, i })).filter(s => s.id);
+    const free = RO().map((id, i) => ({ id, i })).filter(s => s.id);
     if (cp.hop < 7) { cp.idx = free[Math.floor(Math.random() * free.length)].i; this.beep(true, 0.25); return; }
     const target = cp.targets[cp.picked];
     cp.idx = target.i;

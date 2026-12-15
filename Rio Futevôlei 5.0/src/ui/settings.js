@@ -3,11 +3,15 @@
 //   assists  — ajudas visuais (L2): brilho da nota da ação, arco da trajetória e alvo no chão
 //   legend   — legenda dos golpes possíveis no toque atual
 //   art      — estilo artístico: 'colagem' (5.0: recortes de revista, padrão) | 'pincel' (brush pen) | 'cartoon' (4.0: sem o papel e caneta)
-//   view     — ângulo da câmera: id de uma câmera de src/data/cameras.js ('lateral' | 'fundo')
+//   view     — ângulo da câmera: id de uma câmera de src/data/cameras.js ('lateral'; a 'fundo' — por trás — saiu)
 //   camera   — movimento da câmera: 'follow' (acompanha a bola de leve) | 'fixed'
 //   hitbox   — mostra a área de contato enquanto o golpe está ativo
 import { V5 } from '../v5.js';
-const KEY = 'rio-futevolei.settings';
+import CAMERAS from '../data/cameras.js';
+import { EVENTO } from '../evento.js';
+import { MOBILE } from '../touch.js';
+// 5.0 Modo Evento: configurações guardadas à parte (as do jogo normal ficam intactas)
+const KEY = EVENTO ? 'rio-futevolei.settings.evento' : 'rio-futevolei.settings';
 export const DEVICES = ['ps', 'xbox', 'keyboard'];
 export const EXH_POINTS = [6, 9, 12, 15, 18, 21];
 export const ART_STYLES = ['pincel', 'cartoon', 'colagem'];
@@ -34,6 +38,8 @@ const DEFAULTS = { p1: 'ps', p2: 'ps', assists: true, legend: true, art: 'colage
   sideChoice: {},
   exhPoints: 12, exhWeather: 'normal', exhArena: 'copacabana', exhItems: ['mate', 'suco', 'brownie', 'sanduiche', 'protetor', 'anestesico', 'tonico'] };
 
+// 5.0 Celular: padrão da Exibição no celular — controlar só o meu atleta e clima aleatório (Mais opções)
+if (MOBILE) Object.assign(DEFAULTS, { control1: 'own', exhWeather: 'aleatorio' });
 export const settings = { ...DEFAULTS };
 
 try {
@@ -46,7 +52,7 @@ try {
   // escolha de estilo salva antes da versão atual não vale mais: o padrão novo é a Colagem
   if (ART_STYLES.includes(saved.art) && saved.artVersion === ART_VERSION) settings.art = saved.art;
   if (saved.camera === 'follow' || saved.camera === 'fixed') settings.camera = saved.camera;
-  if (typeof saved.view === 'string') settings.view = saved.view; // câmera desconhecida: o rig usa a lateral
+  if (typeof saved.view === 'string' && CAMERAS[saved.view]) settings.view = saved.view; // câmera que não existe mais (ex.: a por trás): lateral
   if ([1, 2, 3].includes(saved.teamSize)) settings.teamSize = saved.teamSize;
   const lvOk = v => Number.isInteger(v) && v >= 1 && v <= 12;
   // antes da escolha por atleta havia um nível só (difficulty): vira o padrão dos adversários
@@ -66,6 +72,8 @@ try {
   if (saved.sideChoice && typeof saved.sideChoice === 'object') for (const n of [1, 2, 3, 4]) if ([-1, 0, 1].includes(saved.sideChoice[n])) settings.sideChoice = { ...settings.sideChoice, [n]: saved.sideChoice[n] };
   if (Array.isArray(saved.exhItems)) settings.exhItems = saved.exhItems.filter(x => typeof x === 'string');
 } catch { /* armazenamento indisponível: fica o padrão */ }
+// 5.0 Modo Evento: só a Colagem e sempre 2 contra 2
+if (EVENTO) { settings.art = 'colagem'; settings.teamSize = 2; }
 
 export function saveSettings() {
   try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* ignora */ }

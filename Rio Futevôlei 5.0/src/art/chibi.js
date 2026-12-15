@@ -21,8 +21,10 @@ function skeleton(q) {
     const toe = V(ank.x + Math.cos(shin) * 11, ank.y - Math.sin(shin) * 11);
     return { hip, knee, ank, toe };
   };
+  // 5.0 Movimentos: o braço desenhado na frente do corpo sai do ombro do lado de trás (e o de trás, do lado da frente),
+  // como no corpo de lado; dx/dy = deslocamento do ombro no keyframe (editor de Movimentos)
   const arm = (dx, A) => {
-    const sh = V(P.x + tu.x * 32 + dx, P.y + tu.y * 32);
+    const sh = V(P.x + tu.x * 32 + dx + (A.dx || 0), P.y + tu.y * 32 + (A.dy || 0));
     const el = from(sh, A.sh, 17);
     const ha = from(el, A.sh + A.el, 16);
     return { sh, el, ha };
@@ -32,7 +34,7 @@ function skeleton(q) {
   const sk = {
     P, N, H, headAng: ha + q.bodyRot,
     legF: leg(5, q.legF), legB: leg(-5, q.legB),
-    armF: arm(4, q.armF), armB: arm(-4, q.armB),
+    armF: arm(-4, q.armF), armB: arm(4, q.armB),
   };
   // gira o corpo todo em torno do centro do corpo (acima da pélvis), para caber no quadro
   if (q.bodyRot) {

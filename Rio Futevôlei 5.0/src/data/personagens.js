@@ -21,8 +21,8 @@ export default {
     "giulia": {
       "partes": {
         "pescoco": {
-          "altura": 1.33,
-          "largura": 0.49
+          "altura": 1.45,
+          "largura": 0.67
         },
         "tronco": {
           "altura": 0.95
@@ -38,7 +38,7 @@ export default {
         },
         "tronco": {
           "altura": 0.9,
-          "largura": 1.17
+          "largura": 1.24
         }
       },
       "juntas": {}
@@ -61,7 +61,11 @@ export default {
     "nando": {
       "partes": {
         "tronco": {
-          "largura": 1.07
+          "largura": 1.07,
+          "altura": 0.97
+        },
+        "pescoco": {
+          "altura": 1.26
         }
       },
       "juntas": {}

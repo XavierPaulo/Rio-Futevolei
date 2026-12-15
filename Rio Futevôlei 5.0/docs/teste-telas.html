@@ -78,10 +78,14 @@ async function walk(win, report) {
   // solo = 1 jogador reconhecido; versus = 2 (lados na seleção). Especiais: como se cada um tivesse apertado Y
   const inpT = await win.eval("import('/src/input.js')"), seatsAll = { ...inpT.seats };
   const perAth = S.cpuPerAthlete; S.cpuPerAthlete = true; // telas com a etapa de níveis (a mais cheia)
+  // lados de teste postos direto na tela (sem o ◀▶, que grava a escolha); sem lado, o Começar é recusado com razão
+  // ("Pelo menos um jogador precisa escolher um lado"). O Começar grava os lados: o salvo do jogador é devolvido abaixo
+  const setKey = 'rio-futevolei.settings', setSaved = win.localStorage.getItem(setKey), sideWas = S.sideChoice && { ...S.sideChoice };
+  const startSides = async map => { Object.assign(rf.select.sideOf, map); const b = win.document.querySelector('[data-sgo]'); if (b) b.click(); await wait(150); };
   for (const [mode, size, teams] of [['solo', 2, [['tito', 'dada'], ['rosa', 'pePato']]], ['versus', 3, [['tito', 'dada', 'arcano'], ['rosa', 'pePato', 'carneiro']]]]) {
     for (const n of [2, 3, 4]) inpT.seats[n] = mode === 'solo' || n > 2 ? null : seatsAll[n];
     S.teamSize = size; h.open('title'); h.activate('play'); h.activate('exh'); h.activate('go'); await wait(300);
-    if (mode === 'versus') { const b = win.document.querySelector('[data-sgo]'); if (b) b.click(); await wait(150); }
+    if (mode === 'versus') await startSides({ 1: 0, 2: 1 });
     await shot(`Seleção ${mode} ${size}×${size}`);
     const s = rf.select; s.teams = teams; s.wantSp = { 1: true, 2: true, 3: true, 4: true }; s.afterPicks(); s.render(0); s.render(0.1);
     await shot(`Especiais e níveis ${mode} ${size}×${size}`);
@@ -91,10 +95,12 @@ async function walk(win, report) {
   Object.assign(inpT.seats, seatsAll);
   S.teamSize = 2; h.open('title'); h.activate('play'); h.activate('exh'); h.activate('go'); await wait(300);
   await shot('Seleção multi › lados');
-  { const s = rf.select, b = win.document.querySelector('[data-sgo]'); if (b) b.click(); await wait(150); await shot('Seleção multi 2×2');
+  { const s = rf.select; await startSides({ 1: 0, 2: 0, 3: 1, 4: 1 }); await shot('Seleção multi 2×2');
     s.teams = [['tito', 'dada'], ['rosa', 'pePato']]; s.wantSp = { 1: true, 2: true, 3: true, 4: true }; s.afterPicks(); s.render(0); s.render(0.1); await shot('Especiais e níveis multi (4 painéis)'); s.close && s.close(); }
   S.teamSize = 2;
   S.cpuPerAthlete = perAth;
+  if (sideWas) S.sideChoice = sideWas; else delete S.sideChoice;
+  if (setSaved === null) win.localStorage.removeItem(setKey); else win.localStorage.setItem(setKey, setSaved);
   h.open('title'); h.activate('athletes'); h.activate('creators'); h.activate('edit:'); await wait(200);
   const cr = win.document.querySelector('.creator');
   for (let i = 0; i < 8; i++) { await shot('Criar Jogador etapa ' + (i + 1)); const nx = cr.querySelector('.cr-next'); if (!nx || /Pronto/.test(nx.textContent)) break; nx.click(); /* nunca aperta o Pronto! (salvaria um atleta) */ await wait(60); }

@@ -6,8 +6,10 @@
 #   POST /api/golpes   { moves: { id: golpe }, models: { id: parametros }, hitbox, aiTreeText } grava
 #                      src/data/moves.js e src/data/trajectories.js (via tools/sync-moves.ps1),
 #                      src/data/hitbox.js e src/data/ai-tree.js (arvore de decisao da CPU)
-#   POST /api/dados/<atletas|marcas|itens|clima|partida|visual|teaser|artes|manual|musica|textos|personagens> { text } grava src/data/athletes.js, brands.js, items.js, weather.js, partida5.js, colagem.js, artes.js, manual.js, musica.js, textos.js ou personagens.js
+#   POST /api/dados/<atletas|marcas|itens|clima|partida|visual|teaser|artes|manual|musica|textos|personagens|movimentos|evento|toque|banners> { text } grava src/data/athletes.js, brands.js, items.js, weather.js, partida5.js, colagem.js, artes.js, manual.js, musica.js, textos.js, personagens.js ou golpes-poses.js
 #   POST /api/imagem   { folder, id, dataUrl } grava uma imagem enviada em assets/<marcas|itens|artes>/ (hub: docs/index.html)
+#   POST /api/som?pasta=<musica|sons>&id=<nome>&ext=<mp3|wav|mid|midi> (corpo = o arquivo) grava assets/<pasta>/<id>-<n>.<ext>
+#                      (editor de sons e musicas, docs/editor-sons.html)
 # So aceita pedidos da propria pagina (mesma origem), nunca de outro site.
 param([int]$Port = 8765)
 $root = [IO.Path]::GetFullPath((Split-Path -Parent $MyInvocation.MyCommand.Path))
@@ -18,7 +20,7 @@ Write-Host "Rio Futevolei em http://localhost:$Port/"
 $mime = @{
   '.html' = 'text/html; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'; '.css' = 'text/css; charset=utf-8'
   '.json' = 'application/json'; '.png' = 'image/png'; '.jpg' = 'image/jpeg'; '.svg' = 'image/svg+xml'
-  '.glb' = 'model/gltf-binary'; '.mp3' = 'audio/mpeg'; '.ogg' = 'audio/ogg'; '.wav' = 'audio/wav'; '.ico' = 'image/x-icon'; '.webp' = 'image/webp'; '.gif' = 'image/gif'
+  '.glb' = 'model/gltf-binary'; '.mp3' = 'audio/mpeg'; '.ogg' = 'audio/ogg'; '.wav' = 'audio/wav'; '.mid' = 'audio/midi'; '.midi' = 'audio/midi'; '.ico' = 'image/x-icon'; '.webp' = 'image/webp'; '.gif' = 'image/gif'
 }
 $utf8 = New-Object Text.UTF8Encoding $false
 function Send-Json($res, [int]$code, $obj) {
@@ -100,6 +102,35 @@ while ($listener.IsListening) {
         Send-Json $res 200 @{ ok = $true; path = "videos/$nome" }
       }
     }
+    elseif ($rel -eq 'api/som') {
+      # 5.0 Sons e Musicas: envio de MP3, WAV ou MIDI (corpo = o arquivo); confere o comeco do arquivo, nao so o nome
+      $origin = $req.Headers['Origin']
+      $pasta = [string]$req.QueryString['pasta']; $id = [string]$req.QueryString['id']; $ext = ([string]$req.QueryString['ext']).ToLower()
+      if ($origin -and $origin -ne "http://localhost:$Port") { Send-Json $res 403 @{ ok = $false; error = 'origem nao permitida' } }
+      elseif ($req.HttpMethod -eq 'GET') { Send-Json $res 200 @{ ok = $true } }
+      elseif ($req.HttpMethod -ne 'POST' -or $pasta -notin @('musica', 'sons') -or $id -notmatch '^[A-Za-z0-9_-]{1,80}$' -or $ext -notin @('mp3', 'wav', 'mid', 'midi')) { Send-Json $res 400 @{ ok = $false; error = 'pedido invalido' } }
+      else {
+        $ms = New-Object IO.MemoryStream
+        try { $req.InputStream.CopyTo($ms); $bytes = $ms.ToArray() } finally { $ms.Close() }
+        $maxMB = 25
+        $head = if ($bytes.Length -ge 12) { [Text.Encoding]::ASCII.GetString($bytes, 0, 12) } else { '' }
+        $okFmt = switch ($ext) {
+          'mp3' { $head.StartsWith('ID3') -or ($bytes.Length -gt 1 -and $bytes[0] -eq 0xFF -and ($bytes[1] -band 0xE0) -eq 0xE0) }
+          'wav' { $head.StartsWith('RIFF') -and $head.Substring(8, 4) -eq 'WAVE' }
+          default { $head.StartsWith('MThd') }
+        }
+        if ($bytes.Length -gt $maxMB * 1MB) { Send-Json $res 400 @{ ok = $false; error = "arquivo grande demais (max. $maxMB MB)" } }
+        elseif (-not $okFmt) { Send-Json $res 400 @{ ok = $false; error = "o arquivo nao parece um .$ext de verdade" } }
+        else {
+          $dir = Join-Path $root "assets\$pasta"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $name = "$id-$([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()).$ext"
+          [IO.File]::WriteAllBytes((Join-Path $dir $name), $bytes)
+          Write-Host "Som: assets/$pasta/$name"
+          Send-Json $res 200 @{ ok = $true; path = "assets/$pasta/$name" }
+        }
+      }
+    }
     elseif ($rel -eq 'api/atletas' -or $rel -like 'api/dados/*' -or $rel -eq 'api/imagem') {
       # editores de dados (docs/editor-atletas.html, editor-marcas.html, editor-itens.html):
       #   POST /api/dados/<atletas|marcas|itens|clima|partida|visual|teaser> { text } regrava o arquivo de dados a partir da linha do export
@@ -130,7 +161,7 @@ while ($listener.IsListening) {
             Send-Json $res 200 @{ ok = $true; path = "assets/$($data.folder)/$name" }
           } else {
             $kind = if ($rel -eq 'api/atletas') { 'atletas' } else { $rel.Substring(10) }
-            $files = @{ atletas = 'athletes.js'; marcas = 'brands.js'; itens = 'items.js'; clima = 'weather.js'; partida = 'partida5.js'; visual = 'colagem.js'; teaser = 'teaser.js'; artes = 'artes.js'; manual = 'manual.js'; musica = 'musica.js'; textos = 'textos.js'; personagens = 'personagens.js' }
+            $files = @{ atletas = 'athletes.js'; marcas = 'brands.js'; itens = 'items.js'; clima = 'weather.js'; partida = 'partida5.js'; visual = 'colagem.js'; teaser = 'teaser.js'; artes = 'artes.js'; manual = 'manual.js'; musica = 'musica.js'; textos = 'textos.js'; personagens = 'personagens.js'; movimentos = 'golpes-poses.js'; evento = 'evento.js'; toque = 'toque.js'; banners = 'banners.js' }
             if (-not $files.ContainsKey($kind)) { throw "dados desconhecidos: $kind" }
             $text = if ($data.text) { $data.text } else { $data.athletesText }
             if (-not $text) { throw 'sem dados' }
@@ -146,6 +177,10 @@ while ($listener.IsListening) {
             if ($kind -eq 'musica' -and (-not $chk.abertura -or $null -eq $chk.menus)) { throw 'faltam abertura/menus' }
             if ($kind -eq 'textos' -and -not $chk.grupos) { throw 'faltam grupos' }
             if ($kind -eq 'personagens' -and ($null -eq $chk.padrao -or $null -eq $chk.atletas)) { throw 'faltam padrao/atletas' }
+            if ($kind -eq 'movimentos' -and $null -eq $chk.golpes) { throw 'faltam golpes' }
+            if ($kind -eq 'evento' -and @($chk.atletas).Count -lt 4) { throw 'o Modo Evento precisa de pelo menos 4 atletas' }
+            if ($kind -eq 'banners' -and (-not $chk.placa -or -not $chk.faixa -or -not $chk.bandeira)) { throw 'faltam placa/faixa/bandeira' }
+            if ($kind -eq 'toque' -and (-not $chk.direcional -or -not $chk.arco -or @($chk.botoes).Count -ne 6)) { throw 'faltam direcional/arco/6 botoes' }
             $tf = Join-Path $root "src\data\$($files[$kind])"
             $old = [IO.File]::ReadAllText($tf, $utf8)
             $m = [regex]::Match($old, '(?m)^export default') # a linha do export (nao um comentario que cite o nome)

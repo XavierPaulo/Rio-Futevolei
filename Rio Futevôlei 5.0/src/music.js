@@ -4,7 +4,9 @@
 // (sorteada; lista vazia = menus sem música depois da partida).
 // O navegador pode bloquear som antes do primeiro clique ou tecla: nesse caso a música fica parada no
 // início e começa no primeiro toque (por isso a tema sempre começa do começo).
+// 5.0: cada música tem volume (multiplica o volume geral) e pan próprios, e pode ser MP3, WAV, OGG ou MIDI (src/midi.js).
 import MUSICA from './data/musica.js';
+import { decodeAudio } from './midi.js';
 
 export class Music {
   constructor() { this.ctx = null; this.state = 'idle'; this.kind = null; this.serial = 0; } // idle | loading | playing | done
@@ -14,26 +16,31 @@ export class Music {
     const q = new URLSearchParams(location.search);
     if (window.top !== window || q.has('teaser') || q.has('demo')) { this.state = 'off'; return; }
     const ab = MUSICA.abertura || {};
-    this.play(ab.ligada !== false && ab.arquivo ? ab.arquivo : null, 'tema');
+    this.play(ab.ligada !== false && ab.arquivo ? ab : null, 'tema');
   }
 
   // depois de uma partida, de volta aos menus: outra música (uma das músicas de menus)
   afterMatch() {
     if (this.state === 'off') return;
     const list = (MUSICA.menus || []).filter(m => m && m.ligada !== false && m.arquivo);
-    this.play(list.length ? list[Math.floor(Math.random() * list.length)].arquivo : null, 'menus');
+    this.play(list.length ? list[Math.floor(Math.random() * list.length)] : null, 'menus');
   }
 
-  play(file, kind) {
+  play(song, kind) { // song: { arquivo, volume, pan } (5.0)
     this.kind = kind;
+    const file = song && song.arquivo;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!file || !AC) { this.state = 'done'; return; }
     const id = ++this.serial;
     this.state = 'loading';
     this.ctx = new AC();
     this.gain = this.ctx.createGain();
-    this.gain.gain.value = Math.max(0, Math.min(1, MUSICA.volume ?? 0.7));
-    this.gain.connect(this.ctx.destination);
+    const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    this.gain.gain.value = cl(MUSICA.volume ?? 0.7, 0, 1) * cl(song.volume ?? 1, 0, 1); // 5.0: volume geral × volume da música
+    if (this.ctx.createStereoPanner) { // 5.0: pan da música
+      const pan = this.ctx.createStereoPanner(); pan.pan.value = cl(song.pan ?? 0, -1, 1);
+      this.gain.connect(pan).connect(this.ctx.destination);
+    } else this.gain.connect(this.ctx.destination);
     if (!this.kick) { // som bloqueado pelo navegador: libera no primeiro clique/tecla
       this.kick = () => this.unlock();
       addEventListener('pointerdown', this.kick, true);
@@ -41,7 +48,7 @@ export class Music {
     }
     const ctx = this.ctx;
     fetch(file).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-      .then(b => ctx.decodeAudioData(b))
+      .then(b => decodeAudio(ctx, b)) // 5.0: MP3, WAV, OGG ou MIDI
       .then(buf => {
         if (id !== this.serial || this.state !== 'loading') return; // a partida já começou
         this.src = ctx.createBufferSource();

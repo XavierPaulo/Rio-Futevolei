@@ -62,9 +62,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7cc6ff; fon
 /* legenda: só o toque atual, discreta */
 .legend { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 6px); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px;
   max-width: 44vw; padding: 5px 14px; border-radius: 999px; background: rgba(20, 12, 34, 0.32); backdrop-filter: blur(3px);
-  font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, 0.88); opacity: 0; transition: opacity 0.25s, transform 0.25s; }
+  font-size: 14px; font-weight: 700; color: rgba(255, 255, 255, 0.88); opacity: 0; transition: opacity 0.25s, transform 0.25s; }
 .legend.show { opacity: 1; transform: translate(-50%, 0); }
-.legend b { font: 13px 'Lilita One', sans-serif; color: rgba(255, 210, 26, 0.95); letter-spacing: 0.5px; }
+.legend b { font: 15px 'Lilita One', sans-serif; color: rgba(255, 210, 26, 0.95); letter-spacing: 0.5px; }
 .legend span { white-space: nowrap; }
 .legend .pad-ico, .legend .key-cap, .legend .pad-pill { margin: 0 1px; opacity: 0.95; }
 .legend .lg-sp { color: var(--sun); animation: blink 1.2s infinite; }
@@ -1047,15 +1047,15 @@ body.art-colagem .camp-tbl, body.art-colagem .ko, body.art-colagem .tro { backgr
 .pm .spr { flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
 .pm .spr[hidden] { display: none; }
 @media (max-height: 520px) { .pm .spr { flex-direction: row; gap: 3px; } .spf { padding: 0 3px; gap: 2px; } } /* tela baixa: os dois anéis lado a lado (nome longo termina em …) */
-.sprg { flex: 1; min-width: 0; height: 22px; perspective: 260px; }
-.sprot { position: relative; display: block; height: 22px; transform-style: preserve-3d; transform: translateZ(-11px) rotateX(0deg); }
-.sprot.spin { transition: transform .52s cubic-bezier(.3, 1.45, .5, 1); transform: translateZ(-11px) rotateX(90deg); }
+.sprg { flex: 1; min-width: 0; height: 28px; perspective: 260px; } /* 2026-12-13: anel mais alto para a fonte 30% maior (era 22px) */
+.sprot { position: relative; display: block; height: 28px; transform-style: preserve-3d; transform: translateZ(-14px) rotateX(0deg); }
+.sprot.spin { transition: transform .52s cubic-bezier(.3, 1.45, .5, 1); transform: translateZ(-14px) rotateX(90deg); }
 .sprot.still { transition: none !important; }
 .spf { position: absolute; inset: 0; display: flex; align-items: center; gap: 4px; padding: 0 5px; overflow: hidden; white-space: nowrap; backface-visibility: hidden;
-  font: 800 14px 'Nunito', sans-serif; color: #fff; background: rgba(0, 0, 0, .45); border: 2px solid rgba(255, 210, 26, .7); border-radius: 7px; }
+  font: 800 18.2px 'Nunito', sans-serif; color: #fff; background: rgba(0, 0, 0, .45); border: 2px solid rgba(255, 210, 26, .7); border-radius: 7px; } /* 2026-12-13: fonte +30% (era 14px) */
 .spf b { overflow: hidden; text-overflow: ellipsis; font-weight: 900; }
-.spf.spa { transform: rotateX(0deg) translateZ(11px); }
-.spf.spb { transform: rotateX(-90deg) translateZ(11px); background: rgba(255, 210, 26, .35); }
+.spf.spa { transform: rotateX(0deg) translateZ(14px); }
+.spf.spb { transform: rotateX(-90deg) translateZ(14px); background: rgba(255, 210, 26, .35); }
 /* 5.0: tela Jogadores — tipo de botões do controle */
 .jn-pst { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 4px; font: 800 14px 'Nunito', sans-serif; }
 .jn-pst button { font: 800 14px 'Nunito', sans-serif; padding: 2px 8px; border-radius: 8px; border: 2px solid transparent; background: rgba(0, 0, 0, .2); color: inherit; cursor: pointer; opacity: .6; }
@@ -1154,7 +1154,7 @@ body.art-colagem .camp-tbl, body.art-colagem .ko, body.art-colagem .tro { backgr
 .bk-q { opacity: .5; font: 900 14px/1 'Nunito', sans-serif; }
 .bk-nd.me { border-color: #ffd34d; box-shadow: 0 0 0 2px rgba(255, 211, 77, .45), 0 2px 0 rgba(26, 22, 34, .35); }
 .bk-champ { border: 3px solid #ffd34d; background: rgba(26, 22, 34, .55); box-shadow: 0 0 0 3px rgba(255, 211, 77, .35), 0 3px 0 rgba(26, 22, 34, .4); }
-.bk-cup { font-size: calc(var(--bkh) * .065); line-height: 1; }
+.bk-cup { font-size: max(16px, calc(var(--bkh) * .065)); line-height: 1; }
 .bk-lb { position: absolute; transform: translateY(-50%); display: flex; align-items: center; gap: 4px; white-space: nowrap;
   font: 800 14px/1.1 'Nunito', sans-serif; background: rgba(0, 0, 0, .3); padding: 2px 7px; border-radius: 8px; max-width: 26%; }
 .bk-lb .ptag { flex: none; }
@@ -1168,9 +1168,9 @@ body.art-colagem .camp-tbl, body.art-colagem .ko, body.art-colagem .tro { backgr
 .bk-ct { position: absolute; left: 50%; transform: translate(-50%, -50%); }
 .bk-cn { position: absolute; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px;
   font: 900 14px/1.1 'Nunito', sans-serif; white-space: nowrap; background: rgba(0, 0, 0, .35); padding: 2px 8px; border-radius: 8px; }
-.bk-sc { font: 800 12px/1 'Nunito', sans-serif; opacity: .9; }
+.bk-sc { font: 800 14px/1 'Nunito', sans-serif; opacity: .9; }
 .bk-third { position: absolute; left: 0; bottom: 0; width: 19%; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px;
-  padding: 12px 8px 6px; border-radius: 10px; background: rgba(0, 0, 0, .35); border: 2px solid rgba(255, 255, 255, .25); font: 800 13px/1.1 'Nunito', sans-serif; }
+  padding: 12px 8px 6px; border-radius: 10px; background: rgba(0, 0, 0, .35); border: 2px solid rgba(255, 255, 255, .25); font: 800 14px/1.1 'Nunito', sans-serif; }
 .bk-third .bk-tag { position: absolute; left: 8px; top: -9px; }
 .bk-row { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; }
 .bk-row .cp-face { width: 18px; height: 18px; margin: 0; flex: none; }
@@ -1179,13 +1179,13 @@ body.art-colagem .camp-tbl, body.art-colagem .ko, body.art-colagem .tro { backgr
 .cw { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; } .cw .cp-face { display: inline-block; margin: 0; }
 /* 5.0: chave no celular deitado — mais baixa e o botão Assistir numa linha (em vez de encolher a tela) */
 @media (max-height: 520px) {
-  .bk { --bkh: min(150px, calc(94vw / 2.8)); margin: 2px auto; }
+  .bk { --bkh: min(136px, calc(94vw / 2.8)); margin: 2px auto; }
   .camp-tl .menu-btn small { display: none; }
   .camp-tl .menu-btn { padding-top: 4px; padding-bottom: 4px; min-height: 0; }
-  .bk-nd { border-width: 1.5px; } .bk-lb, .bk-cn, .bk-tag, .bk-third { font-size: 11px; } .bk-sc { font-size: 10px; }
-  .bk-lb { font-size: 10px; padding: 1px 4px; }
+  .bk-nd { border-width: 1.5px; }
+  .bk-lb { padding: 1px 4px; }
   /* sem espaço: no 3º lugar só os rostos; embaixo do campeão (rostos no centro), só o placar da final */
-  .bk-third { width: auto; padding: 9px 5px 3px; } .bk-row .bk-n { display: none; } .bk-row .cp-face { width: 13px; height: 13px; }
+  .bk-third { width: auto; padding: 9px 5px 3px; left: -20%; } /* letra de 14 px: o 3º lugar sai para a esquerda, longe dos nomes */ .bk-row .bk-n { display: none; } .bk-row .cp-face { width: 13px; height: 13px; }
   .bk-cn .bk-n { display: none; } .bk-cn { padding: 1px 5px; }
 }
 
@@ -1333,3 +1333,12 @@ body .overlay .tips li { color: #241a33; }
   .board .pm.half .sprg[data-k="a"] .spf.spa { background: color-mix(in srgb, var(--pds-coral, #ff6f59) 14%, transparent); color: var(--pds-coral, #ff6f59); border-color: var(--pds-coral, #ff6f59); }
   .board .pm.half .sprg[data-k="d"] .spf.spa { background: color-mix(in srgb, var(--pds-lagoa, #0e7c74) 14%, transparent); color: var(--pds-lagoa, #0e7c74); border-color: var(--pds-lagoa, #0e7c74); }
 }
+
+/* 5.0 (2026-12-13): especiais da CPU escondidos no placar (fora do Modo História Difícil; ela continua usando) — os anéis
+   ficam vazios, só o contorno tracejado, no mesmo tamanho: as caixas de especiais dos dois times continuam simétricas */
+.pm.nosp .spf { background: transparent !important; border-style: dashed !important; border-color: rgba(58, 31, 61, .25) !important; }
+
+/* logo "Chapa Rio Futevôlei" na tela inicial (5.0 e Modo Evento): imagem em assets/ui/logo-chapa-rio-futevolei.png
+   (para trocar a logo, substitua esse arquivo). Tamanho em em: acompanha o tamanho do título em cada tela. */
+.overlay h1.logo-img { line-height: 0; transform: none !important; -webkit-text-stroke: 0; text-shadow: none; }
+.overlay h1.logo-img img { display: block; height: 2.4em; width: auto; margin: 0 auto; filter: drop-shadow(0 0.03em 0.05em rgba(0, 0, 0, 0.35)); }

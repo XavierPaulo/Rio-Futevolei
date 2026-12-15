@@ -64,7 +64,6 @@ export const DESCRICOES = {
   calibrate: 'Para controles de outras marcas: aperte cada botão quando pedir e o jogo aprende o mapa.',
   'pst': 'Muda os ícones e os nomes dos botões mostrados no jogo para este jogador.',
   'set-visual:art': 'Muda a arte do jogo inteiro: Pincel, Cartoon ou Colagem.',
-  view: 'Lateral: a quadra de lado. Por trás: a câmera atrás da sua dupla, como no tênis.',
   camera: 'Seguindo a bola: a câmera acompanha o lance. Fixa: a quadra inteira, parada.',
   assists: 'Mostra o arco da trajetória e o alvo no chão. Também liga e desliga durante a partida.',
   legend: 'Mostra os golpes possíveis no toque atual.',

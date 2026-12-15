@@ -14,11 +14,12 @@ import { padDiagramHTML, commandRows } from './ui/padDiagram.js'; // 5.0: joysti
 import { portrait, faceIcon, PLAYER_COLORS } from './ui/portraits.js';
 import { listCustom, MAX_CUSTOM } from './art/custom.js';
 import { connectedPads, padProfile, rawPressed, saveCalibration, clearCalibration, seatedPlayers, seats, styleOf, setPadStyle } from './input.js';
-import { cameras } from './engine/camera.js';
 import COLAGEM from './data/colagem.js';
 import { heightOf, actionsAt, ACTION_NAMES, V5 } from './v5.js';
 import { LEVEL_NAMES } from './difficulty.js';
 import { SpecialPreview, previewOn } from './ui/spPreview.js';
+import { EVENTO, EV } from './evento.js';
+import { MOBILE } from './touch.js'; // 5.0 Celular
 
 // Passos da calibração: cada um pede um botão pela POSIÇÃO no controle.
 const CALIB_STEPS = [
@@ -87,7 +88,7 @@ export class Hud {
     this.idx = 0;
     this.lastButton = null;             // teste do controle (configurações)
     this.overlay.addEventListener('click', e => {
-      if (this.twOwner && this.twOwner()) return; // 5.0: pausa técnica — só o controle do jogador do atleta
+      if (!MOBILE && this.twOwner && this.twOwner()) return; // 5.0: pausa técnica — só o controle do jogador do atleta (no celular, o toque é do J1)
       const ch = e.target.closest('[data-step]');
       if (ch) { this.idx = +ch.dataset.idx; this.change(+ch.dataset.step); return; }
       const opt = e.target.closest('[data-pick]');
@@ -313,7 +314,8 @@ export class Hud {
         this.push('exh');
         break;
       case 'creators': this.push('creators'); break;
-      case 'play': case 'athletes': case 'exh-more': this.push(id); break;
+      case 'play': if (EVENTO) { this.variant = 'exh'; this.push('exh'); break; } this.push(id); break; // 5.0 Modo Evento: direto na Exibição
+      case 'athletes': case 'exh-more': this.push(id); break;
       case 'story': this.push('story'); break;
       case 'story-new': {
         const free = SLOTS.find(n => slotLabel(n).empty);
@@ -356,6 +358,7 @@ export class Hud {
       case 'tilt': this.push('tilt'); break;
       case 'settings': this.push('settings'); break;
       case 'players': this.actions.players(); break; // (a tela Jogadores guarda o menu e volta para ele)
+      case 'touch-editor': if (this.actions.touchEditor) this.actions.touchEditor(); break; // 5.0 Celular
       case 'calibrate': this.startCalibration(); break;
       case 'calib-cancel': this.calib = null; this.back(); break;
       case 'calib-reset':
@@ -376,6 +379,12 @@ export class Hud {
     const s = this.screen;
     if (this.extItems) { const x = this.extItems(s); if (x) return x; }
     // 5.0 (menus enxutos): 4 itens; os modos ficam em Jogar e os atletas em Atletas
+    // 5.0 Modo Evento: Jogar abre direto a Exibição; sem Atletas
+    if (s === 'title' && EVENTO) return [
+      { id: 'play', html: 'Jogar<small>Modo Exibição</small>', target: 'exh' },
+      { id: 'tutorial', html: 'Tutorial', tip: 'Aprenda os comandos' },
+      { id: 'settings', html: 'Configurações', tip: 'Controles, câmera e ajudas', target: 'settings' },
+    ];
     if (s === 'title') return [
       { id: 'play', html: 'Jogar<small>Exibição · Campeonato · História</small>', target: 'play' },
       { id: 'athletes', html: 'Atletas<small>criar jogador · atletas da Colagem</small>', target: 'athletes' },
@@ -481,7 +490,7 @@ export class Hud {
       const size = settings.teamSize;
       return [
         pick('exhWeather', `Condições climáticas<small>${(WEATHER[settings.exhWeather.split('-')[0]] ? settings.exhWeather.split('-').map(k => WEATHER[k] && WEATHER[k].info).filter(Boolean).join(' · ') : settings.exhWeather === 'aleatorio' ? `sorteado: ${WEATHER_ROLL.diaNormal}% de dia normal, até 2 climas` : 'sem efeito de clima')}</small>`, WEATHER_PRESETS.map(([k, name]) => [k, name])),
-        pick('teamSize', 'Formato<small>atletas por time</small>', (many ? [2, 3] : [1, 2, 3]).map(n => [n, innerHeight < 520 ? n + ' × ' + n : n + ' contra ' + n])),
+        ...(EVENTO ? [] : [pick('teamSize', 'Formato<small>atletas por time</small>', (many ? [2, 3] : [1, 2, 3]).map(n => [n, innerHeight < 520 ? n + ' × ' + n : n + ' contra ' + n]))]), // Modo Evento: sempre 2 × 2
         ...(ps.length === 1 && size > 1 ? [pick('control1', `Controle<small>${size === 2 ? 'a dupla inteira (troca de atleta sozinho) ou só o 1º atleta escolhido' : 'o time inteiro (troca de atleta sozinho) ou só o 1º atleta escolhido'}</small>`, [['team', size === 2 ? 'A dupla toda' : 'O time todo'], ['own', 'Só o meu atleta']])] : []),
         pick('cpuPerAthlete', `Nível de cada CPU<small>${settings.cpuPerAthlete ? 'ajustado atleta por atleta na seleção' : 'o mesmo para todas (tela anterior)'}</small>`, [[false, 'Igual para todos'], [true, 'Um por atleta']]),
         pick('exhToss', `Sorteio<small>${settings.exhToss === 'completo' ? 'cara ou coroa: quem ganha escolhe o saque ou o lado' : 'automático: sem a tela de cara ou coroa'}</small>`, [['auto', 'Automático'], ['completo', 'Cara ou coroa']]),
@@ -613,11 +622,13 @@ export class Hud {
       const styleChanged = () => { if (this.actions.styleChanged) this.actions.styleChanged(); };
       if (s === 'settings') return [
         { id: 'set-controls', html: 'Controles<small>o controle de cada jogador e a calibração</small>', target: 'set-controls' },
-        { id: 'set-visual', html: 'Visual e câmera<small>estilo artístico, ângulo e movimento da câmera</small>', target: 'set-visual' },
+        { id: 'set-visual', html: 'Visual e câmera<small>estilo artístico e movimento da câmera</small>', target: 'set-visual' },
         { id: 'set-help', html: 'Ajudas<small>ajudas visuais, legenda, hitbox, sorteio automático e diagnóstico da CPU</small>', target: 'set-help' },
         { id: 'back', html: 'Voltar' },
       ];
       if (s === 'set-controls') return [
+        // 5.0 Celular: direcional, botões em arco, cores, ícones e comandos (src/touch.js)
+        ...(MOBILE ? [{ id: 'touch-editor', html: 'Editor de controles<small>direcional, botões em arco, tamanho, cor, ícone e comando de cada botão</small>' }] : []),
         // 5.0: cada jogador (J1 a J4) com o seu dispositivo — tela Jogadores
         { id: 'players', html: `Jogadores e controles<small>${this.playersText ? this.playersText() : 'quem joga com qual controle'}</small>` },
         { id: 'set-padstyle', html: `Tipo de controle (botões)<small>${(seatedPlayers().length ? seatedPlayers() : [1]).map(n => 'J' + n + ': ' + (seats[n] && seats[n].kind === 'kb' ? 'teclado' : styleOf(n, settings.p1 === 'xbox' ? 'xbox' : 'ps') === 'ps' ? 'PlayStation' : 'Xbox')).join(' · ')}</small>`, target: 'set-padstyle' },
@@ -631,12 +642,11 @@ export class Hud {
           options: [{ value: 'xbox', html: 'Xbox' }, { value: 'ps', html: 'PlayStation' }], value: styleOf(n, 'xbox'),
           change: () => { this.setPadStyleOf(n, styleOf(n, 'xbox') === 'ps' ? 'xbox' : 'ps'); },
           pick: v => { this.setPadStyleOf(n, v); },
-        } : { id: 'noop', cls: 'off', html: `${tag(n)} Teclado<small>${seats[n] ? 'as teclas aparecem como no teclado' : 'sem dispositivo · entre na tela Jogadores'}</small>` })),
+        } : seats[n] && seats[n].kind === 'touch' ? { id: 'noop', cls: 'off', html: `${tag(n)} Toque na tela<small>os botões aparecem com o ícone de cada botão de toque</small>` } : { id: 'noop', cls: 'off', html: `${tag(n)} Teclado<small>${seats[n] ? 'as teclas aparecem como no teclado' : 'sem dispositivo · entre na tela Jogadores'}</small>` })),
         { id: 'back', html: 'Voltar' },
       ];
       if (s === 'set-visual') return [
-        choice('art', 'Estilo artístico<small>arte do jogo inteiro</small>', [['pincel', 'Pincel'], ['cartoon', 'Cartoon'], ['colagem', 'Colagem']], styleChanged),
-        choice('view', 'Ângulo da câmera<small>lateral (de lado) ou por trás da sua dupla, como no tênis</small>', cameras.list().map(c => [c.id, c.name])),
+        choice('art', 'Estilo artístico<small>arte do jogo inteiro</small>', EVENTO ? [['colagem', 'Colagem']] : [['pincel', 'Pincel'], ['cartoon', 'Cartoon'], ['colagem', 'Colagem']], styleChanged), // Modo Evento: só a Colagem
         choice('camera', 'Movimento da câmera', [['follow', 'Seguindo a bola'], ['fixed', 'Fixa']]),
         { id: 'back', html: 'Voltar' },
       ];
@@ -776,7 +786,7 @@ export class Hud {
     const items = this.items();
     this.idx = Math.min(this.idx, items.length - 1);
     const head = (this.extHead && this.extHead(s)) || {
-      title: '<h1><span>RIO</span> FUTEVÔLEI</h1><p class="sub">versão 5.0</p>',
+      title: '<h1 class="logo-img"><img src="assets/ui/logo-chapa-rio-futevolei.png" alt="Chapa Rio Futevôlei"></h1><p class="sub">' + (EVENTO ? String(EV.nome || 'Modo Evento').replace(/[<>&]/g, '').toUpperCase() : 'versão 5.0') + '</p>', // 5.0 Modo Evento: o nome no lugar da versão
       exh: '<h2>MODO EXIBIÇÃO</h2><p class="sub">Uma partida rápida · o resto fica em Mais opções</p>',
       'exh-more': '<h2>MAIS OPÇÕES</h2><p class="sub">Modo Exibição</p>',
       play: '<h2>JOGAR</h2>',
@@ -1270,9 +1280,12 @@ export class Hud {
           el.appendChild(spr);
         }
         if (spr) spr.hidden = !novo;
+        // 5.0 (2026-12-13): atleta da CPU — os especiais (que ela continua usando) não aparecem no placar, para não poluir a
+        // tela (só no Modo História Difícil); os anéis ficam vazios, no mesmo tamanho: as caixas dos 2 times seguem simétricas
+        el.classList.toggle('nosp', novo && p.ai && !m.cpuSpecials);
         if (novo) for (const g of spr.querySelectorAll('.sprg')) {
           if (g._spin) continue;
-          const k = g.dataset.k, html = this.spFace(p, k, m);
+          const k = g.dataset.k, html = el.classList.contains('nosp') ? '' : this.spFace(p, k, m);
           const f0 = g.querySelector('.spa');
           if (f0.innerHTML !== html) f0.innerHTML = html;
         }

@@ -1,9 +1,11 @@
 import { P } from '../config.js';
 import { V5 } from '../v5.js';
+import KF from '../data/golpes-poses.js';
+import { poseDosKeys } from './keyframes.js';
 
 // Ângulos em radianos. Membros: 0 = apontando para baixo, + = para a frente.
 // torso/neck: + = inclina para a frente. bodyRot: + = gira para a frente (horário).
-const base = () => ({
+export const base = () => ({
   rootX: 0, rootY: 0, bodyRot: 0, torso: 0.05, neck: 0,
   legF: { hip: 0.12, knee: 0.18 }, legB: { hip: -0.12, knee: 0.18 },
   armF: { sh: 0.35, el: 0.6 }, armB: { sh: -0.3, el: 0.6 },
@@ -13,7 +15,9 @@ const base = () => ({
 const clamp01 = v => Math.max(0, Math.min(1, v));
 const easeOut = k => 1 - (1 - k) * (1 - k);
 
-function swingPose(p, anim, u) {
+// Fórmulas originais dos golpes (antes dos keyframes). Ficam para comparar no editor de Movimentos e valem
+// quando os keyframes estão desligados (src/data/golpes-poses.js → ligado: false) ou faltam para o golpe.
+export function swingPoseOriginal(p, anim, u) {
   switch (anim) {
     case 'kick':
     case 'poke': {
@@ -133,7 +137,7 @@ function swingPose(p, anim, u) {
 
 // Postura de preparação ("telegrafia"): cada golpe tem uma silhueta própria,
 // para que o adversário consiga ler o que vem. k = intensidade 0..1.
-function windupPose(p, anim, k, air = false) {
+export function windupPoseOriginal(p, anim, k, air = false) {
   switch (anim) {
     case 'kick': // chute: perna armada lá atrás, braços abertos
       p.legF = { hip: -0.8 * k, knee: 1.35 * k }; p.legB = { hip: 0.1, knee: 0.45 * k };
@@ -208,8 +212,51 @@ function windupPose(p, anim, k, air = false) {
   return p;
 }
 
-function runLegs(p, pl) {
-  const ph = pl.runPhase;
+// 5.0 Movimentos: o golpe e a preparação vêm dos keyframes (src/data/golpes-poses.js; editor: docs/editor-movimentos.html)
+function aplica(p, q) {
+  p.rootX = q.rootX; p.rootY = q.rootY; p.bodyRot = q.bodyRot; p.torso = q.torso; p.neck = q.neck;
+  p.legF = q.legF; p.legB = q.legB; p.armF = q.armF; p.armB = q.armB; p.face = q.face;
+  return p;
+}
+const golpeKF = anim => KF && KF.ligado !== false && KF.golpes ? KF.golpes[anim] : null;
+// faixa de keyframes: 'golpe' | 'prep' (preparação) | 'prepAr' (preparação no ar, só o shark)
+export function faixaDe(anim, faixa) {
+  const g = golpeKF(anim);
+  if (!g) return null;
+  const f = faixa === 'prepAr' ? (g.prepAr && g.prepAr.length ? g.prepAr : g.prep) : g[faixa];
+  return f && f.length ? { keys: f, curva: g.curva || 'suave' } : null;
+}
+function swingPose(p, anim, u) {
+  const f = faixaDe(anim, 'golpe');
+  return f ? aplica(p, poseDosKeys(f.keys, u, f.curva, p)) : swingPoseOriginal(p, anim, u);
+}
+function windupPose(p, anim, k, air = false) {
+  const f = faixaDe(anim, air && anim === 'shark' ? 'prepAr' : 'prep');
+  return f ? aplica(p, poseDosKeys(f.keys, k, f.curva, p)) : windupPoseOriginal(p, anim, k, air);
+}
+
+// ---------- 5.0 Movimentos: as outras animações do corpo, também em keyframes ----------
+// (src/data/golpes-poses.js → animacoes; editor: docs/editor-movimentos.html)
+//   'ciclo'     — repete sem parar; uma volta leva "duracao" segundos (editável)
+//   'corrida'   — repete no ritmo das passadas (acompanha a velocidade do atleta); o último número é só a prévia do editor
+//   'progresso' — do começo ao fim de um estado do jogo (levantar, cambalear); a duração vem do jogo (prévia do editor)
+const TAU = Math.PI * 2;
+export const ANIMACOES = [
+  ['parado', 'Parado (respirando)', 'ciclo', TAU / 3],
+  ['correndo', 'Correndo', 'corrida', 0.5],
+  ['correndoTras', 'Correndo de costas', 'corrida', 0.5],
+  ['noAr', 'No ar (pulo)', 'ciclo', 2],
+  ['comemorando', 'Comemorando', 'ciclo', Math.PI / 6],
+  ['triste', 'Triste', 'ciclo', 2],
+  ['carrinho', 'Carrinho', 'ciclo', 2],
+  ['caidoFrente', 'Caído de bruços', 'ciclo', 2],
+  ['caidoCostas', 'Caído de costas', 'ciclo', 2],
+  ['levantando', 'Levantando (de joelhos)', 'progresso', 1],
+  ['cambaleio', 'Cambaleando (empurrado)', 'progresso', 0.45],
+];
+const ANIM = Object.fromEntries(ANIMACOES.map(a => [a[0], a]));
+
+function runLegs(p, ph) {
   p.legF = { hip: 0.8 * Math.sin(ph), knee: 0.2 + 0.9 * Math.max(0, Math.sin(ph + 1.6)) };
   p.legB = { hip: 0.8 * Math.sin(ph + Math.PI), knee: 0.2 + 0.9 * Math.max(0, Math.sin(ph + Math.PI + 1.6)) };
   p.rootY = -3 * Math.abs(Math.cos(ph));
@@ -218,8 +265,9 @@ function runLegs(p, pl) {
 // 5.0: incapacitado — de joelhos se levantando (depois de um especial pulando ou de um carrinho).
 // u = 0 (de joelhos) … 1 (de pé); src/data/partida5.js → incapacitado
 const mix = (a, b, k) => a + (b - a) * k;
+const suave = u => u * u * (3 - 2 * u);
 function kneelPose(p, u, t) {
-  const k = u * u * (3 - 2 * u); // suave
+  const k = suave(u);
   const st = base();
   // de joelhos: perna de trás com o joelho na areia, perna da frente dobrada com o pé no chão,
   // tronco inclinado, mão da frente apoiada no joelho
@@ -250,6 +298,82 @@ function staggerPose(p, u, t) {
   p.face = 'dizzy';
   return p;
 }
+
+// Fórmulas originais das animações (antes dos keyframes), com u = 0…1 (uma volta do ciclo ou o estado inteiro).
+// Ficam para comparar no editor de Movimentos e valem quando os keyframes estão desligados ou faltam.
+export function animacaoOriginal(id, u) {
+  const p = base();
+  switch (id) {
+    case 'parado': {
+      const s = Math.sin(u * TAU);
+      p.rootY = s * 1.5; p.armF.sh = 0.35 + s * 0.05; p.armB.sh = -0.3 - s * 0.05;
+      return p;
+    }
+    case 'correndo': case 'correndoTras': {
+      const ph = u * TAU;
+      runLegs(p, ph);
+      p.armF = { sh: -0.8 * Math.sin(ph), el: 1.2 }; p.armB = { sh: 0.8 * Math.sin(ph), el: 1.2 };
+      p.torso = id === 'correndoTras' ? -0.08 : 0.22;
+      return p;
+    }
+    case 'noAr':
+      p.legF = { hip: 1.0, knee: 1.6 }; p.legB = { hip: 0.4, knee: 1.4 };
+      p.armF = { sh: 2.2, el: 0.3 }; p.armB = { sh: -2.2, el: 0.3 };
+      p.torso = 0.1;
+      return p;
+    case 'comemorando':
+      p.rootY = -Math.abs(Math.sin(u * Math.PI)) * 14;
+      p.armF = { sh: 2.8, el: 0.3 }; p.armB = { sh: -2.8, el: 0.3 };
+      p.legF = { hip: 0.3, knee: 0.6 }; p.legB = { hip: -0.3, knee: 0.6 };
+      p.face = 'happy';
+      return p;
+    case 'triste':
+      p.neck = 0.45; p.torso = 0.15;
+      p.armF = { sh: 0.05, el: 0.1 }; p.armB = { sh: -0.05, el: 0.1 };
+      p.face = 'sad';
+      return p;
+    case 'carrinho': {
+      // corpo deitado para trás, perna da frente esticada rente à areia, perna de trás dobrada, braço de trás apoiando no chão
+      const r = -1.2;
+      p.bodyRot = r; p.rootY = 62;
+      p.torso = 0; p.neck = 0.55;
+      p.legF = { hip: Math.PI / 2 + r + 0.05, knee: 0 };
+      p.legB = { hip: 0.35 + r + 1.0, knee: 1.1 };
+      p.armB = { sh: -0.35 + r, el: 0.2 };
+      p.armF = { sh: 2.3 + r, el: 0.5 };
+      p.face = 'shout';
+      return p;
+    }
+    case 'caidoFrente': case 'caidoCostas': {
+      const back = id === 'caidoCostas';
+      p.bodyRot = back ? -1.5 : 1.5;
+      p.rootY = 46;
+      p.legF = { hip: 0.2, knee: 0.3 }; p.legB = { hip: -0.2, knee: 0.5 };
+      p.armF = { sh: back ? 1.4 : 2.6, el: 0.4 }; p.armB = { sh: back ? -1.2 : 2.3, el: 0.4 };
+      p.face = 'dizzy';
+      return p;
+    }
+    case 'levantando': return kneelPose(p, u, 0); // a respiração ofegante entra por cima, no jogo
+    case 'cambaleio': return staggerPose(p, u, u * 0.45);
+  }
+  return p;
+}
+const animKF = id => KF && KF.ligado !== false && KF.animacoes ? KF.animacoes[id] : null;
+export const duracaoAnim = id => { const a = animKF(id); return a && a.duracao > 0 ? a.duracao : ANIM[id][3]; };
+// pose de uma animação no instante u (ciclos dão a volta; 'progresso' fica entre 0 e 1)
+export function animacao(id, u) {
+  const ciclo = ANIM[id][2] !== 'progresso', a = animKF(id);
+  if (a && a.keys && a.keys.length) return poseDosKeys(a.keys, ciclo ? u : clamp01(u), a.curva || 'suave', base(), ciclo);
+  return animacaoOriginal(id, ciclo ? u - Math.floor(u) : clamp01(u));
+}
+const noTempo = (id, t) => animacao(id, t / duracaoAnim(id));
+// de joelhos se levantando, com a respiração ofegante por cima (some ao ficar de pé)
+function levantar(p, u, t) {
+  aplica(p, animacao('levantando', u));
+  p.rootY += (1 - suave(clamp01(u))) * Math.sin(t * 5) * 0.8;
+  return p;
+}
+
 const INCAP = new Set(['special', 'dive']);
 export function poseFor(pl, time) {
   const p = base();
@@ -261,11 +385,11 @@ export function poseFor(pl, time) {
   // pulando ou do empurrão do especial): de joelhos se levantando
   const landKneel = pl.landCause === 'special' || pl.landCause === 'contra' || inc.pulo !== false;
   if (inc.ativo !== false && pl.state === 'ground' && pl.landT > 0 && landKneel && pl.landTotal > 0) {
-    return kneelPose(p, 1 - Math.max(0, Math.min(1, pl.landT / pl.landTotal)), t);
+    return levantar(p, 1 - Math.max(0, Math.min(1, pl.landT / pl.landTotal)), t);
   }
   // 5.0: empurrado pelo especial de ataque sem especial de defesa: cambaleia para trás com cara de tonto
   if ((V5.contraEspecial || {}).cambaleio !== false && pl.state === 'ground' && pl.pushT > 0 && pl.pushCause === 'contra' && pl.pushTotal > 0) {
-    return staggerPose(p, 1 - Math.max(0, Math.min(1, pl.pushT / pl.pushTotal)), t);
+    return aplica(p, animacao('cambaleio', 1 - Math.max(0, Math.min(1, pl.pushT / pl.pushTotal))));
   }
   // 5.0: no chão depois de um especial pulando ou de um carrinho: deitado e, depois, de joelhos se levantando
   if (inc.ativo !== false && pl.state === 'down' && INCAP.has(pl.downCause) && pl.downTotal > 0) {
@@ -274,40 +398,20 @@ export function poseFor(pl, time) {
       // começa a levantar: um instante sentando (do deitado para os joelhos), depois sobe
       const v = (u - lie) / (1 - lie), sit = 0.25;
       if (v < sit) {
-        const k = v / sit, kp = kneelPose(base(), 0, t), back = pl.downKind === 'back';
-        p.bodyRot = mix(back ? -1.5 : 1.5, 0, k); p.rootY = mix(46, kp.rootY, k);
-        p.torso = mix(p.torso, kp.torso, k); p.neck = kp.neck;
-        p.legF = { hip: mix(0.2, kp.legF.hip, k), knee: mix(0.3, kp.legF.knee, k) };
-        p.legB = { hip: mix(-0.2, kp.legB.hip, k), knee: mix(0.5, kp.legB.knee, k) };
+        const k = v / sit, kp = levantar(base(), 0, t), dp = noTempo(pl.downKind === 'back' ? 'caidoCostas' : 'caidoFrente', t);
+        p.bodyRot = mix(dp.bodyRot, kp.bodyRot, k); p.rootX = mix(dp.rootX, kp.rootX, k); p.rootY = mix(dp.rootY, kp.rootY, k);
+        p.torso = mix(dp.torso, kp.torso, k); p.neck = kp.neck;
+        p.legF = { hip: mix(dp.legF.hip, kp.legF.hip, k), knee: mix(dp.legF.knee, kp.legF.knee, k) };
+        p.legB = { hip: mix(dp.legB.hip, kp.legB.hip, k), knee: mix(dp.legB.knee, kp.legB.knee, k) };
         p.armF = kp.armF; p.armB = kp.armB; p.face = 'dizzy';
         return p;
       }
-      return kneelPose(p, (v - sit) / (1 - sit), t);
+      return levantar(p, (v - sit) / (1 - sit), t);
     }
   }
 
-  if (pl.state === 'down') {
-    const back = pl.downKind === 'back';
-    p.bodyRot = back ? -1.5 : 1.5;
-    p.rootY = 46;
-    p.legF = { hip: 0.2, knee: 0.3 }; p.legB = { hip: -0.2, knee: 0.5 };
-    p.armF = { sh: back ? 1.4 : 2.6, el: 0.4 }; p.armB = { sh: back ? -1.2 : 2.3, el: 0.4 };
-    p.face = 'dizzy';
-    return p;
-  }
-  if (pl.state === 'dive') {
-    // Carrinho: corpo deitado para trás, perna da frente esticada rente à areia,
-    // perna de trás dobrada, braço de trás apoiando no chão.
-    const r = -1.2;
-    p.bodyRot = r; p.rootY = 62;
-    p.torso = 0; p.neck = 0.55;
-    p.legF = { hip: Math.PI / 2 + r + 0.05, knee: 0 };
-    p.legB = { hip: 0.35 + r + 1.0, knee: 1.1 };
-    p.armB = { sh: -0.35 + r, el: 0.2 };
-    p.armF = { sh: 2.3 + r, el: 0.5 };
-    p.face = 'shout';
-    return p;
-  }
+  if (pl.state === 'down') return aplica(p, noTempo(pl.downKind === 'back' ? 'caidoCostas' : 'caidoFrente', t));
+  if (pl.state === 'dive') return aplica(p, noTempo('carrinho', t));
   if (sw && sw.anim && sw.kind !== 'dive') {
     swingPose(p, sw.anim, clamp01(sw.t / P.swingTotal));
     if (pl.state === 'air' && (sw.anim === 'kick' || sw.anim === 'poke')) p.legB = { hip: 0.5, knee: 1.3 };
@@ -318,40 +422,20 @@ export function poseFor(pl, time) {
     windupPose(p, pl.telegraph, k, pl.state === 'air');
     // correndo até a bola: pernas continuam correndo, o tronco já mostra o golpe
     const legMove = ['kick', 'poke', 'shark', 'meia', 'bicicleta', 'escorpiao', 'sarrada'].includes(pl.telegraph);
-    if (pl.state === 'ground' && pl.speed > 1.5 && !legMove) runLegs(p, pl);
+    if (pl.state === 'ground' && pl.speed > 1.5 && !legMove) {
+      const r = animacao('correndo', pl.runPhase / TAU);
+      p.legF = r.legF; p.legB = r.legB; p.rootY = r.rootY;
+    }
     if (k >= 1) p.rootX = Math.sin(t * 40) * 0.6; // tensão
     return p;
   }
   if (pl.state === 'air') {
-    p.legF = { hip: 1.0, knee: 1.6 }; p.legB = { hip: 0.4, knee: 1.4 };
-    p.armF = { sh: 2.2, el: 0.3 }; p.armB = { sh: -2.2, el: 0.3 };
-    p.torso = 0.1;
-    p.face = pl.hold ? 'focus' : 'smile';
+    aplica(p, noTempo('noAr', t));
+    if (pl.hold) p.face = 'focus';
     return p;
   }
-  if (pl.mood === 'happy') {
-    p.rootY = -Math.abs(Math.sin(t * 6)) * 14;
-    p.armF = { sh: 2.8, el: 0.3 }; p.armB = { sh: -2.8, el: 0.3 };
-    p.legF = { hip: 0.3, knee: 0.6 }; p.legB = { hip: -0.3, knee: 0.6 };
-    p.face = 'happy';
-    return p;
-  }
-  if (pl.mood === 'sad') {
-    p.neck = 0.45; p.torso = 0.15;
-    p.armF = { sh: 0.05, el: 0.1 }; p.armB = { sh: -0.05, el: 0.1 };
-    p.face = 'sad';
-    return p;
-  }
-  if (pl.speed > 0.6) {
-    const ph = pl.runPhase;
-    const back = pl.vx * pl.facing < -0.5;
-    runLegs(p, pl);
-    p.armF = { sh: -0.8 * Math.sin(ph), el: 1.2 }; p.armB = { sh: 0.8 * Math.sin(ph), el: 1.2 };
-    p.torso = back ? -0.08 : 0.22;
-    return p;
-  }
-  p.rootY = Math.sin(t * 3) * 1.5;
-  p.armF.sh = 0.35 + Math.sin(t * 3) * 0.05;
-  p.armB.sh = -0.3 - Math.sin(t * 3) * 0.05;
-  return p;
+  if (pl.mood === 'happy') return aplica(p, noTempo('comemorando', t));
+  if (pl.mood === 'sad') return aplica(p, noTempo('triste', t));
+  if (pl.speed > 0.6) return aplica(p, animacao(pl.vx * pl.facing < -0.5 ? 'correndoTras' : 'correndo', pl.runPhase / TAU));
+  return aplica(p, noTempo('parado', t));
 }

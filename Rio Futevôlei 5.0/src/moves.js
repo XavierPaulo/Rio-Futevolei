@@ -1,5 +1,6 @@
 import { createRegistry } from './engine/registry.js';
 import MOVE_DATA, { PRECISION } from './data/moves.js';
+import { tiltSpecial } from './tilt.js';
 
 // Golpes da 2.0. Cada golpe recebe um contexto c:
 //   p        posição da bola no contato · player = quem bate · s = lado do time (-1 / +1)
@@ -204,8 +205,10 @@ export const MOVES = {};
 for (const [id, info] of Object.entries(MOVE_INFO)) {
   MOVES[id] = {
     id, ...info,
-    // 5.0: nome editável no editor de golpes (aba Golpes → "Nome no jogo"; src/data/moves.js → name)
-    get name() { return (D(id) && D(id).name) || info.name; },
+    // 5.0: nome editável no editor de golpes (aba Golpes → "Nome no jogo"; src/data/moves.js → name).
+    // Especial: o nome vem do editor de golpes → Editar especial (src/data/tilt.js → specialDefs), o mesmo do
+    // aviso na partida (em maiúsculas, com !), para trocar o nome em todo o jogo e nos editores de uma vez
+    get name() { const sp = info.special && tiltSpecial(id); if (sp && sp.name) return sp.name.toUpperCase() + '!'; return (D(id) && D(id).name) || info.name; },
     // lidos da definição atual (o editor pode mudar ao vivo)
     get band() { return (D(id) && D(id).band) || [0, 3]; },
     get reach() { return (D(id) && D(id).reach) || 1.35; }, // alcance do jogador humano (m)

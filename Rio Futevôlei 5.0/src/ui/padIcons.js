@@ -2,9 +2,10 @@
 // Ações lógicas → posição física:
 //   A (forte) = face esquerda · B (preciso) = face direita · C (pulo) = face de baixo
 //   D (carrinho) = face de cima · R = ombro direito · L = ombro esquerdo · start = menu
-// Estilos: 'ps' | 'xbox' | teclado: 'full' | 'kb1' | 'kb2' (teclado dividido)
+// Estilos: 'ps' | 'xbox' | teclado: 'full' | 'kb1' | 'kb2' (teclado dividido) | 'touch' (5.0 celular)
 
 import { ACTION_DEFAULT, padIndex } from '../v5.js';
+import { touchIcon } from '../touch.js'; // 5.0 Celular: estilo 'touch' = o ícone do botão de toque da ação
 
 const BG = '#1d1a2b';
 
@@ -43,6 +44,7 @@ export function padGlyph(i, style, size = 22) {
   return PILLS[st][i] ? `<span class="pad-pill">${PILLS[st][i]}</span>` : '';
 }
 export function padIcon(action, style, size = 22) {
+  if (style === 'touch') return touchIcon(action, size);
   if (isKeyboard(style)) return `<kbd class="key-cap">${KEYS[style][action] || ''}</kbd>`;
   if (action === 'move') return `<span class="pad-pill">✥</span>`;
   if (action === 'sel') return padGlyph(8, style, size); // 5.0: Select (View / Share)

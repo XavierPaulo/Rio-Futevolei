@@ -48,8 +48,10 @@ function skeleton(q) {
     const toe = V(ank.x + Math.cos(shin) * ft, ank.y - Math.sin(shin) * ft);
     return { hip, knee, ank, toe };
   };
+  // 5.0 Movimentos: o braço desenhado na frente do corpo sai do ombro do lado de trás (e o de trás, do lado da frente),
+  // como no corpo de lado; dx/dy = deslocamento do ombro no keyframe (editor de Movimentos)
   const arm = (dx, A, o) => {
-    const sh = V(N.x - tu.x * 6 + dx + o.x, N.y - tu.y * 6 + o.y);
+    const sh = V(N.x - tu.x * 6 + dx + o.x + (A.dx || 0) * K, N.y - tu.y * 6 + o.y + (A.dy || 0) * K);
     const el = from(sh, A.sh, 30 * BODY * PT('braco').altura);
     const ha = from(el, A.sh + A.el, 28 * BODY * PT('antebraco').altura);
     return { sh, el, ha };
@@ -57,7 +59,7 @@ function skeleton(q) {
   const ha = q.torso + q.neck;
   const hd = 22 * HEAD / 0.43 * PT('pescoco').altura; // cabeça maior fica mais longe do pescoço
   const H = V(N.x + Math.sin(ha) * hd, N.y - Math.cos(ha) * hd);
-  const sk = { P, N, H, headAng: ha + q.bodyRot, legF: leg(5, q.legF, J.quadrilF), legB: leg(-5, q.legB, J.quadrilB), armF: arm(6, q.armF, J.ombroF), armB: arm(-6, q.armB, J.ombroB) };
+  const sk = { P, N, H, headAng: ha + q.bodyRot, legF: leg(5, q.legF, J.quadrilF), legB: leg(-5, q.legB, J.quadrilB), armF: arm(-6, q.armF, J.ombroF), armB: arm(6, q.armB, J.ombroB) };
   if (q.bodyRot) {
     const c = Math.cos(q.bodyRot), s = Math.sin(q.bodyRot);
     const C = V(P.x, P.y - 36 * K);

@@ -33,7 +33,9 @@
 //   publico        5.0: público no fundo da quadra (lado do mar) durante a partida: andando (quantos passam
 //                  andando), assistindo (quantos ficam parados olhando a bola; vibram a cada ponto por vibrar s),
 //                  distancia (m do centro até a fila de quem assiste), largura (m da fila), velocidade (m/s de quem
-//                  anda). ligado = false tira o público. Código em src/scene/torcida.js
+//                  anda), quadros (de cada movimento: passada e respiração; vibrando usa a metade; cada pessoa é
+//                  desenhada uma vez no começo da partida). Só atletas dos CTs, nunca quem está jogando.
+//                  ligado = false tira o público. Código em src/scene/torcida.js
 //   controle       aba Controle do editor (só existe o modo de controle Padrão: LB / RB especiais,
 //                  LT / RT trocam, Select formação): desenho (arte do joystick
 //                  na tela de Comandos: mostrar, imagem, largura/altura da imagem em px e pontos
@@ -124,7 +126,7 @@ export default {
     },
     "agilidade": {
       "velocidadeQuadra": {
-        "base": 1,
+        "base": 0.865,
         "porPonto": 0.03
       },
       "recuperacao": {
@@ -134,8 +136,8 @@ export default {
     },
     "precisao": {
       "erroMira": {
-        "base": 0.5556,
-        "porPonto": -0.1111
+        "base": 0.4167,
+        "porPonto": -0.1
       }
     },
     "pique": {
@@ -150,7 +152,12 @@ export default {
     }
   },
   "alturaAtleta": 1.85,
-  "alturas": {},
+  "alturas": {
+    "giulia": 1.65,
+    "tom": 1.9,
+    "nando": 1.8,
+    "zefa": 1.83
+  },
   "zonas": {
     "inferior": {
       "nome": "Inferior",
@@ -166,7 +173,7 @@ export default {
     },
     "tronco": {
       "nome": "Tronco",
-      "ate": 0.9,
+      "ate": 0.92,
       "cor": "#ffc21a",
       "efeito": {
         "altura": 0,
@@ -178,7 +185,7 @@ export default {
     },
     "superior": {
       "nome": "Superior",
-      "ate": 1.39,
+      "ate": 1.38,
       "cor": "#ff3b4f",
       "efeito": {
         "altura": 0.1,
@@ -360,7 +367,7 @@ export default {
     }
   },
   "trocaEspeciais": {
-    "exibicao": true,
+    "exibicao": false,
     "campeonato": true
   },
   "custo": {
@@ -431,28 +438,6 @@ export default {
   },
   "formacoes": [
     {
-      "nome": "Rede e fundo",
-      "divisao": "proximo",
-      "rede": {
-        "x": 2.3,
-        "z": -1.2
-      },
-      "fundo": {
-        "x": 6.1,
-        "z": 1.4
-      },
-      "recebendo": {
-        "rede": {
-          "x": 3.2,
-          "z": -1.6
-        },
-        "fundo": {
-          "x": 6.4,
-          "z": 1.6
-        }
-      }
-    },
-    {
       "nome": "Lado a lado",
       "divisao": "lados",
       "rede": {
@@ -471,6 +456,28 @@ export default {
         "fundo": {
           "x": 5.4,
           "z": 2.1
+        }
+      }
+    },
+    {
+      "nome": "Rede e fundo",
+      "divisao": "proximo",
+      "rede": {
+        "x": 2.3,
+        "z": -1.2
+      },
+      "fundo": {
+        "x": 6.1,
+        "z": 1.4
+      },
+      "recebendo": {
+        "rede": {
+          "x": 3.2,
+          "z": -1.6
+        },
+        "fundo": {
+          "x": 6.4,
+          "z": 1.6
         }
       }
     },
@@ -499,16 +506,16 @@ export default {
   ],
   "saque": {
     "forte": {
-      "profundidade": 3,
-      "lateral": 3.6,
-      "forca": 0,
+      "profundidade": 3.2,
+      "lateral": 3.8,
+      "forca": 0.5,
       "banana": 0
     },
     "viagem": {
-      "profundidade": 3,
-      "lateral": 3.6,
+      "profundidade": 1.4,
+      "lateral": 2.9,
       "forca": 0,
-      "banana": 0
+      "banana": 1
     }
   },
   "historia": {
@@ -666,8 +673,8 @@ export default {
       "forca": 5.4
     },
     "carrinho": {
-      "velocidade": 7.5,
-      "duracao": 0.42,
+      "velocidade": 7,
+      "duracao": 0.3,
       "recuperacao": 0.6
     },
     "mira": {
@@ -734,7 +741,7 @@ export default {
           "giro": 260,
           "inicio": 0.3,
           "fim": 1.2,
-          "tempo": 0.6,
+          "tempo": 0.8,
           "curva": 2,
           "areaInicio": 1.33,
           "areaFim": 0.68,
@@ -776,12 +783,13 @@ export default {
   },
   "publico": {
     "ligado": true,
-    "andando": 6,
-    "assistindo": 8,
+    "andando": 3,
+    "assistindo": 4,
     "vibrar": 2.5,
     "distancia": 7.6,
     "largura": 18,
-    "velocidade": 1.2
+    "velocidade": 1.2,
+    "quadros": 12
   },
   "campeonato": {
     "nome": "Campeonato Rio Futevôlei",

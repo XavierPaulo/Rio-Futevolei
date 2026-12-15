@@ -1,6 +1,8 @@
-// 5.0: público no fundo da quadra durante a partida (lado do mar, z < 0): alguns personagens do jogo
-// andando de um lado para o outro e outros parados assistindo, que vibram (pulam com os braços para cima)
-// a cada ponto. Desenhados como os atletas (mesmo estilo artístico), fora da quadra.
+// 5.0: público no fundo da quadra durante a partida (lado do mar, z < 0): atletas dos CTs (nunca quem está
+// jogando) andando de um lado para o outro e outros parados assistindo (respirando), que vibram (pulam com os
+// braços para cima) a cada ponto. Desenhados como os atletas (mesmo estilo artístico), fora da quadra.
+// Desempenho: cada pessoa é desenhada uma vez só, no começo da partida, numa folha de quadros (andando; parado
+// respirando; vibrando) — durante a partida o jogo só troca o quadro mostrado, sem redesenhar nada.
 // Números em src/data/partida5.js → publico (editor da Partida → aba Hitbox e regras → Público no fundo):
 //   ligado      false = sem público
 //   andando     quantos passam andando (0–12)
@@ -9,17 +11,21 @@
 //   distancia   a quantos m do centro da quadra (para o lado do mar) fica a fila de quem assiste
 //   largura     largura (m) da fila de quem assiste
 //   velocidade  velocidade de quem anda (m/s, cada um sorteia entre 75% e 125%)
+//   quadros     quadros de cada movimento (passada e respiração; vibrando usa a metade) — mais = mais suave,
+//               mas a folha de quadros demora mais para ficar pronta no começo da partida
 import * as THREE from 'three';
 import { CHARACTERS } from '../art/characters.js';
 import { drawAthlete, isPen } from '../art/draw.js';
 import { poseFor } from '../art/poses.js';
 import { heightScale, V5 } from '../v5.js';
 import { settings } from '../ui/settings.js';
+import { CT, CT_DUOS } from '../story/data.js'; // também registra os atletas dos CTs em CHARACTERS
 
-const DEF = { ligado: true, andando: 6, assistindo: 8, vibrar: 2.5, distancia: 7.6, largura: 18, velocidade: 1.2 };
+const DEF = { ligado: true, andando: 3, assistindo: 4, vibrar: 2.5, distancia: 7.6, largura: 18, velocidade: 1.2, quadros: 12 };
 const CANVAS = 128; // menor que o dos atletas: o público fica longe
-const REDRAW = 1 / 20; // redesenha cada pessoa 20 vezes por segundo
+const POR_QUADRO = 3; // quadros desenhados por quadro do jogo enquanto a folha não fica pronta (sem engasgar)
 const WALK_X = 26; // quem anda some neste x e volta do outro lado
+const TAU = Math.PI * 2;
 const num = (v, d, lo, hi) => { v = v === undefined || v === null || v === '' || !isFinite(+v) ? d : +v; return Math.max(lo, Math.min(hi, v)); };
 
 export function publicoCfg() {
@@ -32,10 +38,18 @@ export function publicoCfg() {
     distancia: num(c.distancia, DEF.distancia, 5.5, 13),
     largura: num(c.largura, DEF.largura, 4, 40),
     velocidade: num(c.velocidade, DEF.velocidade, 0.3, 4),
+    quadros: Math.round(num(c.quadros, DEF.quadros, 4, 24)),
   };
 }
 
+// atletas dos CTs (as duplas das chaves do CT da Urca e a dupla de cada CT de bairro), sem repetir
+function atletasDosCTs() {
+  const times = [...((CT.urca && CT.urca.rounds) || []).map(r => r.team), ...Object.values(CT_DUOS)];
+  return [...new Set(times.flat().filter(Boolean))].map(id => CHARACTERS[id]).filter(c => c && c.id);
+}
+
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rascunho = document.createElement('canvas'); rascunho.width = rascunho.height = CANVAS; // cada quadro é desenhado aqui e copiado para a folha
 
 export class Torcida {
   // root: grupo do Renderer (o público é desenhado nítido, como os atletas); spr: tamanho do desenho do estilo
@@ -43,7 +57,6 @@ export class Torcida {
     this.root = root; this.match = match; this.spr = spr; this.shadowTex = shadowTex;
     this.people = [];
     this.key = '';
-    this.t = 0;
   }
 
   build(cfg) {
@@ -51,31 +64,33 @@ export class Torcida {
     this.people = [];
     this.key = JSON.stringify(cfg) + settings.art;
     if (!cfg.ligado) return;
-    // personagens do jogo que não estão na quadra (se faltar, repete)
+    // quem está na quadra nunca aparece no fundo; sem repetir (se faltar gente, o público fica menor)
     const inCourt = new Set(this.match.players.map(pl => pl.char && pl.char.id));
-    const all = Object.values(CHARACTERS).filter(c => c && c.skin && c.id);
-    let pool = shuffle(all.filter(c => !inCourt.has(c.id)));
-    if (!pool.length) pool = shuffle(all.slice());
-    if (!pool.length) return;
-    const total = cfg.assistindo + cfg.andando;
+    const pool = shuffle(atletasDosCTs().filter(c => !inCourt.has(c.id)));
+    const assistindo = Math.min(cfg.assistindo, pool.length), andando = Math.min(cfg.andando, pool.length - assistindo);
+    const total = assistindo + andando;
     const pen = isPen(), brush = settings.art === 'pincel', spr = this.spr;
+    const N = cfg.quadros, M = Math.max(4, Math.round(N / 2)); // passada / respiração · vibrando
     for (let i = 0; i < total; i++) {
-      const char = pool[i % pool.length];
-      const walker = i >= cfg.assistindo;
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = CANVAS;
-      const ctx = canvas.getContext('2d');
-      const tex = new THREE.CanvasTexture(canvas);
+      const char = pool[i];
+      const walker = i >= assistindo;
+      // folha de quadros: andando = N quadros da passada · parado = N da respiração + M vibrando
+      const F = walker ? N : N + M, cols = Math.min(F, 8), rows = Math.ceil(F / cols);
+      const sheet = document.createElement('canvas');
+      sheet.width = CANVAS * cols; sheet.height = CANVAS * rows;
+      const tex = new THREE.CanvasTexture(sheet);
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; // sem mipmaps
+      tex.repeat.set(1 / cols, 1 / rows);
       const geo = new THREE.PlaneGeometry(spr.size, spr.size);
       geo.translate(0, spr.size / 2 - spr.size * spr.feet / 256, 0);
       const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: pen ? 0.12 : 0.35, side: THREE.DoubleSide }));
+      mesh.visible = false; // aparece quando a folha estiver pronta
       const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ map: this.shadowTex, color: pen ? '#1d3fa0' : brush ? '#3a2a40' : '#ffffff', transparent: true, opacity: pen ? 0.5 : brush ? 0.6 : 0.9, depthWrite: false }));
-      shadow.rotation.x = -Math.PI / 2;
+      shadow.rotation.x = -Math.PI / 2; shadow.visible = false;
       this.root.add(mesh, shadow);
-      // pessoa "falsa" com o que poseFor precisa
-      const pl = { idx: i, team: i % 2, char, state: 'ground', speed: 0, vx: 0, facing: 1, runPhase: Math.random() * 6, mood: null, swing: null, telegraph: null, landT: 0, pushT: 0 };
-      const p = { pl, walker, mesh, shadow, ctx, tex, face: 1, redraw: Math.random() * REDRAW, cheer: 0, cheerDelay: 0 };
+      const p = { char, walker, mesh, shadow, tex, sheet, cols, rows, F, N, M, feito: 0, face: 1, cheer: 0, cheerDelay: 0, facing: 1,
+        fase: Math.random() * TAU, off: i * 0.7 + (i % 2) * 1.3, quadro: -1 };
       if (walker) {
         const dir = Math.random() < 0.5 ? 1 : -1;
         p.dir = dir;
@@ -83,12 +98,25 @@ export class Torcida {
         p.x = -WALK_X + Math.random() * WALK_X * 2;
         p.z = -(cfg.distancia + 1.8 + Math.random() * 2.6);
       } else {
-        const k = cfg.assistindo > 1 ? (i - (cfg.assistindo - 1) / 2) / (cfg.assistindo - 1) : 0;
+        const k = assistindo > 1 ? (i - (assistindo - 1) / 2) / (assistindo - 1) : 0;
         p.x = k * cfg.largura + (Math.random() - 0.5) * 0.8;
         p.z = -(cfg.distancia + Math.random() * 0.9);
       }
       this.people.push(p);
     }
+  }
+
+  // desenha o quadro f da folha de p (a mesma pose do jogo, com as fases fixas do quadro)
+  desenhaQuadro(p, f) {
+    const pl = { idx: 0, team: 0, char: p.char, state: 'ground', speed: 0, vx: 0, facing: 1, runPhase: 0, mood: null, swing: null, telegraph: null, landT: 0, pushT: 0 };
+    let time = 0;
+    if (p.walker) { pl.speed = 1.7; pl.vx = 1; pl.runPhase = (f / p.N) * TAU; } // passada (poseFor anda acima de 0,6)
+    else if (f < p.N) time = (f / p.N) * TAU / 3; // respiração (parado: seno de 3 × tempo)
+    else { pl.mood = 'happy'; time = ((f - p.N) / p.M) * Math.PI / 6; } // vibrando (pulo: |seno de 6 × tempo|)
+    drawAthlete(rascunho.getContext('2d'), p.char, poseFor(pl, time), time);
+    const g = p.sheet.getContext('2d'), c = f % p.cols, r = Math.floor(f / p.cols);
+    g.clearRect(c * CANVAS, r * CANVAS, CANVAS, CANVAS);
+    g.drawImage(rascunho, c * CANVAS, r * CANVAS);
   }
 
   // ponto marcado: quem assiste vibra (cada um começa num instante um pouco diferente)
@@ -101,34 +129,41 @@ export class Torcida {
   update(dt, time, cam, rig) {
     const cfg = publicoCfg();
     if (JSON.stringify(cfg) + settings.art !== this.key) this.build(cfg);
+    // folhas de quadros ainda por fazer: poucos quadros por vez, para não engasgar o começo da partida
+    let orc = POR_QUADRO;
+    for (const p of this.people) {
+      while (orc > 0 && p.feito < p.F) { this.desenhaQuadro(p, p.feito++); orc--; }
+      if (p.feito >= p.F && !p.mesh.visible) { p.tex.needsUpdate = true; p.mesh.visible = p.shadow.visible = true; }
+      if (orc <= 0) break;
+    }
     const ball = this.match.ball && this.match.ball.pos;
     for (const p of this.people) {
-      const pl = p.pl;
+      if (!p.mesh.visible) continue;
+      let f;
       if (p.walker) {
         p.x += p.dir * p.speed * dt;
         if (p.x > WALK_X) p.x = -WALK_X; else if (p.x < -WALK_X) p.x = WALK_X;
-        pl.speed = p.speed * 1.4; // poseFor só anda acima de 0,6
-        pl.vx = p.dir * p.speed; pl.facing = p.dir;
-        pl.runPhase += dt * p.speed * 4.2;
+        p.facing = p.dir;
+        p.fase = (p.fase + dt * p.speed * 4.2) % TAU; // mesmo ritmo da passada de antes
+        f = Math.floor((p.fase / TAU) * p.N) % p.N;
       } else {
         if (p.cheerDelay > 0) p.cheerDelay -= dt;
         else if (p.cheer > 0) p.cheer -= dt;
-        pl.mood = p.cheer > 0 && p.cheerDelay <= 0 ? 'happy' : null;
+        const t = time + p.off;
+        if (p.cheer > 0 && p.cheerDelay <= 0) f = p.N + Math.floor((((t * 6) % Math.PI) / Math.PI) * p.M) % p.M;
+        else f = Math.floor((((t * 3) % TAU) / TAU) * p.N) % p.N;
         // parados: olham para a bola
-        if (ball) { const d = ball.x - p.x; if (Math.abs(d) > 0.6) pl.facing = Math.sign(d); }
+        if (ball) { const d = ball.x - p.x; if (Math.abs(d) > 0.6) p.facing = Math.sign(d); }
       }
-      p.redraw -= dt;
-      if (p.redraw <= 0) {
-        p.redraw += REDRAW;
-        if (p.redraw < 0) p.redraw = REDRAW;
-        drawAthlete(p.ctx, pl.char, poseFor(pl, time), time);
-        p.tex.needsUpdate = true;
+      if (f !== p.quadro) { // troca o quadro mostrado (só muda a parte da folha usada; nada é redesenhado)
+        p.quadro = f;
+        p.tex.offset.set((f % p.cols) / p.cols, 1 - (Math.floor(f / p.cols) + 1) / p.rows);
       }
       p.mesh.position.set(p.x, 0, p.z);
       p.mesh.quaternion.copy(cam.quaternion);
-      const side = rig.screenSide(pl.facing, 0);
-      p.face = side || p.face || pl.facing;
-      const hk = heightScale(pl.char) * 0.95;
+      const side = rig.screenSide(p.facing, 0);
+      p.face = side || p.face || p.facing;
+      const hk = heightScale(p.char) * 0.95;
       p.mesh.scale.set(p.face * hk, hk, hk);
       p.shadow.position.set(p.x, 0.015, p.z);
     }

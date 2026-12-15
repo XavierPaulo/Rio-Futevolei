@@ -101,6 +101,7 @@ export class Renderer {
       const ctx = canvas.getContext('2d');
       const t = new THREE.CanvasTexture(canvas);
       t.colorSpace = THREE.SRGBColorSpace;
+      t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; // redesenhado a cada quadro: sem mipmaps
       const geo = new THREE.PlaneGeometry(spr.size, spr.size);
       geo.translate(0, spr.size / 2 - spr.size * spr.feet / CANVAS, 0);
       const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: pen ? 0.12 : 0.35, side: THREE.DoubleSide }));

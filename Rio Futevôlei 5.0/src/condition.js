@@ -4,6 +4,7 @@
 import { statMods } from './art/characters.js';
 import { ITEMS } from './items.js';
 import WX from './data/weather.js';
+import { EVENTO, EV } from './evento.js';
 
 export const STAT_KEYS = ['forca', 'agilidade', 'precisao', 'pique'];
 
@@ -28,7 +29,8 @@ export const MATCH_DRAIN = { fome: 2, sede: 3, sunSede: WX.climas.sol.efeito.sed
 // CONSUMABLES tem todos (para quem já tem na mochila); CONSUMABLE_IDS só os ativos (Exibição).
 export const CONSUMABLES = Object.fromEntries(Object.entries(ITEMS).filter(([, i]) => i.shop === 'lanchonete' || i.shop === 'farmacia')
   .map(([id, i]) => [id, { name: i.name, shop: i.shop, info: i.desc, ...(i.effect || {}) }]));
-export const CONSUMABLE_IDS = Object.keys(CONSUMABLES).filter(id => ITEMS[id].enabled !== false);
+// 5.0 Modo Evento: sem os consumíveis de src/data/evento.js → semConsumiveis
+export const CONSUMABLE_IDS = Object.keys(CONSUMABLES).filter(id => ITEMS[id].enabled !== false && !(EVENTO && (EV.semConsumiveis || []).includes(id)));
 
 // Climas: de 0 a 2 ao mesmo tempo; chuva e sol forte nunca juntos. Dados em src/data/weather.js
 // (editor de clima: nome, ícone, descrição, números dos efeitos, visual e sorteio).

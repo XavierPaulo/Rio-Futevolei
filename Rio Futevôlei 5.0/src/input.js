@@ -1,4 +1,5 @@
 import { PAD_ACTIONS, padIndex } from './v5.js';
+import { readTouch } from './touch.js'; // 5.0 Celular: controles de toque do J1
 
 // Entrada por jogador. O teclado e os controles são lidos uma vez por quadro e
 // distribuídos em "portas": cada jogador tem a sua (teclado inteiro, metade do
@@ -165,6 +166,7 @@ export class Port {
         const codes = (map && map[a]) || (src.layout ? SYSTEM[a] : null) || [];
         if (codes.some(code => this.kb.has(code))) c[a] = true;
       }
+      if (src.touch) readTouch(c, axes); // 5.0 Celular: direcional e botões de toque (src/touch.js)
       if (src.pad === 'all') pads.forEach(gp => readPad(gp, c, axes));
       else if (typeof src.pad === 'number') { const gp = pads.find(g => g.index === src.pad); if (gp) readPad(gp, c, axes); }
     }
@@ -211,6 +213,7 @@ export class Port {
 // dispositivo como um controle: não substitui nem é substituído por ele. Dispositivo sem jogador não conta (nem
 // nos menus). Dois jogadores no teclado dividem as teclas (metade esquerda kb1 / direita kb2).
 //   seats[n] = null | { kind: 'kb', half: 1 | 2 } | { kind: 'pad', index: gp.index, id: gp.id }
+//   5.0 Celular: { kind: 'touch' } — o J1 com os controles de toque (src/touch.js); no celular não há tela Jogadores
 export const MAX_PLAYERS = 4;
 export const seats = { 1: null, 2: null, 3: null, 4: null };
 export const seatedPlayers = () => [1, 2, 3, 4].filter(n => seats[n]);
@@ -221,6 +224,7 @@ export function sourceOf(n) {
   const st = seats[n];
   if (!st) return null;
   if (st.kind === 'pad') return { layout: null, pad: st.index };
+  if (st.kind === 'touch') return { layout: null, pad: null, touch: true };
   return { layout: kbSeats().length > 1 ? (st.half === 2 ? 'kb2' : 'kb1') : 'full', pad: null };
 }
 // fonte dos menus: todos os jogadores com dispositivo (o teclado inteiro, se algum jogador estiver nele)
@@ -250,6 +254,7 @@ export function styleOf(n, fallback = 'ps') {
   const st = seats[n];
   if (!st) return fallback;
   if (st.kind === 'kb') return sourceOf(n).layout;
+  if (st.kind === 'touch') return 'touch'; // 5.0 Celular: ícones dos botões de toque
   return st.style || padStyleMem[st.id] || padKind(st.id) || fallback;
 }
 // teclas que fazem o teclado entrar na tela de jogadores: metade esquerda / inteiro e metade direita

@@ -167,7 +167,7 @@ data.caraOuCoroa = { cpuSaque: (data.parOuImpar && data.parOuImpar.cpuSaca) ?? 0
 delete data.parOuImpar;
 data.rede = { limiteBola: 0.1, ...(data.rede || {}) };
 data.aposToque = { opacidade: 0.5, ...(data.aposToque || {}) };
-data.publico = { ligado: true, andando: 6, assistindo: 8, vibrar: 2.5, distancia: 7.6, largura: 18, velocidade: 1.2, ...(data.publico || {}) }; // 5.0: público no fundo
+data.publico = { ligado: true, andando: 3, assistindo: 4, vibrar: 2.5, distancia: 7.6, largura: 18, velocidade: 1.2, quadros: 12, ...(data.publico || {}) }; // 5.0: público no fundo
 data.campeonato = { nome: 'Campeonato Rio Futevôlei', grupos: { pontos: 18, trocaLado: 6 }, quartas: { pontos: 18, trocaLado: 6 }, semifinal: { pontos: 18, trocaLado: 6 }, terceiro: { pontos: 18, trocaLado: 6 },
   final: { sets: [18, 18, 15], trocaLado: [6, 6, 5] }, temposTecnicos: 1, pontosTabela: { vitoria: 3, derrota: 1 }, premios: [300, 150, 80], arena: 'copacabana', clima: 'aleatorio', nivelVariacao: 2, ...(data.campeonato || {}) };
 data.campeonato.quartas = data.campeonato.quartas || { ...data.campeonato.grupos };
@@ -309,8 +309,9 @@ function secHitbox(ed) {
         row('Vibram depois do ponto', slider(+PB.vibrar, v => { PB.vibrar = v; changed(); }, { min: 0, max: 10, step: 0.1, unit: 's' }))),
       col(row('Distância da quadra', slider(+PB.distancia, v => { PB.distancia = v; changed(); }, { min: 5.5, max: 13, step: 0.1, unit: 'm' })),
         row('Largura da fila', slider(+PB.largura, v => { PB.largura = v; changed(); }, { min: 4, max: 40, step: 0.5, unit: 'm' })),
-        row('Velocidade de quem anda', slider(+PB.velocidade, v => { PB.velocidade = v; changed(); }, { min: 0.3, max: 4, step: 0.1, unit: 'm/s' })))),
-      hint('Durante a partida, personagens do jogo (os que não estão na quadra) ficam no fundo, do lado do mar: uns passam andando de um lado para o outro e outros ficam parados assistindo, olhando para a bola. A cada ponto, quem assiste vibra (pula com os braços para cima) por este tempo. A distância é do centro da quadra até a fila de quem assiste; quem anda passa um pouco mais atrás.'))); }
+        row('Velocidade de quem anda', slider(+PB.velocidade, v => { PB.velocidade = v; changed(); }, { min: 0.3, max: 4, step: 0.1, unit: 'm/s' })),
+        row('Quadros de cada movimento', slider(+PB.quadros, v => { PB.quadros = Math.round(v); changed(); }, { min: 4, max: 24, step: 1, unit: 'quadros' })))),
+      hint('Durante a partida, atletas dos CTs (nunca quem está na quadra, e sem repetir) ficam no fundo, do lado do mar: uns passam andando de um lado para o outro e outros ficam parados assistindo, olhando para a bola. A cada ponto, quem assiste vibra (pula com os braços para cima) por este tempo. A distância é do centro da quadra até a fila de quem assiste; quem anda passa um pouco mais atrás. Para o jogo ficar leve, cada pessoa é desenhada uma vez no começo da partida (quadros da passada, da respiração e, com a metade, de quando vibra): mais quadros = movimento mais suave, mas demora um pouco mais para o público aparecer.'))); }
   ed.append(card('Hitbox do especial', row('Vai até', slider(data.hitboxEspecial.ate, v => { data.hitboxEspecial.ate = v; changed(); }, { min: 0.6, max: 1.8, step: 0.01, unit: '× altura' })),
     hint('Inteira, sem dividir: qualquer altura dentro dela solta o especial. O alcance para frente/trás de cada especial fica no editor de golpes (aba "Golpes do jogo").')));
   startPainters([a.paint]);

@@ -22,15 +22,4 @@ export default {
     follow: { pan: 0.11, panMax: 1, back: 1.5, lift: 0.1, liftMax: 0.5 },
     facing: 'screen',
   },
-  fundo: {
-    name: 'Por trás',
-    desc: 'atrás da sua dupla, como no tênis',
-    anchor: 'home',
-    position: [-19.5, 7.8, 2.4],
-    target: [0.5, 0, 0],
-    fov: 40,
-    minHFov: 46,
-    follow: { pan: 0.22, panMax: 1.3, back: 1.0, lift: 0.08, liftMax: 0.4 },
-    facing: 'screen',
-  },
 };

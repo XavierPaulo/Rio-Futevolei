@@ -78,6 +78,27 @@ export async function uploadImage(folder, id, file, maxMB = 3) { // 5.0: o edito
   return j.path;
 }
 
+// 5.0: envia um som (MP3, WAV ou MIDI) para assets/<musica|sons>/ e devolve o caminho (a partir da raiz do jogo)
+export const SOM_EXTS = ['mp3', 'wav', 'mid', 'midi'];
+export async function uploadSom(pasta, id, file, maxMB = 25) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (!SOM_EXTS.includes(ext)) throw new Error('use MP3, WAV ou MIDI (.mid)');
+  if (file.size > maxMB * 1024 * 1024) throw new Error(`arquivo maior que ${maxMB} MB`);
+  const q = new URLSearchParams({ pasta, id: String(id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80) || 'som', ext });
+  const res = await fetch('/api/som?' + q, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'erro');
+  return j.path;
+}
+// botão de enviar som: abre o seletor de arquivo (MP3, WAV, MIDI) e chama onFile(file)
+export function soundPick(label, onFile) {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = '.mp3,.wav,.mid,.midi,audio/mpeg,audio/wav,audio/midi'; i.hidden = true;
+  i.onchange = () => { if (i.files[0]) onFile(i.files[0]); i.value = ''; };
+  const b = button(label, () => i.click());
+  const w = document.createElement('span'); w.append(b, i);
+  return w;
+}
+
 // ---------- campos ----------
 export function row(label, control, full = false) {
   const r = document.createElement('div'); r.className = 'row' + (full ? ' full' : '');

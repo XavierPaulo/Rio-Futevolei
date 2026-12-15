@@ -780,7 +780,7 @@ export default {
               "original": "Visual e câmera"
             },
             {
-              "original": "estilo artístico, ângulo e movimento da câmera"
+              "original": "estilo artístico e movimento da câmera"
             },
             {
               "original": "Ajudas"
@@ -891,12 +891,6 @@ export default {
           "itens": [
             {
               "original": "arte do jogo inteiro"
-            },
-            {
-              "original": "Ângulo da câmera"
-            },
-            {
-              "original": "lateral (de lado) ou por trás da sua dupla, como no tênis"
             },
             {
               "original": "Movimento da câmera"
@@ -1334,9 +1328,6 @@ export default {
             },
             {
               "original": "Muda a arte do jogo inteiro: Pincel, Cartoon ou Colagem."
-            },
-            {
-              "original": "Lateral: a quadra de lado. Por trás: a câmera atrás da sua dupla, como no tênis."
             },
             {
               "original": "Seguindo a bola: a câmera acompanha o lance. Fixa: a quadra inteira, parada."

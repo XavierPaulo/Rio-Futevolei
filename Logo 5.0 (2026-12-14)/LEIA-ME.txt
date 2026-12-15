@@ -1,0 +1,22 @@
+Logo Rio Futevôlei 5.0 (14/12/2026)
+
+logo-rio-futevolei.svg  logo completo (vetor)
+logo-rio-futevolei.png  prévia em 2600 x 1560 px
+
+partes-svg/  cada parte da arte separada. Todas usam o mesmo quadro de 1300 x 780,
+então empilhadas em ordem (01 embaixo, 10 em cima) remontam o logo exatamente.
+  01-placa             placa azul com moldura
+  02-ceu               céu do pôr do sol com nuvens
+  03-sol               sol com raios
+  04-pao-de-acucar     Pão de Açúcar, Morro da Urca e bondinho
+  05-mar               mar e reflexo do sol
+  06-onda              onda da frente
+  07-faixa-endereco    faixa "21 · 21021-021 Urca · 777"
+  08-rio               palavra "Rio"
+  09-futevolei         palavra "Futevôlei" (sem o ô)
+  10-bola-o            bola no lugar do ô, com o anel e o acento
+
+Versão 2: composição fiel à referência enviada, com traço fino (3 px) e sombreado suave.
+Cores da 5.0: placa #1d4fa3, contorno #16337a, sol #ffd21a, manga #ffb23e, laranja #ff7a2e, mar #1f63b4,
+azul-claro #3cc0c8. Letras em Fredoka (a fonte do jogo), já convertidas em curvas: abre em qualquer
+programa sem a fonte instalada.
