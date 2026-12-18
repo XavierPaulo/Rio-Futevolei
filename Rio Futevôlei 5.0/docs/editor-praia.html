@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de Seres da Praia 5.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../vendor/fonts/fonts.css">
+<link rel="stylesheet" href="editores.css">
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js" } }</script>
+<style>
+.vista3d { position: sticky; top: 0; z-index: 30; box-shadow: 0 12px 18px -12px rgba(16, 35, 61, .5); }
+.vista3d canvas { display: block; width: 100%; max-height: 42vh; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 12px; background: #bfe6f7; touch-action: none; }
+.vbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 8px; }
+.vbar .seg { display: inline-flex; gap: 0; }
+.vbar .seg button { border-radius: 0; }
+.vbar .seg button:first-child { border-radius: 10px 0 0 10px; }
+.vbar .seg button:last-child { border-radius: 0 10px 10px 0; }
+.vbar .seg button[aria-pressed="true"] { background: var(--zone); border-color: var(--zone); color: #fff; }
+.tam { display: flex; align-items: center; gap: 8px; }
+.tam input[type=range] { flex: 1 1 120px; min-width: 100px; }
+.tam input[type=number] { width: 84px; }
+.arte { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.arte .thumb { width: 96px; height: 96px; border-radius: 12px; background: linear-gradient(var(--sky) 0 60%, var(--sand) 60%); display: grid; place-items: center; overflow: hidden; }
+.arte .thumb img, .arte .thumb canvas { max-width: 88px; max-height: 88px; }
+.rota { border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 8px 0; }
+.rota[aria-current="true"] { border-color: var(--zone); }
+.rota .cab { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.rota .cab b { font-size: 15px; }
+.pts { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 4px 8px; align-items: center; margin-top: 6px; }
+.pts input { width: 100%; min-width: 0; }
+.pts span { font-weight: 900; color: var(--muted); font-size: 13px; }
+.pts .sel { color: var(--zone); }
+nav .it .ico { font-size: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <a class="back" href="index.html">← Editores</a>
+      <h1>Editor de <span>Seres da Praia</span> 5.0</h1>
+      <p class="kicker">Quem passa pela arena de vez em quando: siri, gaivota, vendedor, nadador, cachorro, tartaruga… Troque a arte (emoji ou imagem sua), o tamanho e as rotas, vendo tudo na arena Urca 2. Grave e recarregue o jogo para ver.</p>
+    </div>
+    <div class="tools">
+      <span class="status" id="status"><i></i><span>carregando…</span></span>
+      <button id="undo" type="button" disabled>Desfazer tudo</button>
+      <button id="save" class="primary" type="button" disabled>Gravar no jogo</button>
+    </div>
+  </header>
+  <div class="main">
+    <nav id="nav" aria-label="Seres da praia"></nav>
+    <div class="editor">
+      <section class="card vista3d" id="vista">
+        <div class="vbar" id="vbar"></div>
+        <canvas id="cena" width="1280" height="720"></canvas>
+        <p class="hint" id="vhint"></p>
+      </section>
+      <div class="editor" id="editor"></div>
+    </div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import PRAIA from '../src/data/praia.js';
+import CAMERAS from '../src/data/cameras.js';
+import { buildCopacabana } from '../src/scene/copacabana.js';
+import { buildBeachLife } from '../src/scene/beachLife.js';
+import { clone, esc, makeId, saver, uploadImage, row, text, select, check, button, filePick } from './editores.js';
+
+const original = JSON.stringify(PRAIA);
+let data = clone(PRAIA);
+let atual = Object.keys(data.seres)[0] || null;
+let arenaKey = 'urca2';    // rotas que se editam: urca2 = Urca 2 · padrao = outras arenas
+let rotaSel = 0, pontoSel = -1;
+let vistaCima = true;      // vista de cima (para mexer nas rotas) ou câmera do jogo
+let semParar = false, mostrarRotas = true;
+const ARENAS = [['urca2', 'Urca 2'], ['padrao', 'Outras arenas']];
+// 5.0: o avião da faixa também fica aqui (praia.js → aviao), com rotas por arena como os seres
+const AVIAO = '__aviao';
+const AVIAO_PADRAO = { ligado: true, primeiro: 12, intervalo: 60, velocidade: 8.9, tamanho: 1.3, rotas: { padrao: [], urca2: [] } };
+const ehAviao = () => atual === AVIAO;
+const obj = () => (ehAviao() ? (data.aviao = data.aviao || clone(AVIAO_PADRAO)) : data.seres[atual]);
+const existe = () => ehAviao() || !!data.seres[atual];
+
+const S = saver({
+  kind: 'praia', original, get: () => data,
+  statusEl: document.getElementById('status'), saveBtn: document.getElementById('save'), undoBtn: document.getElementById('undo'),
+  onRestore: d => { data = d; if (!existe()) atual = Object.keys(data.seres)[0] || null; render(); },
+  onUndo: () => { data = JSON.parse(original); if (!existe()) atual = Object.keys(data.seres)[0] || null; render(); },
+});
+
+// ---------- cena 3D: a arena de verdade (Urca 2 ou Copacabana) com os seres andando ----------
+const canvas = document.getElementById('cena');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 1200);
+const arena = buildCopacabana(scene);
+const vida = buildBeachLife(scene, { dados: data, base: '../' });
+vida.auto = false; // na prévia só passa quem for solto
+const ads = arena.ads;
+ads.auto = false; // o avião também só passa quando pedido
+ads.setAviao(data.aviao);
+window.__praia = { vida, ads, camera, THREE, dados: () => data }; // para testes no console
+const setHood = () => { arena.setHood(arenaKey === 'urca2' ? 'urca2' : 'copacabana'); vida.setArena(arenaKey === 'urca2' ? 'urca2' : 'copacabana'); };
+setHood();
+
+function posCamera() {
+  const w = canvas.clientWidth || 1280, h = canvas.clientHeight || 720;
+  if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  if (vistaCima) {
+    camera.up.set(0, 0, -1);
+    // o avião voa longe (lá no fundo): a vista de cima se afasta para caber a rota dele
+    const [hy, cz] = ehAviao() ? [170, -30] : [64, -3];
+    camera.position.set(0, hy, cz); camera.lookAt(0, 0, cz - 0.001);
+    camera.fov = Math.max(40, 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(66) / 2) / camera.aspect) * 180 / Math.PI);
+  } else {
+    const c = CAMERAS.lateral;
+    camera.up.set(0, 1, 0);
+    camera.position.set(...c.position); camera.lookAt(...c.target);
+    const vFromH = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(c.minHFov) / 2) / camera.aspect) * 180 / Math.PI;
+    camera.fov = Math.max(c.fov, vFromH);
+  }
+  camera.updateProjectionMatrix();
+}
+
+// rotas desenhadas: linha do meio, as bordas da faixa e as bolinhas dos pontos (arrastáveis)
+const rotasG = new THREE.Group(); scene.add(rotasG);
+const bola = new THREE.SphereGeometry(0.7, 16, 12), bolaGrande = new THREE.SphereGeometry(2, 16, 12);
+let bolas = [];
+const lineMat = (cor, op = 1) => new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: op, depthTest: false });
+function desenhaRotas() {
+  for (const o of [...rotasG.children]) { rotasG.remove(o); o.geometry && o.geometry !== bola && o.geometry !== bolaGrande && o.geometry.dispose(); }
+  bolas = [];
+  const k = existe() ? obj() : null;
+  if (!k || !mostrarRotas) return;
+  const rotas = (k.rotas && k.rotas[arenaKey]) || [];
+  rotas.forEach((r, ri) => {
+    const sel = ri === rotaSel, p = r.pontos || [];
+    const y = 0.08, cor = sel ? '#ff5a3c' : '#26213a';
+    if (p.length >= 2) {
+      const linha = off => {
+        const pts = p.map((pt, i) => {
+          const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)];
+          const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+          return new THREE.Vector3(pt[0] - dz / L * off, y, pt[1] + dx / L * off);
+        });
+        return new THREE.BufferGeometry().setFromPoints(pts);
+      };
+      const l = new THREE.Line(linha(0), lineMat(cor)); l.renderOrder = 998; rotasG.add(l);
+      if (r.faixa > 0) for (const s of [-1, 1]) { const e = new THREE.Line(linha(s * r.faixa / 2), lineMat(cor, 0.45)); e.renderOrder = 998; rotasG.add(e); }
+      // quem voa: a mesma linha na altura do voo
+      const alt = ehAviao() ? (r.altura ?? 5) : k.altura;
+      if (alt > 1.5) { const v = new THREE.Line(linha(0).translate(0, alt - y, 0), lineMat(cor, 0.5)); v.renderOrder = 998; rotasG.add(v); }
+    }
+    p.forEach((pt, pi) => {
+      const first = pi === 0, last = pi === p.length - 1;
+      const m = new THREE.Mesh(ehAviao() ? bolaGrande : bola, new THREE.MeshBasicMaterial({ color: sel && pi === pontoSel ? '#ffcf2e' : first ? '#139a55' : last ? '#d6361f' : cor, depthTest: false, transparent: true, opacity: sel ? 1 : 0.6 }));
+      m.position.set(pt[0], y, pt[1]); m.renderOrder = 999;
+      m.userData = { ri, pi };
+      rotasG.add(m); bolas.push(m);
+    });
+  });
+}
+
+// arrastar os pontos (no chão, y = 0); duplo clique no chão acrescenta um ponto no fim da rota escolhida
+const ray = new THREE.Raycaster(), chao = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const ndc = e => { const r = canvas.getBoundingClientRect(); return new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); };
+const noChao = e => { ray.setFromCamera(ndc(e), camera); const v = new THREE.Vector3(); return ray.ray.intersectPlane(chao, v) ? v : null; };
+const arred = v => Math.round(v * 10) / 10;
+let drag = null;
+// bolinha mais perto do ponteiro na tela (até 16 px), a da rota escolhida primeiro
+function pega(e) {
+  const r = canvas.getBoundingClientRect();
+  let best = null, bd = 16;
+  for (const b of bolas) {
+    const v = b.position.clone().project(camera);
+    const d = Math.hypot(r.left + (v.x + 1) / 2 * r.width - e.clientX, r.top + (1 - v.y) / 2 * r.height - e.clientY) - (b.userData.ri === rotaSel ? 4 : 0);
+    if (v.z < 1 && d < bd) { bd = d; best = b; }
+  }
+  return best;
+}
+canvas.addEventListener('pointerdown', e => {
+  const hit = pega(e);
+  if (!hit) return;
+  const { ri, pi } = hit.userData;
+  rotaSel = ri; pontoSel = pi; drag = true;
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* ponteiro de teste */ }
+  renderRotas(); desenhaRotas();
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drag) {
+    canvas.style.cursor = pega(e) ? 'grab' : 'default';
+    return;
+  }
+  const v = noChao(e); if (!v) return;
+  const r = rotasAtuais()[rotaSel]; if (!r) return;
+  r.pontos[pontoSel] = [arred(v.x), arred(v.z)];
+  S.dirty(); syncSeres(); desenhaRotas(); atualizaPontos();
+});
+canvas.addEventListener('pointerup', () => { drag = null; });
+canvas.addEventListener('pointercancel', () => { drag = null; });
+canvas.addEventListener('dblclick', e => {
+  const v = noChao(e); if (!v) return;
+  const rs = rotasAtuais(); if (!rs) return;
+  if (!rs[rotaSel]) { rs.push(ehAviao() ? { pontos: [], altura: 5, sentido: 'ida' } : { pontos: [], faixa: 0, sentido: 'ambos' }); rotaSel = rs.length - 1; }
+  rs[rotaSel].pontos.push([arred(v.x), arred(v.z)]); pontoSel = rs[rotaSel].pontos.length - 1;
+  S.dirty(); syncSeres(); renderRotas(); desenhaRotas();
+});
+
+let tAnt = performance.now(), tCena = 0, esperaSoltar = 0;
+function loop(now) {
+  const dt = Math.min(0.1, (now - tAnt) / 1000); tAnt = now; tCena += dt;
+  posCamera();
+  if (semParar && ehAviao()) { if (!ads.voando) ads.voar(rotasAtuais().length ? rotaSel : null); }
+  else if (semParar && atual) {
+    esperaSoltar -= dt;
+    if (esperaSoltar <= 0 && !vida.live.some(c => c.id === atual)) { vida.soltar(atual); esperaSoltar = 0.6; }
+  }
+  vida.update(dt);
+  arena.update(tCena, camera);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---------- barra da prévia ----------
+function seg(opts, val, set) {
+  const s = document.createElement('span'); s.className = 'seg';
+  for (const [v, t] of opts) { const b = button(t, () => set(v)); b.setAttribute('aria-pressed', String(v === val)); s.append(b); }
+  return s;
+}
+function renderBarra() {
+  const vb = document.getElementById('vbar'); vb.innerHTML = '';
+  vb.append(
+    seg(ARENAS, arenaKey, v => { arenaKey = v; rotaSel = 0; pontoSel = -1; setHood(); renderBarra(); renderRotas(); desenhaRotas(); }),
+    seg([[true, 'Vista de cima'], [false, 'Câmera do jogo']], vistaCima, v => { vistaCima = v; renderBarra(); }),
+    button('▶ Soltar agora', () => { if (ehAviao()) ads.voar(rotasAtuais().length ? rotaSel : null); else if (atual) vida.soltar(atual, rotasAtuais().length ? rotaSel : undefined); }),
+    check('Passando sem parar', semParar, v => { semParar = v; }),
+    check('Mostrar rotas', mostrarRotas, v => { mostrarRotas = v; desenhaRotas(); }),
+    button('Limpar', () => vida.limpar()),
+  );
+  document.getElementById('vhint').textContent = vistaCima
+    ? 'Vista de cima: a câmera do jogo fica embaixo (lado do mar na Urca 2), o fundo da arena em cima. Arraste as bolinhas para mudar a rota (verde = começo, vermelho = fim) e dê duplo clique no chão para acrescentar um ponto no fim da rota escolhida. Comece e termine fora da tela (x além de ±25) para o ser entrar e sair de cena.'
+    : 'Câmera do jogo: como o jogador vê. As pontas da rota costumam ficar fora da tela, para o ser entrar e sair de cena; para mexer nelas, use a vista de cima.';
+}
+
+// ---------- lista dos seres ----------
+const icone = k => k.imagem ? `<img src="../${esc(k.imagem)}" alt="" style="width:22px;height:22px;object-fit:contain">` : `<span class="ico">${esc(k.emoji || '❓')}</span>`;
+function renderNav() {
+  const nav = document.getElementById('nav'); nav.innerHTML = '';
+  const h = document.createElement('h3'); h.innerHTML = 'Seres da praia ';
+  h.append(button('+ Novo', () => {
+    const nome = 'Novo ser', id = makeId(nome, Object.keys(data.seres));
+    const base = data.seres.siri || Object.values(data.seres)[0];
+    data.seres[id] = { nome, ligado: true, emoji: '🐚', extra: '', tom: null, tomForca: 0.55, imagem: null, tamanho: 0.7, altura: 0.3, velocidade: 1.5, pulo: 0.06, rotas: clone(base ? base.rotas : { padrao: [], urca2: [] }) };
+    atual = id; rotaSel = 0; pontoSel = -1; S.dirty(); render();
+  }));
+  // 5.0: o avião da faixa, no alto da lista
+  const av = document.createElement('button'); av.type = 'button'; av.className = 'it' + (obj && data.aviao && data.aviao.ligado === false ? ' off' : '');
+  av.setAttribute('aria-current', String(ehAviao()));
+  const nA = (((data.aviao || {}).rotas || {}).urca2 || []).length;
+  av.innerHTML = `<span class="nm"><span class="ico">✈️</span> Avião da faixa</span><small>${nA ? nA + (nA > 1 ? ' rotas' : ' rota') + ' na Urca 2' : 'sem rota na Urca 2'}</small>`;
+  av.onclick = () => { atual = AVIAO; rotaSel = 0; pontoSel = -1; render(); };
+  nav.append(av, h);
+  for (const [id, k] of Object.entries(data.seres)) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'it' + (k.ligado === false ? ' off' : '');
+    b.setAttribute('aria-current', String(id === atual));
+    const nU = ((k.rotas || {}).urca2 || []).length;
+    b.innerHTML = `<span class="nm">${icone(k)} ${esc(k.nome || id)}</span><small>${nU ? nU + (nU > 1 ? ' rotas' : ' rota') + ' na Urca 2' : 'fora da Urca 2'}</small>`;
+    b.onclick = () => { atual = id; rotaSel = 0; pontoSel = -1; render(); };
+    nav.append(b);
+  }
+}
+
+// ---------- edição ----------
+const syncSeres = () => { vida.setDados(data); ads.setAviao(data.aviao); };
+function changed(re = false) { S.dirty(); syncSeres(); if (re) render(); else { renderNav(); desenhaRotas(); } }
+
+function slider(obj, f, min, max, step, onSet) {
+  const box = document.createElement('div'); box.className = 'tam';
+  const r = document.createElement('input'); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = obj[f];
+  const n = document.createElement('input'); n.type = 'number'; n.min = min; n.max = max; n.step = step; n.value = obj[f];
+  const set = v => { v = Math.max(min, Math.min(max, +v || 0)); obj[f] = +(Math.round(v / step) * step).toFixed(3); r.value = n.value = obj[f]; onSet(); };
+  r.oninput = () => set(r.value); n.onchange = () => set(n.value);
+  box.append(r, n);
+  return box;
+}
+function emojiCanvasPrev(k) {
+  const c = document.createElement('canvas'); c.width = c.height = 88;
+  const g = c.getContext('2d');
+  g.translate(88, 0); g.scale(-1, 1); // como no jogo: emoji espelhado, com a frente à direita
+  g.font = '68px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(k.emoji || '❓', 44, 48);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (k.extra) { g.font = '30px "Segoe UI Emoji", sans-serif'; g.fillText(k.extra, 69, 65); }
+  if (k.tom) { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = k.tomForca ?? 0.55; g.fillStyle = k.tom; g.fillRect(0, 0, 88, 88); }
+  return c;
+}
+
+const rotasAtuais = () => { if (!existe()) return []; const k = obj(); k.rotas = k.rotas || {}; return (k.rotas[arenaKey] = k.rotas[arenaKey] || []); };
+let rotasBox = null;
+function atualizaPontos() { // só os números dos pontos (durante o arrasto, sem refazer a lista toda)
+  if (!rotasBox) return;
+  rotasBox.querySelectorAll('[data-pt]').forEach(inp => {
+    const [ri, pi, c] = inp.dataset.pt.split(',').map(Number);
+    const p = rotasAtuais()[ri] && rotasAtuais()[ri].pontos[pi];
+    if (p && document.activeElement !== inp) inp.value = p[c];
+  });
+}
+function renderRotas() {
+  if (!rotasBox) return;
+  const k = obj(), av = ehAviao(), LIM = av ? 250 : 80;
+  rotasBox.innerHTML = `<h4>Rotas · ${arenaKey === 'urca2' ? 'Urca 2' : 'outras arenas'}</h4>`;
+  rotasBox.append(seg(ARENAS, arenaKey, v => { arenaKey = v; rotaSel = 0; pontoSel = -1; setHood(); renderBarra(); renderRotas(); desenhaRotas(); }));
+  const rs = rotasAtuais();
+  if (!rs.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = av ? `Sem rota aqui: ${arenaKey === 'urca2' ? 'na Urca 2' : 'nas outras arenas'} o avião não passa.` : `Sem rota aqui: ${k.nome} não aparece ${arenaKey === 'urca2' ? 'na Urca 2' : 'nas outras arenas'}.`; rotasBox.append(p); }
+  rs.forEach((r, ri) => {
+    const box = document.createElement('div'); box.className = 'rota'; box.setAttribute('aria-current', String(ri === rotaSel));
+    box.onclick = e => { if (ri !== rotaSel) { rotaSel = ri; pontoSel = -1; if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') renderRotas(); else box.setAttribute('aria-current', 'true'); desenhaRotas(); } };
+    const cab = document.createElement('div'); cab.className = 'cab';
+    const t = document.createElement('b'); t.textContent = `Rota ${ri + 1}`;
+    cab.append(t, select([['ambos', 'Sai de qualquer ponta'], ['ida', 'Sempre do começo ao fim']], r.sentido || 'ambos', v => { r.sentido = v; changed(); }),
+      button(av ? '▶ Voar' : '▶ Soltar', () => (av ? ads.voar(ri) : vida.soltar(atual, ri))),
+      button('Inverter', () => { r.pontos.reverse(); changed(); renderRotas(); }),
+      button('Excluir rota', () => { if (confirm(`Excluir a rota ${ri + 1}?`)) { rs.splice(ri, 1); rotaSel = Math.max(0, rotaSel - (ri <= rotaSel ? 1 : 0)); pontoSel = -1; changed(); renderRotas(); } }, 'danger'));
+    box.append(cab);
+    if (av) { r.altura = r.altura ?? 5; box.append(row('Altura do voo (m)', slider(r, 'altura', 0, 80, 0.5, () => changed()))); }
+    else box.append(row('Faixa (m)', slider(r, 'faixa', 0, 12, 0.5, () => changed())));
+    const pts = document.createElement('div'); pts.className = 'pts';
+    pts.innerHTML = '<span></span><span>x (m) · ← →</span><span>z (m) · fundo ↔ câmera</span><span></span>';
+    (r.pontos || []).forEach((p, pi) => {
+      const lb = document.createElement('span'); lb.textContent = pi === 0 ? 'começo' : pi === r.pontos.length - 1 ? 'fim' : `ponto ${pi + 1}`;
+      if (ri === rotaSel && pi === pontoSel) lb.className = 'sel';
+      const ins = [0, 1].map(c => {
+        const i = document.createElement('input'); i.type = 'number'; i.step = 0.5; i.min = -LIM; i.max = LIM; i.value = p[c]; i.dataset.pt = `${ri},${pi},${c}`;
+        i.oninput = () => { p[c] = Math.max(-LIM, Math.min(LIM, +i.value || 0)); rotaSel = ri; pontoSel = pi; changed(); };
+        return i;
+      });
+      pts.append(lb, ...ins, button('×', () => { r.pontos.splice(pi, 1); pontoSel = -1; changed(); renderRotas(); }, 'danger'));
+    });
+    box.append(pts);
+    box.append(button('+ Ponto', () => {
+      const p = r.pontos, n = p.length;
+      // no meio do último trecho (ou ao lado do último ponto)
+      const nv = n >= 2 ? [arred((p[n - 2][0] + p[n - 1][0]) / 2), arred((p[n - 2][1] + p[n - 1][1]) / 2)] : n ? [p[0][0] + 10, p[0][1]] : [-30, -9];
+      if (n >= 2) p.splice(n - 1, 0, nv); else p.push(nv);
+      rotaSel = ri; pontoSel = n >= 2 ? n - 1 : p.length - 1; changed(); renderRotas();
+    }));
+    rotasBox.append(box);
+  });
+  const outra = arenaKey === 'urca2' ? 'padrao' : 'urca2';
+  const bar = document.createElement('div'); bar.className = 'inline';
+  bar.append(button('+ Nova rota', () => {
+    rs.push(av ? { pontos: [[-80, -62], [80, -62]], altura: 5, sentido: 'ida' } : { pontos: [[-30, -9], [30, -9]], faixa: 2, sentido: 'ambos' });
+    rotaSel = rs.length - 1; pontoSel = -1; changed(); renderRotas();
+  }), button(`Copiar as rotas ${outra === 'urca2' ? 'da Urca 2' : 'das outras arenas'}`, () => {
+    if (rs.length && !confirm('Trocar as rotas daqui pelas da outra arena?')) return;
+    k.rotas[arenaKey] = clone(k.rotas[outra] || []); rotaSel = 0; pontoSel = -1; changed(); renderRotas();
+  }));
+  rotasBox.append(bar);
+  const h = document.createElement('p'); h.className = 'hint';
+  h.textContent = av ? 'x vai de um lado ao outro (rede em x = 0); z vai do fundo (negativo) para a câmera (positivo). O avião de sempre voa a 62 m atrás da quadra (z = −62), de x = −80 a +80, a 4,8 m de altura: bem longe, para caber na tela com a faixa. Comece e termine fora da tela. O avião vira para o rumo de cada trecho. Com mais de uma rota, cada passagem sorteia uma.' : 'x vai de um lado ao outro da arena (rede em x = 0; a tela mostra mais ou menos de −20 a +20 perto da quadra); z vai do fundo (negativo) para a câmera (positivo). Na Urca 2 o mar fica do lado da câmera (z maior que 8): é lá que nadador e tartaruga podem nadar. A faixa sorteia, a cada passada, um caminho paralelo dentro dela. Quem tem mais de uma rota sorteia uma a cada passada.';
+  rotasBox.append(h);
+}
+
+function render() {
+  renderNav(); renderBarra(); syncSeres();
+  const ed = document.getElementById('editor'); ed.innerHTML = ''; rotasBox = null;
+  if (ehAviao()) { renderAviao(ed); desenhaRotas(); return; }
+  const k = data.seres[atual];
+  if (!k) { ed.innerHTML = '<div class="card empty">Nenhum ser. Crie um com “+ Novo”.</div>'; desenhaRotas(); return; }
+
+  // título
+  const tc = document.createElement('section'); tc.className = 'card';
+  const tr = document.createElement('div'); tr.className = 'title-row';
+  const h2 = document.createElement('h2'); h2.textContent = k.nome || atual;
+  tr.append(h2, check('Aparece no jogo', k.ligado !== false, v => { k.ligado = v; changed(); }),
+    button('Excluir este ser', () => { if (confirm(`Excluir “${k.nome}”? Ele deixa de passar pela praia.`)) { delete data.seres[atual]; atual = Object.keys(data.seres)[0] || null; S.dirty(); render(); } }, 'danger'));
+  tc.append(tr, row('Nome', text(k.nome, v => { k.nome = v; h2.textContent = v; changed(); }, { max: 30 })));
+  ed.append(tc);
+
+  // arte
+  const ac = document.createElement('section'); ac.className = 'card';
+  ac.innerHTML = '<h4>Arte</h4>';
+  const arte = document.createElement('div'); arte.className = 'arte';
+  const th = document.createElement('div'); th.className = 'thumb';
+  const desenhaThumb = () => { th.innerHTML = ''; if (k.imagem) { const i = new Image(); i.src = '../' + k.imagem; th.append(i); } else th.append(emojiCanvasPrev(k)); };
+  desenhaThumb();
+  const st = document.createElement('span'); st.className = 'hint';
+  const up = filePick(k.imagem ? 'Trocar imagem' : 'Enviar imagem', async f => {
+    st.textContent = 'enviando…';
+    try { k.imagem = await uploadImage('artes', 'praia-' + atual, f, 8); st.textContent = ''; changed(true); }
+    catch (e) { st.textContent = 'não enviou: ' + e.message; }
+  });
+  arte.append(th, up);
+  if (k.imagem) arte.append(button('Voltar ao emoji', () => { k.imagem = null; changed(true); }));
+  arte.append(st);
+  ac.append(arte);
+  if (k.imagem) {
+    const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'PNG com fundo transparente fica melhor. Desenhe o ser olhando para a direita: o lado direito da imagem é sempre a frente, e o jogo espelha a imagem quando ele anda da direita para a esquerda. A proporção da imagem é mantida (o tamanho é a altura).'; ac.append(p);
+  } else {
+    const upd = () => { desenhaThumb(); changed(); };
+    ac.append(row('Emoji', text(k.emoji, v => { k.emoji = v; upd(); }, { max: 16 })));
+    ac.append(row('Emoji pequeno no canto', text(k.extra, v => { k.extra = v; upd(); }, { max: 16 })));
+    const tom = document.createElement('div'); tom.className = 'inline';
+    const cor = document.createElement('input'); cor.type = 'color'; cor.value = k.tom || '#d68c3c'; cor.disabled = !k.tom;
+    cor.oninput = () => { k.tom = cor.value; upd(); };
+    tom.append(check('Pintar', !!k.tom, v => { k.tom = v ? cor.value : null; cor.disabled = !v; upd(); }), cor);
+    ac.append(row('Cor por cima', tom));
+    ac.append(row('Força da cor', slider(k, 'tomForca', 0, 1, 0.05, upd)));
+    const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'Sem imagem, o ser é desenhado com o emoji (o copo do vendedor é o emoji pequeno; o caramelo do cachorro é a cor por cima). Envie uma imagem para trocar a arte.'; ac.append(p);
+  }
+  ed.append(ac);
+
+  // tamanho e movimento
+  const mc = document.createElement('section'); mc.className = 'card';
+  mc.innerHTML = '<h4>Tamanho e movimento</h4>';
+  mc.append(row('Tamanho (m de altura)', slider(k, 'tamanho', 0.1, 6, 0.05, () => changed())));
+  mc.append(row('Altura acima da areia (m)', slider(k, 'altura', -0.5, 20, 0.05, () => changed())));
+  mc.append(row('Velocidade (m/s)', slider(k, 'velocidade', 0.1, 15, 0.1, () => changed())));
+  mc.append(row('Pulo ao andar (m)', slider(k, 'pulo', 0, 2, 0.01, () => changed())));
+  const mh = document.createElement('p'); mh.className = 'hint'; mh.textContent = 'Tamanho = altura do desenho (uma pessoa tem uns 1,8 m). Altura = o meio do desenho acima da areia (a gaivota voa a 6 m). Pulo = quanto sobe e desce enquanto anda.'; mc.append(mh);
+  ed.append(mc);
+
+  // rotas
+  rotasBox = document.createElement('section'); rotasBox.className = 'card';
+  ed.append(rotasBox); renderRotas();
+
+  // de quanto em quanto tempo
+  const ic = document.createElement('section'); ic.className = 'card';
+  ic.innerHTML = '<h4>De quanto em quanto tempo (todos os seres)</h4>';
+  const par = (lbl, arr) => {
+    const b = document.createElement('div'); b.className = 'inline';
+    const mk = i => { const n = document.createElement('input'); n.type = 'number'; n.min = 1; n.max = 600; n.step = 1; n.value = arr[i]; n.style.width = '84px'; n.onchange = () => { arr[i] = Math.max(1, Math.min(600, +n.value || 1)); if (arr[0] > arr[1]) arr[1 - i] = arr[i]; n.value = arr[i]; changed(); }; return n; };
+    b.append(document.createTextNode('de'), mk(0), document.createTextNode('a'), mk(1), document.createTextNode('s'));
+    return row(lbl, b);
+  };
+  ic.append(par('O primeiro da partida', data.intervalo.primeiro), par('Depois, um a cada', data.intervalo.depois));
+  const ih = document.createElement('p'); ih.className = 'hint'; ih.textContent = 'A cada vez sorteia um dos seres ligados que têm rota na arena da partida.'; ic.append(ih);
+  ed.append(ic);
+
+  desenhaRotas();
+}
+// 5.0: cartões do avião da faixa
+function renderAviao(ed) {
+  const a = obj();
+  const tc = document.createElement('section'); tc.className = 'card';
+  const tr = document.createElement('div'); tr.className = 'title-row';
+  const h2 = document.createElement('h2'); h2.textContent = '✈️ Avião da faixa';
+  tr.append(h2, check('Passa no jogo', a.ligado !== false, v => { a.ligado = v; changed(); }));
+  const th = document.createElement('p'); th.className = 'hint'; th.textContent = 'O avião que puxa a faixa com a marca. O tamanho da faixa fica no editor de Banners; as marcas, no editor de Marcas.';
+  tc.append(tr, th);
+  ed.append(tc);
+  const vc = document.createElement('section'); vc.className = 'card';
+  vc.innerHTML = '<h4>Voo</h4>';
+  vc.append(row('Primeira passagem (s)', slider(a, 'primeiro', 0, 300, 1, () => changed())));
+  vc.append(row('Uma passagem a cada (s)', slider(a, 'intervalo', 5, 600, 1, () => changed())));
+  vc.append(row('Velocidade (m/s)', slider(a, 'velocidade', 1, 60, 0.1, () => changed())));
+  vc.append(row('Tamanho (avião e faixa)', slider(a, 'tamanho', 0.3, 4, 0.05, () => changed())));
+  const vh = document.createElement('p'); vh.className = 'hint'; vh.textContent = 'De sempre: primeira passagem aos 12 s, uma a cada 60 s, 8,9 m/s (cruza a tela em uns 18 s) e tamanho 1,3.'; vc.append(vh);
+  ed.append(vc);
+  rotasBox = document.createElement('section'); rotasBox.className = 'card';
+  ed.append(rotasBox); renderRotas();
+}
+render();
+</script>
+</body>
+</html>

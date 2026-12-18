@@ -57,6 +57,7 @@ import MUSICA from '../src/data/musica.js';
 import { Sfx } from '../src/audio.js';
 import { decodeAudio } from '../src/midi.js';
 import { clone, saver, row, text, num, check, button, uploadSom, soundPick } from './editores.js';
+import { editarSom } from './sons-edicao.js'; // 5.0: popup Editar dos efeitos (trim, crop, velocidade e tom)
 
 const original = JSON.stringify(MUSICA);
 let data = clone(MUSICA);
@@ -169,7 +170,7 @@ const pct = v => Math.round(v * 100) + '%';
 const panTxt = v => Math.abs(v) < 0.01 ? 'centro' : (v < 0 ? 'E ' : 'D ') + Math.round(Math.abs(v) * 100) + '%';
 
 // um canal da mesa: nome, descrição, arquivo (+ enviar), ligado, volume, pan, ouvir/parar
-function canal({ nome, desc, obj, pasta, id, sint, ouvir, extra, onDel }) {
+function canal({ nome, desc, obj, pasta, id, sint, ouvir, extra, onDel, editar }) {
   const box = document.createElement('div'); box.className = 'canal'; box._obj = obj;
   const msgEl = document.createElement('div'); msgEl.className = 'msg';
   const msg = (t, ok = false) => { msgEl.textContent = t; msgEl.className = 'msg' + (ok ? ' ok' : ''); };
@@ -179,6 +180,7 @@ function canal({ nome, desc, obj, pasta, id, sint, ouvir, extra, onDel }) {
     const ext = usaArq ? (obj.arquivo.split('.').pop() || '').toUpperCase() : '';
     fonte.textContent = usaArq ? (ext === 'MID' || ext === 'MIDI' ? 'MIDI' : ext || 'arquivo') : (sint ? 'sintetizado' : 'mudo');
     fonte.className = 'fonte' + (usaArq ? ' arquivo' : '');
+    if (obj.variacaoTom > 0) fonte.textContent += ' · tom ±' + obj.variacaoTom; // 5.0: range de tom
     box.classList.toggle('off', !usaArq && !sint);
   };
 
@@ -206,6 +208,14 @@ function canal({ nome, desc, obj, pasta, id, sint, ouvir, extra, onDel }) {
 
   const acoes = document.createElement('div'); acoes.className = 'acoes';
   acoes.append(button('▶ Ouvir', () => ouvir(msg)), button('■ Parar', parar), lig);
+  // 5.0: Editar (só nos efeitos): trim, crop, velocidade e tom; o resultado vira o arquivo do som
+  if (editar) acoes.append(button('✎ Editar', () => { parar(); editar(path => {
+    obj.arquivo = path; obj.ligada = true; t.value = path; lig.querySelector('input').checked = true;
+    atual(); changed(); msg('editado: ' + path + ' (falta "Gravar no jogo")', true);
+  }, v => { // range de tom: 0 = sai dos dados (o jogo nem lê)
+    if (v > 0) obj.variacaoTom = v; else delete obj.variacaoTom;
+    atual(); changed(); msg(v > 0 ? 'range de tom: ±' + v + ' semitons (falta "Gravar no jogo")' : 'range de tom desligado (falta "Gravar no jogo")', true);
+  }); }));
   if (onDel) acoes.append(button('Excluir', onDel, 'danger'));
 
   box.append(top, d, arq, vol, pan);
@@ -272,7 +282,9 @@ function render() {
         extra.append(document.createTextNode('Espera para liberar o saque depois do apito (s)'),
           num(ef.esperaSaque ?? 1.5, v => { ef.esperaSaque = v; changed(); }, { min: 0, max: 10, step: 0.1 }));
       }
-      gg.append(canal({ nome, desc, obj: ef, pasta: 'sons', id: k, sint, extra, ouvir: msg => ouvirEfeito(k, ev, ef, sint, msg) }));
+      gg.append(canal({ nome, desc, obj: ef, pasta: 'sons', id: k, sint, extra, ouvir: msg => ouvirEfeito(k, ev, ef, sint, msg),
+        editar: (onSalvo, onVar) => editarSom({ nome, id: k, obj: ef, ev, sint, onSalvo, onVar, canSave: () => S.canSave(),
+          volume: () => cl(data.volumeEfeitos ?? 0.6, 0, 1) * cl(ef.volume ?? 1, 0, 1) }) }));
     }
     fx.append(h, gg);
   }

@@ -142,7 +142,8 @@ export class Torcida {
       let f;
       if (p.walker) {
         p.x += p.dir * p.speed * dt;
-        if (p.x > WALK_X) p.x = -WALK_X; else if (p.x < -WALK_X) p.x = WALK_X;
+        const esq = Torcida.limiteEsq != null ? Math.max(-WALK_X, Torcida.limiteEsq) : -WALK_X; // 5.0 Urca 2: a mureta
+        if (p.x > WALK_X) p.x = esq; else if (p.x < esq) p.x = WALK_X;
         p.facing = p.dir;
         p.fase = (p.fase + dt * p.speed * 4.2) % TAU; // mesmo ritmo da passada de antes
         f = Math.floor((p.fase / TAU) * p.N) % p.N;

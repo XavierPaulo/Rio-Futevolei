@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Expressões faciais — Modo Evento (Colagem)</title>
+<style>
+@page { size: A4 landscape; margin: 12mm; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 "Segoe UI", sans-serif; color: #2a1d2e; }
+.pg { page-break-after: always; }
+.pg:last-child { page-break-after: auto; }
+h1 { font-size: 26px; margin: 0 0 2px; color: #3a1f3d; }
+h2 { font-size: 20px; margin: 0 0 8px; color: #3a1f3d; }
+.sub { color: #6b5a6e; margin: 0 0 10px; }
+.tag { display: inline-block; background: #ff6f59; color: #fff; font-weight: 700; border-radius: 6px; padding: 1px 8px; font-size: 13px; }
+table.grade { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 6px; }
+.grade th { font-size: 16px; color: #fff; background: #3a1f3d; border-radius: 8px; padding: 4px; }
+.grade th.nome { background: #0e7c74; width: 110px; }
+.grade td { background: #efe2c4; border-radius: 10px; text-align: center; vertical-align: middle; height: 34mm; }
+.grade td img { max-height: 32mm; max-width: 100%; }
+.grade.corpo td { height: 27mm; } .grade.corpo td img { max-height: 25mm; }
+.grade th.nome small { display: block; font-weight: 400; font-size: 13px; }
+.icones { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; }
+.icones div { text-align: center; font-size: 11px; line-height: 1.15; }
+.cols { display: flex; gap: 22px; }
+.cols > div { flex: 1; }
+p { margin: 0 0 8px; }
+ol, ul { margin: 0 0 8px; padding-left: 22px; } li { margin-bottom: 4px; }
+code { background: #f3ead6; border-radius: 4px; padding: 0 4px; font-size: 13.5px; }
+pre { background: #2a1d2e; color: #ffe8c8; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; margin: 4px 0 8px; white-space: pre-wrap; }
+table.mapa { border-collapse: collapse; width: 100%; margin-bottom: 8px; }
+.mapa td, .mapa th { border: 1px solid #d8c7a5; padding: 3px 7px; text-align: left; font-size: 14px; }
+.mapa th { background: #3a1f3d; color: #fff; }
+.nota { background: #fff6ea; border-left: 5px solid #ffb23e; padding: 6px 10px; border-radius: 4px; }
+</style></head>
+<body>
+
+<section class="pg">
+  <h1>Expressões faciais dos atletas do Modo Evento <span class="tag">SIMULAÇÃO</span></h1>
+  <p class="sub">Estilo Colagem · Rio Futevôlei 5.0 · 17/12/2026 · Nada no jogo foi alterado: as imagens foram geradas a partir das cabeças atuais e passadas pelo mesmo acabamento Colagem do jogo (foto de revista, estampa gasta, pontinhos de impressão e borda de papel).</p>
+  <table class="grade" id="cabecas"></table>
+</section>
+
+<section class="pg">
+  <h2>Na quadra: o corpo inteiro com cada rosto</h2>
+  <p class="sub">Mesmo desenho do jogo (pose parada; na Alegria, a comemoração; na Triste, a animação "triste" que já existe). A Dor e a Ardente aparecem aqui paradas só para comparar o rosto; no jogo elas viriam com as poses de caído/cambaleio e de preparação do golpe.</p>
+  <table class="grade corpo" id="corpos"></table>
+  <p style="margin-top:6px"><b>Pequeno, como no placar</b> (o ícone do rosto na barra de especial):</p>
+  <div class="icones" id="icones"></div>
+</section>
+
+<section class="pg">
+  <h2>Como seria fácil fazer isso no jogo</h2>
+  <div class="cols">
+  <div>
+    <p><b>O jogo já sabe qual "cara" o atleta deve fazer.</b> Cada pose carrega um rosto (<code>face</code>): <code>smile</code>, <code>shout</code> (gritando no golpe), <code>focus</code> (concentrado na preparação), <code>dizzy</code> (tonto/caído), <code>happy</code> e <code>sad</code>. O editor de movimentos até já tem a escolha "Rosto" em cada keyframe. O problema é só que, na Colagem, a cabeça enviada no editor de artes é <b>uma imagem única</b>: <code>drawHead</code> em <code>src/art/brush.js</code> recebe o rosto e o ignora.</p>
+    <p><b>Passo 1 · Artes (12 imagens).</b> Três cabeças novas por atleta, com o mesmo tamanho e enquadramento da atual (a Alegria é a que já existe):</p>
+    <pre>assets/artes/giulia-cabeca-triste.png   giulia-cabeca-ardente.png   giulia-cabeca-dor.png
+(o mesmo para tom, zefa e nando)</pre>
+    <p>Só mudam sobrancelhas, olhos e boca, então o artista desenha por cima da cabeça atual. Ou usamos o gerador desta simulação, que faz isso por código (veja a última página).</p>
+    <p><b>Passo 2 · Editor de artes.</b> O catálogo de peças (<code>PECAS</code> em <code>src/art/artes.js</code>) ganha <code>cabeca-triste</code>, <code>cabeca-ardente</code> e <code>cabeca-dor</code>. Assim as imagens são enviadas, trocadas e ajustadas no editor de artes como qualquer peça (regra: tudo editável).</p>
+    <p><b>Passo 3 · Código (umas 10 linhas).</b> Em <code>drawHead</code>, escolher a cabeça pelo rosto da pose, com volta para a cabeça normal se faltar a arte:</p>
+    <pre>const qual = ROSTO_COLAGEM[face];           // smile → alegria, shout → ardente…
+const cab = (qual &amp;&amp; PEC['cabeca-' + qual]) || PEC.cabeca;
+pointImg(ctx, cab, sk.H, sk.headAng, …);</pre>
+  </div>
+  <div>
+    <p><b>Passo 4 · Quando cada expressão aparece</b> (mapa editável, guardado em <code>src/data/colagem.js</code>):</p>
+    <table class="mapa">
+      <tr><th>Expressão</th><th>Rosto da pose</th><th>Momento da partida</th></tr>
+      <tr><td><b>Alegria</b></td><td>smile, happy</td><td>parado, correndo, comemorando o ponto</td></tr>
+      <tr><td><b>Ardente</b></td><td>focus, shout</td><td>preparando o golpe ou o especial, no ar com a bola, batendo</td></tr>
+      <tr><td><b>Triste</b></td><td>sad</td><td>ponto do adversário, fim de jogo perdido (animação "triste")</td></tr>
+      <tr><td><b>Dor</b></td><td>dizzy</td><td>caído depois do carrinho ou do especial, cambaleando com o contra-especial, levantando</td></tr>
+    </table>
+    <p>Como os keyframes já trazem o rosto, nenhuma animação precisa ser refeita, e quem quiser pode mudar o rosto de um momento no próprio editor de movimentos.</p>
+    <p><b>Opcional:</b> o ícone do placar (<code>faceIcon</code>) também pode trocar de rosto, por exemplo Triste por alguns segundos depois de levar um ponto.</p>
+    <p class="nota"><b>Fluidez intacta.</b> O corpo continua sendo desenhado a cada quadro, com a pose exata (nada de sprites). Trocar o rosto é só colar outra imagem que já está carregada desde o começo (<code>preloadArtes</code>), e o acabamento na placa de vídeo é o mesmo. Custo de desempenho: praticamente zero.</p>
+    <p><b>Esforço estimado:</b> código e editor em meio dia; arte depende do artista (ou fica pronta na hora com o gerador).</p>
+  </div>
+  </div>
+</section>
+
+<section class="pg">
+  <h2>Como as expressões foram feitas (e o gerador)</h2>
+  <div class="cols">
+  <div>
+    <p>Para cada atleta, marquei na cabeça atual onde ficam os olhos, as sobrancelhas e a boca. O gerador cobre esses pontos com a cor da pele (ou da barba, no Nando) e desenha por cima:</p>
+    <ul>
+      <li><b>Triste:</b> pontas de dentro das sobrancelhas para cima, pálpebras caídas, boca virada para baixo e uma lágrima.</li>
+      <li><b>Alegria:</b> a cabeça atual, sem mudança.</li>
+      <li><b>Ardente:</b> sobrancelhas baixas e firmes (cara de "essa é minha"), olhos maiores com brilho e um sorriso de canto com os dentes cerrados.</li>
+      <li><b>Dor:</b> olhos apertados em &gt; &lt;, sobrancelhas franzidas, careta de dentes trincados com os cantos para baixo e uma gota de suor.</li>
+    </ul>
+    <p>Depois, cada cabeça passa pelo <b>mesmo acabamento Colagem do jogo</b> (a função <code>drawCollageHead</code>), por isso já sai com cara de recorte de revista.</p>
+  </div>
+  <div>
+    <p><b>Cuidados percebidos:</b></p>
+    <ul>
+      <li>Nando tem barba em volta da boca: a boca nova precisa de cor de lábio para aparecer em cima do preto.</li>
+      <li>Giulia tem os olhos verdes, que foram mantidos.</li>
+      <li>Num atleta novo, é só marcar no gerador onde ficam olhos, sobrancelhas e boca para gerar as três expressões.</li>
+    </ul>
+    <p><b>Arquivos desta simulação</b> (pasta <code>Expressoes faciais Evento (2026-12-17)</code>, fora das versões do jogo):</p>
+    <ul>
+      <li><code>imagens/</code>: as 16 cabeças, os 16 corpos e os 16 ícones de placar em PNG;</li>
+      <li><code>fonte/simulador.html</code>: o gerador (lê as artes do jogo 5.0 sem alterar nada);</li>
+      <li><code>fonte/documento.html</code>: este documento.</li>
+    </ul>
+  </div>
+  </div>
+</section>
+
+<script>
+const AT = [['giulia', 'Giulia'], ['tom', 'Tom'], ['zefa', 'Zefa'], ['nando', 'Nando Nogueira']];
+const EX = [['triste', 'Triste'], ['alegria', 'Alegria <small>(atual)</small>'], ['ardente', 'Ardente'], ['dor', 'Dor']];
+function grade(id, suf) {
+  let h = '<tr><th></th>' + EX.map(e => `<th>${e[1]}</th>`).join('') + '</tr>';
+  for (const [a, n] of AT) h += `<tr><th class="nome">${n}</th>` + EX.map(([e]) => `<td><img src="../imagens/${a}-${e}${suf}.png"></td>`).join('') + '</tr>';
+  document.getElementById(id).innerHTML = h;
+}
+grade('cabecas', ''); grade('corpos', '-corpo');
+document.getElementById('icones').innerHTML = AT.map(([a, n]) => EX.map(([e, l]) => `<div><img src="../imagens/${a}-${e}-icone.png" width="46"><br>${n.split(' ')[0]}<br>${l.replace(/<small>.*<\/small>/, '')}</div>`).join('')).join('');
+</script>
+</body></html>

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de Banners 5.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../vendor/fonts/fonts.css">
+<link rel="stylesheet" href="editores.css">
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js" } }</script>
+<style>
+.bn { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 14px; align-items: start; }
+.tam { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tam input[type=range] { flex: 1 1 140px; min-width: 120px; }
+.tam input[type=number] { width: 84px; }
+.tam button { min-width: 34px; padding: 3px 8px; }
+.vista { width: 100%; border-radius: 12px; background: #bfe3f2; cursor: default; touch-action: none; display: block; }
+.textura { width: 100%; display: block; margin: 8px 0 0; }
+.conta { font-weight: 900; font-size: 15px; margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <a class="back" href="index.html">← Editores</a>
+      <h1>Editor de <span>Banners</span> 5.0</h1>
+      <p class="kicker">Largura e altura das placas em volta da quadra, da faixa do avião e da bandeirinha da rede. Arraste a borda (laranja) na vista lateral ou use os controles. Grave e recarregue o jogo para ver.</p>
+    </div>
+    <div class="tools">
+      <span class="status" id="status"><i></i><span>carregando…</span></span>
+      <button id="undo" type="button" disabled>Desfazer tudo</button>
+      <button id="save" class="primary" type="button" disabled>Gravar no jogo</button>
+    </div>
+  </header>
+  <div id="editor"></div>
+</div>
+<script type="module">
+import BANNERS from '../src/data/banners.js';
+import BRANDS from '../src/data/brands.js';
+import { bannerSizes, boardSpots, spreadBrands } from '../src/scene/ads.js';
+import { drawBrandStrip, drawBrandFlag, onLogoImage, BRAND_FONTS } from '../src/art/logos.js';
+import { clone, saver, row, select, button } from './editores.js';
+
+const original = JSON.stringify(BANNERS);
+let data = clone(BANNERS);
+const brandList = Object.entries(BRANDS).filter(([, b]) => b.enabled !== false).map(([id, b]) => ({ ...b, id, image: b.image ? '../' + b.image : null, nameImage: b.nameImage ? '../' + b.nameImage : null }));
+let brandId = brandList[0] ? brandList[0].id : null;
+
+const S = saver({
+  kind: 'banners', original, get: () => data,
+  statusEl: document.getElementById('status'), saveBtn: document.getElementById('save'), undoBtn: document.getElementById('undo'),
+  onRestore: d => { data = d; render(); },
+  onUndo: () => { data = JSON.parse(original); render(); },
+});
+
+// cada peça: chave nos dados, título, campos (com limites iguais aos do jogo, em src/scene/ads.js → bannerSizes)
+const PARTS = [
+  { key: 'placa', size: 'board', title: 'Placas em volta da quadra', kind: 'board', W: 512,
+    hint: 'Base 0 = a placa encosta na areia. Com base maior que 0, a placa fica em duas pernas. Quantas placas cabem depende da largura e do espaço (fundo do mar: 24 m; atrás de cada linha de fundo: 12 m).',
+    fields: [['largura', 'Largura (m)', 0.5, 12, 0.05], ['altura', 'Altura (m)', 0.2, 4, 0.05], ['espaco', 'Espaço entre placas (m)', 0, 6, 0.05], ['base', 'Base acima da areia (m)', 0, 3, 0.05]] },
+  { key: 'faixa', size: 'banner', title: 'Faixa do avião', kind: 'banner', W: 1024,
+    hint: 'A faixa puxada pelo avião que cruza o céu (o avião tem uns 15 m de ponta a ponta da asa).',
+    fields: [['largura', 'Largura (m)', 3, 60, 0.1], ['altura', 'Altura (m)', 0.5, 12, 0.1]] },
+  { key: 'bandeira', size: 'flag', title: 'Bandeirinha da rede', kind: 'flag', W: 256,
+    hint: 'A bandeirinha no alto do poste da rede, do lado do mar.',
+    fields: [['largura', 'Largura (m)', 0.3, 4, 0.05], ['altura', 'Altura (m)', 0.2, 3, 0.05]] },
+];
+const DEF = { placa: { largura: 3, altura: 0.8, espaco: 0, base: 0 }, faixa: { largura: 15, altura: 2.6 }, bandeira: { largura: 1.35, altura: 0.92 } };
+
+const redraws = [];
+const redrawAll = () => redraws.forEach(f => f());
+onLogoImage(redrawAll);
+if (document.fonts) Promise.all(Object.values(BRAND_FONTS).map(f => document.fonts.load(f[1].replace('{s}', 40)).catch(() => {}))).then(redrawAll);
+const brand = () => brandList.find(b => b.id === brandId) || brandList[0];
+
+// controle de tamanho: barra + número + − / +
+function sizeCtl(part, [f, , min, max, step], onSet) {
+  const box = document.createElement('div'); box.className = 'tam';
+  const r = document.createElement('input'); r.type = 'range'; r.min = min; r.max = max; r.step = step;
+  const n = document.createElement('input'); n.type = 'number'; n.min = min; n.max = max; n.step = step;
+  const set = v => {
+    v = Math.round(Math.max(min, Math.min(max, +v || 0)) / step) * step;
+    data[part.key][f] = +v.toFixed(2); onSet();
+  };
+  r.oninput = () => set(r.value); n.oninput = () => set(n.value);
+  const sync = () => { r.value = n.value = data[part.key][f] ?? DEF[part.key][f]; };
+  box.append(button('−', () => set((data[part.key][f] ?? DEF[part.key][f]) - step * 2)), r, button('+', () => set((data[part.key][f] ?? DEF[part.key][f]) + step * 2)), n);
+  sync();
+  return { box, sync };
+}
+
+// vista lateral em escala: areia, uma pessoa de 1,80 m e a peça; arrastar a borda direita muda a largura e a de cima, a altura
+function sideView(part, onDrag) {
+  const c = document.createElement('canvas'); c.className = 'vista'; c.width = 880; c.height = 300;
+  const geo = () => {
+    const sz = bannerSizes(data)[part.size];
+    const base = part.key === 'placa' ? sz.base : part.key === 'bandeira' ? 3.2 : 1.5;
+    const worldW = Math.max(sz.w + 3.5, 6), worldH = Math.max(base + sz.h + 0.8, 2.6);
+    const k = Math.min((c.width - 40) / worldW, (c.height - 40) / worldH);
+    const gy = c.height - 20, x0 = 20 + 2.6 * k;
+    return { sz, base, k, gy, x0, x1: x0 + sz.w * k, yTop: gy - (base + sz.h) * k, yBot: gy - base * k };
+  };
+  const draw = () => {
+    const g = c.getContext('2d'), G = geo();
+    g.clearRect(0, 0, c.width, c.height);
+    g.fillStyle = '#f3d9a4'; g.fillRect(0, G.gy, c.width, c.height - G.gy);
+    // pessoa de 1,80 m
+    const ph = 1.8 * G.k, px = 20 + 1.1 * G.k;
+    g.fillStyle = '#26213a';
+    g.beginPath(); g.arc(px, G.gy - ph + ph * 0.07, ph * 0.07, 0, Math.PI * 2); g.fill();
+    g.fillRect(px - ph * 0.08, G.gy - ph * 0.86, ph * 0.16, ph * 0.86);
+    g.font = '800 14px Nunito, sans-serif'; g.fillText('1,80 m', px - 22, G.gy - ph - 8);
+    if (part.key === 'bandeira') { g.fillStyle = '#e9e9e9'; g.fillRect(G.x0 - 4, G.gy - 4.1 * G.k, 4, 4.1 * G.k); }
+    if (part.key === 'placa' && G.base > 0) { g.fillStyle = '#26213a'; g.fillRect(G.x0 + 0.15 * G.k, G.yBot, 4, G.base * G.k); g.fillRect(G.x1 - 0.15 * G.k - 4, G.yBot, 4, G.base * G.k); }
+    // a peça, com o desenho da marca
+    const t = document.createElement('canvas'); t.width = part.W; t.height = Math.max(16, Math.round(part.W * G.sz.h / G.sz.w));
+    const b = brand();
+    if (b) (part.kind === 'flag' ? drawBrandFlag : drawBrandStrip)(t.getContext('2d'), b, t.width, t.height, part.kind === 'banner' ? { border: false } : undefined);
+    g.drawImage(t, G.x0, G.yTop, G.x1 - G.x0, G.yBot - G.yTop);
+    // bordas que se arrastam
+    g.strokeStyle = '#ff7a1a'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(G.x1, G.yTop); g.lineTo(G.x1, G.yBot); g.moveTo(G.x0, G.yTop); g.lineTo(G.x1, G.yTop); g.stroke();
+    g.fillStyle = '#26213a'; g.font = '900 16px Nunito, sans-serif';
+    g.fillText(`${String(G.sz.w).replace('.', ',')} × ${String(G.sz.h).replace('.', ',')} m`, G.x0, G.yTop - 8);
+  };
+  let drag = null;
+  const pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  const hit = ([x, y]) => {
+    const G = geo();
+    if (Math.abs(x - G.x1) < 14 && y > G.yTop - 14 && y < G.yBot + 14) return 'w';
+    if (Math.abs(y - G.yTop) < 14 && x > G.x0 - 14 && x < G.x1 + 14) return 'h';
+    return null;
+  };
+  c.onpointermove = e => {
+    const p = pos(e);
+    if (!drag) { const h = hit(p); c.style.cursor = h === 'w' ? 'ew-resize' : h === 'h' ? 'ns-resize' : 'default'; return; }
+    const G = drag.G;
+    if (drag.h === 'w') onDrag('largura', (p[0] - G.x0) / G.k);
+    else onDrag('altura', (G.yBot - p[1]) / G.k);
+  };
+  c.onpointerdown = e => { const h = hit(pos(e)); if (!h) return; drag = { h, G: geo() }; c.setPointerCapture(e.pointerId); };
+  c.onpointerup = c.onpointercancel = () => { drag = null; };
+  return { c, draw };
+}
+
+// vista de cima da arena: onde ficam as placas e as marcas de uma troca (nunca a mesma lado a lado)
+function topView() {
+  const c = document.createElement('canvas'); c.className = 'vista'; c.width = 880; c.height = 470;
+  const draw = () => {
+    const g = c.getContext('2d'), sz = bannerSizes(data).board, spots = boardSpots(sz);
+    const k = 28, cx = c.width / 2, cy = 262;
+    g.clearRect(0, 0, c.width, c.height);
+    g.fillStyle = '#f3d9a4'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#5aa9d6'; g.fillRect(0, 0, c.width, cy - 8.2 * k); // mar
+    g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.strokeRect(cx - 9 * k, cy - 4.5 * k, 18 * k, 9 * k);
+    g.beginPath(); g.moveTo(cx, cy - 4.5 * k - 10); g.lineTo(cx, cy + 4.5 * k + 10); g.strokeStyle = '#26213a'; g.stroke();
+    const five = brandList.slice(0, 5);
+    const set = spreadBrands(five, spots.length, 0);
+    spots.forEach((s, i) => {
+      g.save(); g.translate(cx + s.x * k, cy + s.z * k); g.rotate(-s.ry);
+      g.fillStyle = set[i] ? set[i].colors.bg : '#888'; g.fillRect(-sz.w * k / 2, -5, sz.w * k, 10);
+      g.strokeStyle = '#26213a'; g.lineWidth = 2; g.strokeRect(-sz.w * k / 2, -5, sz.w * k, 10);
+      g.restore();
+    });
+    g.fillStyle = '#26213a'; g.font = '900 16px Nunito, sans-serif';
+    g.fillText(`${spots.length} placas · cores = as marcas de uma troca (exemplo com 5 marcas)`, 14, c.height - 14);
+  };
+  return { c, draw };
+}
+
+function render() {
+  const ed = document.getElementById('editor');
+  ed.innerHTML = ''; redraws.length = 0;
+  for (const p of PARTS) data[p.key] = { ...DEF[p.key], ...(data[p.key] || {}) };
+
+  const top = document.createElement('section'); top.className = 'card';
+  top.innerHTML = '<h4>Prévia</h4>';
+  if (brandList.length) top.append(row('Marca da prévia', select(brandList.map(b => [b.id, b.name]), brandId, v => { brandId = v; redrawAll(); })));
+  const tv = topView(); top.append(tv.c); redraws.push(tv.draw);
+  const th = document.createElement('p'); th.className = 'hint';
+  th.textContent = 'Vista de cima: o mar em cima, a quadra no meio. As placas trocam de marca só na pausa técnica (troca de lado e tempo técnico), e marcas iguais nunca ficam lado a lado. A faixa do avião continua trocando a cada passagem.';
+  top.append(th);
+
+  const grid = document.createElement('div'); grid.className = 'bn';
+  for (const part of PARTS) {
+    const card = document.createElement('section'); card.className = 'card';
+    card.innerHTML = `<h4>${part.title}</h4>`;
+    const ctls = [];
+    const changed = () => { S.dirty(); ctls.forEach(x => x.sync()); redrawAll(); };
+    const sv = sideView(part, (f, v) => { const fd = part.fields.find(x => x[0] === f); data[part.key][f] = +(Math.round(Math.max(fd[2], Math.min(fd[3], v)) / fd[4]) * fd[4]).toFixed(2); changed(); });
+    card.append(sv.c); redraws.push(sv.draw);
+    for (const fd of part.fields) { const x = sizeCtl(part, fd, changed); ctls.push(x); card.append(row(fd[1], x.box)); }
+    card.append(button('Voltar ao tamanho original', () => { data[part.key] = { ...DEF[part.key] }; changed(); }));
+    if (part.key === 'placa') {
+      const ct = document.createElement('p'); ct.className = 'conta';
+      redraws.push(() => { ct.textContent = `Cabem ${boardSpots(bannerSizes(data).board).length} placas em volta da quadra.`; });
+      card.append(ct);
+    }
+    const h = document.createElement('p'); h.className = 'hint'; h.textContent = part.hint; card.append(h);
+    grid.append(card);
+  }
+  ed.append(top, grid);
+  redrawAll();
+}
+render();
+</script>
+</body>
+</html>

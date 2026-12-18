@@ -88,7 +88,7 @@ export default {
       "desc": "anula o Sol Forte",
       "price": 15,
       "icon": "🧴",
-      "image": null,
+      "image": "assets/itens/protetor-1797435379502.png",
       "effect": {
         "sunblock": true
       }

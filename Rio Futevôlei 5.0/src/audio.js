@@ -60,6 +60,14 @@ export class Sfx {
     this.onEvent(ev, { demo: false });
   }
 
+  // 5.0: range de tom (efeitos.<som>.variacaoTom, em semitons): cada vez que toca, um tom sorteado entre −x e +x.
+  // 0 ou sem o campo = não lê nada (fator 1, som original). Editor: docs/editor-sons.html → Editar.
+  tomSorteado(k) {
+    const x = +(((this.dados.efeitos || {})[k] || {}).variacaoTom) || 0;
+    if (!(x > 0)) return 1;
+    return Math.pow(2, (Math.random() * 2 - 1) * Math.min(x, 24) / 12);
+  }
+
   // toca um som de arquivo; false = não carregou (usa o sintetizado)
   // (late = ainda carregando: toca quando chegar)
   playFile(k, late = false, mult = 1) {
@@ -69,6 +77,7 @@ export class Sfx {
       return false;
     }
     const src = this.ctx.createBufferSource(); src.buffer = f.buf;
+    const tom = this.tomSorteado(k); if (tom !== 1) src.playbackRate.value = tom; // 5.0: range de tom
     const g = this.ctx.createGain(); g.gain.value = mult;
     src.connect(g).connect(this.bus(k)); // 5.0: volume e pan do som
     src.start();
@@ -84,8 +93,9 @@ export class Sfx {
   noiseBurst(dur, freq, type, peak, sweepTo, out = this.master) {
     const c = this.ctx, t = c.currentTime;
     const src = c.createBufferSource(); src.buffer = this.noise;
-    const f = c.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t);
-    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    const m = this.tomMult || 1; // 5.0: range de tom do som sintetizado
+    const f = c.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq * m, t);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo * m, t + dur);
     const g = c.createGain(); this.env(g, t, 0.005, peak, dur);
     src.connect(f).connect(g).connect(out);
     src.start(t); src.stop(t + dur + 0.05);
@@ -93,8 +103,9 @@ export class Sfx {
 
   tone(freq, dur, type, peak, toFreq, delay = 0, out = this.master) {
     const c = this.ctx, t = c.currentTime + delay;
-    const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
-    if (toFreq) o.frequency.exponentialRampToValueAtTime(toFreq, t + dur);
+    const m = this.tomMult || 1; // 5.0: range de tom do som sintetizado
+    const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq * m, t);
+    if (toFreq) o.frequency.exponentialRampToValueAtTime(toFreq * m, t + dur);
     const g = c.createGain(); this.env(g, t, 0.005, peak, dur);
     o.connect(g).connect(out);
     o.start(t); o.stop(t + dur + 0.05);
@@ -104,7 +115,9 @@ export class Sfx {
     if (!this.ctx) return;
     const real = !(match && match.demo); // 5.0: apitos só na partida de verdade (a de fundo fica como antes)
     // 5.0: cada som sai pelo seu canal (volume e pan em efeitos.<som>); com arquivo ligado, toca o arquivo no lugar do sintetizado
-    const out = k => this.bus(k);
+    // 5.0: out(k) também sorteia o tom do sintetizado desse som (range de tom; 0 = fator 1)
+    this.tomMult = 1;
+    const out = k => { this.tomMult = this.tomSorteado(k); return this.bus(k); };
     switch (e.type) {
       case 'hit': {
         const p = Math.min(1, (e.speed || 8) / 20);

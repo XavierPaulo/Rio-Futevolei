@@ -11,7 +11,7 @@ import { portrait as pic } from './ui/portraits.js';
 import { CHARACTERS } from './art/characters.js';
 import { padIcon, devicePreview } from './ui/padIcons.js';
 import { padDiagramHTML, commandRows } from './ui/padDiagram.js'; // 5.0: joystick com os botões na posição real
-import { portrait, faceIcon, PLAYER_COLORS } from './ui/portraits.js';
+import { portrait, faceIcon, faceIconVersion, PLAYER_COLORS } from './ui/portraits.js';
 import { listCustom, MAX_CUSTOM } from './art/custom.js';
 import { connectedPads, padProfile, rawPressed, saveCalibration, clearCalibration, seatedPlayers, seats, styleOf, setPadStyle } from './input.js';
 import COLAGEM from './data/colagem.js';
@@ -20,6 +20,8 @@ import { LEVEL_NAMES } from './difficulty.js';
 import { SpecialPreview, previewOn } from './ui/spPreview.js';
 import { EVENTO, EV } from './evento.js';
 import { MOBILE } from './touch.js'; // 5.0 Celular
+// aviso no meio da tela durante a pausa da mira (nome da bola + "solte … para bater"): desligado
+const AVISO_MIRA = false;
 
 // Passos da calibração: cada um pede um botão pela POSIÇÃO no controle.
 const CALIB_STEPS = [
@@ -481,7 +483,7 @@ export class Hud {
         // 5.0: a opção Jogadores (reconhecer jogadores / controles) saiu da Exibição a pedido do autor; continua em
         // Configurações → Controles → Jogadores e controles
         pick('exhPoints', 'Pontos da partida<small>vence quem chegar lá com 2 de vantagem</small>', EXH_POINTS.map(p => [p, String(p)])),
-        pick('exhArena', `Arena<small>${HOODS[settings.exhArena] ? HOODS[settings.exhArena].ct + ' · ' + HOODS[settings.exhArena].name : ''}</small>`, ['copacabana', ...HOOD_ORDER.filter(h => h !== 'copacabana')].map(h => [h, HOODS[h].name])),
+        ...(EVENTO ? [] : [pick('exhArena', `Arena<small>${HOODS[settings.exhArena] ? HOODS[settings.exhArena].ct + ' · ' + HOODS[settings.exhArena].name : ''}</small>`, ['copacabana', ...HOOD_ORDER.filter(h => h !== 'copacabana')].map(h => [h, HOODS[h].name]))]), // Modo Evento: sem escolha de CT (só a Urca)
         ...(settings.cpuPerAthlete ? [] : [pick('cpuLevel', `Nível da CPU<small>${LEVEL_NAMES[settings.cpuLevel - 1]} · vale para todas as CPUs</small>`, LEVEL_NAMES.map((_, i) => [i + 1, String(i + 1)]))]),
         { id: 'exh-more', html: 'Mais opções<small>clima, formato, controle, nível de cada CPU, sorteio e consumíveis</small>', target: 'exh-more' },
         { id: 'back', html: 'Voltar' },
@@ -1122,7 +1124,10 @@ export class Hud {
   }
 
   pop(text, cls) {
-    this.callout.textContent = text;
+    // 5.0: o texto vai num <span> próprio; o estilo Pôr do Sol desenha contorno e sombra nele como UM objeto
+    // (filter), sem pegar os raios de sol do ::before do aviso
+    const t = document.createElement('span'); t.className = 'co-txt'; t.textContent = text;
+    this.callout.replaceChildren(t);
     this.callout.className = 'callout show ' + (cls || '');
     void this.callout.offsetWidth;
     this.callout.classList.add('anim');
@@ -1131,13 +1136,15 @@ export class Hud {
 
   onEvent(e, m) {
     if (m.demo && e.type !== 'special' && e.type !== 'swap') return;
-    // Modo Tilt: aviso durante a pausa para mirar
+    // Modo Tilt: aviso durante a pausa para mirar ("BOLA PRECISA · o direcional aponta a seta · solte … para bater").
+    // Desligado a pedido do Paulo (cobria a quadra); para voltar, troque AVISO_MIRA para true no topo deste arquivo.
     if (e.type === 'tilt') {
+      if (!AVISO_MIRA) return;
       const n = m.pilotOf(e.player) || 1;
       this.toast(`${(e.special ? 'ESPECIAL · ' : '') + String(e.name || '').toUpperCase()} · o direcional aponta a seta · solte ${this.ico(e.key, n, 16)} para bater`, 3.2);
       return;
     }
-    if (e.type === 'tiltEnd') { this.tickerT = 0.01; return; }
+    if (e.type === 'tiltEnd') { if (AVISO_MIRA) this.tickerT = 0.01; return; }
     // 5.0 modo Novo: troca de especial (LT + LB / RB) — o anel gira e mostra o novo na outra face
     if (e.type === 'spSwap') { this.spinRing(e, m); return; }
     if (e.type === 'consume' && e.player) {
@@ -1247,7 +1254,7 @@ export class Hud {
       // barra de especial individual de cada atleta
       const box = this.q('.t' + i + ' .meters');
       const tp = m.teamPlayers(i);
-      const sig = settings.art + ':' + tp.map(p => p.char.id).join();
+      const sig = settings.art + ':' + faceIconVersion() + ':' + tp.map(p => p.char.id).join();
       if (box.dataset.sig !== sig) {
         box.dataset.sig = sig;
         // 5.0: o rosto do atleta e a barra em duas partes — a de 50% (mais grossa, marcada ao encher) e a de 100%

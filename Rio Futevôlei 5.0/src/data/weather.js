@@ -22,10 +22,10 @@ export default {
         "luzSol": 0.35,
         "luzCeu": 0.7,
         "neblina": "#8b97a6",
-        "neblinaMix": 0.6,
-        "gotas": 650,
+        "neblinaMix": 0.3,
+        "gotas": 150,
         "corGota": "#cfe3ff",
-        "queda": 17
+        "queda": 11
       }
     },
     "vento": {
@@ -34,10 +34,10 @@ export default {
       "icon": "💨",
       "info": "a bola desvia entre −18° e +18°",
       "efeito": {
-        "graus": 11
+        "graus": 10
       },
       "visual": {
-        "arrasto": 6
+        "arrasto": 4
       }
     },
     "sol": {
@@ -60,10 +60,10 @@ export default {
     }
   },
   "sorteio": {
-    "diaNormal": 70,
-    "chuva": 50,
+    "diaNormal": 60,
+    "chuva": 60,
     "soPrincipal": 40,
-    "soVento": 30,
+    "soVento": 20,
     "ambos": 30
   }
 };

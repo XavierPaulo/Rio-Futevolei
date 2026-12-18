@@ -16,6 +16,8 @@
 //                (menos = mais "tesourado"), sombra do recorte colado (deslocamento e cor)
 //   reticulaAtleta — pontinhos de impressão por cima dos atletas (força 0–1, tamanho em px)
 //   granuladoAtleta — fibra do papel nos atletas (0–1)
+//   acabamentoNaPlaca — 5.0: o acabamento de recorte dos atletas na quadra (borda, sombra, pontinhos, fibra, foto e
+//                estampa gasta) feito na placa de vídeo (src/art/collageGpu.js); false = jeito antigo, no canvas (mais pesado)
 //   visualAtletas — atletas em cartoon: cabeça, corpo, músculo (0–1), contorno, mãos, pés, escala,
 //                desgaste (estampa gasta, 0–1), jeito padrão do rosto e, por atleta: olhar (relax|intenso|normal),
 //                sorriso (canto|serio|normal), tatuagem (cor ou null), corrente (cor de ouro ou null), músculo,
@@ -31,7 +33,7 @@ export default {
   "interface": {
     "ligado": true,
     "calcadao": true,
-    "bola": true,
+    "bola": false,
     "animacoes": true,
     "tempoEntrada": 320,
     "estilo": "porDoSol",
@@ -112,6 +114,7 @@ export default {
     "tamanho": 3.5
   },
   "granuladoAtleta": 0.9,
+  "acabamentoNaPlaca": true,
   "atletas": [
     "arcano",
     "rosa",

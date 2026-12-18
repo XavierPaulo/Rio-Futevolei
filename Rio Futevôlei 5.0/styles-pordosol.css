@@ -33,8 +33,12 @@ body.rio-pordosol.ui-rio.art-colagem .overlay h2,
 body.rio-pordosol.ui-rio.art-colagem .sel-title,
 body.rio-pordosol.ui-rio.art-colagem .jn-box h2 {
   font-family: 'Fredoka', 'Lilita One', sans-serif; font-weight: 700; letter-spacing: 0;
-  color: var(--pds-coral); -webkit-text-stroke: 0.08em #fff; paint-order: stroke fill;
-  text-shadow: 0 0.05em 0 #fff, 0 0.1em 0 color-mix(in srgb, var(--pds-coral) 70%, var(--pds-ameixa)), 0 0.15em 0.12em rgba(58, 31, 61, 0.28);
+  color: var(--pds-coral); -webkit-text-stroke: 0; text-shadow: none;
+  /* título como UM objeto só: o contorno branco e a sombra saem de um filtro sobre o texto inteiro.
+     (antes: -webkit-text-stroke + 3 text-shadows; na Fredoka, fonte variável, o contorno mostrava as emendas
+     de dentro das letras e as sombras apareciam como cópias do texto deslocadas, "imagem sobre imagem") */
+  filter: drop-shadow(0.045em 0 0 #fff) drop-shadow(-0.045em 0 0 #fff) drop-shadow(0 0.045em 0 #fff) drop-shadow(0 -0.045em 0 #fff)
+          drop-shadow(0 0.07em 0 color-mix(in srgb, var(--pds-coral) 70%, var(--pds-ameixa))) drop-shadow(0 0.06em 0.08em rgba(58, 31, 61, 0.3));
   transform: none;
 }
 body.rio-pordosol.ui-rio.art-colagem .overlay h2 span { -webkit-text-stroke: 0; }
@@ -206,11 +210,16 @@ body.rio-pordosol.ui-rio.art-colagem .topstatus > span { color: var(--pds-ameixa
 /* PONTO! e companhia: branco inflado com camadas de coral */
 body.rio-pordosol.ui-rio.art-colagem .callout {
   font-family: 'Fredoka', 'Lilita One', sans-serif; font-weight: 700;
-  -webkit-text-stroke: 0.06em var(--pds-coral); paint-order: stroke fill;
-  text-shadow: 0 0.06em 0 var(--pds-coral), 0 0.11em 0 color-mix(in srgb, var(--pds-coral) 65%, var(--pds-ameixa)), 0 0.17em 0.14em rgba(58, 31, 61, 0.35);
+  -webkit-text-stroke: 0; text-shadow: none; --co-borda: var(--pds-coral);
 }
-body.rio-pordosol.ui-rio.art-colagem .callout.good { color: #fff; }
-body.rio-pordosol.ui-rio.art-colagem .callout.bad { color: var(--pds-rosa); -webkit-text-stroke-color: var(--pds-ameixa); }
+body.rio-pordosol.ui-rio.art-colagem .callout.good { color: #fff; text-shadow: none; }
+body.rio-pordosol.ui-rio.art-colagem .callout.bad { color: var(--pds-rosa); --co-borda: var(--pds-ameixa); }
+/* o texto do aviso (span do hud.js) vira UM objeto: contorno e sombra num filtro só, como nos títulos */
+body.rio-pordosol.ui-rio.art-colagem .callout .co-txt {
+  display: inline-block;
+  filter: drop-shadow(0.04em 0 0 var(--co-borda)) drop-shadow(-0.04em 0 0 var(--co-borda)) drop-shadow(0 0.04em 0 var(--co-borda)) drop-shadow(0 -0.04em 0 var(--co-borda))
+          drop-shadow(0 0.07em 0 color-mix(in srgb, var(--co-borda) 65%, var(--pds-ameixa))) drop-shadow(0 0.07em 0.1em rgba(58, 31, 61, 0.35));
+}
 
 /* ---------- tutorial: cartão creme fofinho ---------- */
 body.rio-pordosol.ui-rio.art-colagem .tut {

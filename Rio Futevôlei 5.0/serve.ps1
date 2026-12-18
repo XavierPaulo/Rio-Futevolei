@@ -6,7 +6,7 @@
 #   POST /api/golpes   { moves: { id: golpe }, models: { id: parametros }, hitbox, aiTreeText } grava
 #                      src/data/moves.js e src/data/trajectories.js (via tools/sync-moves.ps1),
 #                      src/data/hitbox.js e src/data/ai-tree.js (arvore de decisao da CPU)
-#   POST /api/dados/<atletas|marcas|itens|clima|partida|visual|teaser|artes|manual|musica|textos|personagens|movimentos|evento|toque|banners> { text } grava src/data/athletes.js, brands.js, items.js, weather.js, partida5.js, colagem.js, artes.js, manual.js, musica.js, textos.js, personagens.js ou golpes-poses.js
+#   POST /api/dados/<atletas|marcas|itens|clima|partida|visual|teaser|artes|manual|musica|textos|personagens|movimentos|evento|toque|banners|praia|arenas> { text } grava src/data/athletes.js, brands.js, items.js, weather.js, partida5.js, colagem.js, artes.js, manual.js, musica.js, textos.js, personagens.js ou golpes-poses.js
 #   POST /api/imagem   { folder, id, dataUrl } grava uma imagem enviada em assets/<marcas|itens|artes>/ (hub: docs/index.html)
 #   POST /api/som?pasta=<musica|sons>&id=<nome>&ext=<mp3|wav|mid|midi> (corpo = o arquivo) grava assets/<pasta>/<id>-<n>.<ext>
 #                      (editor de sons e musicas, docs/editor-sons.html)
@@ -161,7 +161,7 @@ while ($listener.IsListening) {
             Send-Json $res 200 @{ ok = $true; path = "assets/$($data.folder)/$name" }
           } else {
             $kind = if ($rel -eq 'api/atletas') { 'atletas' } else { $rel.Substring(10) }
-            $files = @{ atletas = 'athletes.js'; marcas = 'brands.js'; itens = 'items.js'; clima = 'weather.js'; partida = 'partida5.js'; visual = 'colagem.js'; teaser = 'teaser.js'; artes = 'artes.js'; manual = 'manual.js'; musica = 'musica.js'; textos = 'textos.js'; personagens = 'personagens.js'; movimentos = 'golpes-poses.js'; evento = 'evento.js'; toque = 'toque.js'; banners = 'banners.js' }
+            $files = @{ atletas = 'athletes.js'; marcas = 'brands.js'; itens = 'items.js'; clima = 'weather.js'; partida = 'partida5.js'; visual = 'colagem.js'; teaser = 'teaser.js'; artes = 'artes.js'; manual = 'manual.js'; musica = 'musica.js'; textos = 'textos.js'; personagens = 'personagens.js'; movimentos = 'golpes-poses.js'; evento = 'evento.js'; toque = 'toque.js'; banners = 'banners.js'; praia = 'praia.js'; arenas = 'arenas.js' }
             if (-not $files.ContainsKey($kind)) { throw "dados desconhecidos: $kind" }
             $text = if ($data.text) { $data.text } else { $data.athletesText }
             if (-not $text) { throw 'sem dados' }
@@ -180,6 +180,8 @@ while ($listener.IsListening) {
             if ($kind -eq 'movimentos' -and $null -eq $chk.golpes) { throw 'faltam golpes' }
             if ($kind -eq 'evento' -and @($chk.atletas).Count -lt 4) { throw 'o Modo Evento precisa de pelo menos 4 atletas' }
             if ($kind -eq 'banners' -and (-not $chk.placa -or -not $chk.faixa -or -not $chk.bandeira)) { throw 'faltam placa/faixa/bandeira' }
+            if ($kind -eq 'praia' -and (-not $chk.seres -or -not $chk.intervalo)) { throw 'faltam seres/intervalo' }
+            if ($kind -eq 'arenas' -and -not $chk.urca2) { throw 'falta urca2' }
             if ($kind -eq 'toque' -and (-not $chk.direcional -or -not $chk.arco -or @($chk.botoes).Count -ne 6)) { throw 'faltam direcional/arco/6 botoes' }
             $tf = Join-Path $root "src\data\$($files[$kind])"
             $old = [IO.File]::ReadAllText($tf, $utf8)

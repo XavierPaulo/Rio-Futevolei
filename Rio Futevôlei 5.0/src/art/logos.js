@@ -3,6 +3,8 @@
 // Registrados por id em LOGOS: a marca diz qual usar (src/data/brands.js → logo).
 // Também desenha a placa de publicidade, a faixa do avião e a bandeira com logo + nome.
 
+import BANNERS from '../data/banners.js';
+
 const INK = '#1a1622';
 const TAU = Math.PI * 2;
 
@@ -417,12 +419,13 @@ export function drawBrandStrip(g, brand, w, h, { border = true } = {}) {
 }
 
 // Bandeirinha da rede: logo em cima, nome embaixo (ou só o logo, maior e centralizado).
-export function drawBrandFlag(g, brand, w, h) {
+// 5.0: soLogo (src/data/banners.js → bandeira.soLogo, padrão ligado) = só a logo, sem o nome da marca
+export function drawBrandFlag(g, brand, w, h, { soLogo = BANNERS.bandeira?.soLogo !== false } = {}) {
   const c = brand.colors;
   g.clearRect(0, 0, w, h);
   g.fillStyle = c.bg; g.fillRect(0, 0, w, h);
   g.fillStyle = c.accent; g.fillRect(0, h * 0.9, w, h * 0.1);
-  if (brand.logoOnly) { drawLogoCentered(g, brand, w * 0.08, h * 0.06, w * 0.84, h * 0.78); return; }
+  if (brand.logoOnly || soLogo) { drawLogoCentered(g, brand, w * 0.08, h * 0.06, w * 0.84, h * 0.78); return; }
   logoBadge(g, brand, w / 2, h * 0.36, h * 0.62);
   if (drawNameImage(g, brand, w * 0.05, h * 0.68, w * 0.9, h * 0.21)) return; // 5.0: imagem no lugar do nome
   const size = fitName(g, brand, h * 0.2, w * 0.92);

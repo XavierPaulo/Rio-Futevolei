@@ -246,7 +246,7 @@ export default {
             "knee": 0
           },
           "armF": {
-            "dx": 0,
+            "dx": 9,
             "dy": 0,
             "sh": 0,
             "el": 23
@@ -484,7 +484,9 @@ export default {
           },
           "armF": {
             "sh": 0,
-            "el": 52
+            "el": 52,
+            "dx": 8.5,
+            "dy": 0
           },
           "armB": {
             "sh": 0,
@@ -566,11 +568,13 @@ export default {
           },
           "armF": {
             "sh": 52,
-            "el": 34
+            "el": 34,
+            "dx": 9.5,
+            "dy": 0.5
           },
           "armB": {
             "sh": -52,
-            "el": 34
+            "el": 60
           },
           "face": "shout"
         },
@@ -591,7 +595,9 @@ export default {
           },
           "armF": {
             "sh": 52,
-            "el": 34
+            "el": 34,
+            "dx": 8,
+            "dy": -2
           },
           "armB": {
             "sh": -52,
@@ -616,7 +622,9 @@ export default {
           },
           "armF": {
             "sh": 52,
-            "el": 34
+            "el": 34,
+            "dx": 7.5,
+            "dy": -0.5
           },
           "armB": {
             "sh": -52,
@@ -641,7 +649,9 @@ export default {
           },
           "armF": {
             "sh": 52,
-            "el": 34
+            "el": 34,
+            "dx": 7.5,
+            "dy": -0.5
           },
           "armB": {
             "sh": -52,
@@ -665,12 +675,14 @@ export default {
             "knee": 17
           },
           "armF": {
-            "sh": 52,
-            "el": 34
+            "sh": 19,
+            "el": 34,
+            "dx": 10.5,
+            "dy": 1
           },
           "armB": {
-            "sh": -52,
-            "el": 34
+            "sh": 4,
+            "el": 11
           },
           "face": "smile"
         },
@@ -690,12 +702,14 @@ export default {
             "knee": 17
           },
           "armF": {
-            "sh": 52,
-            "el": 34
+            "sh": -9,
+            "el": 34,
+            "dx": 9.5,
+            "dy": 1
           },
           "armB": {
-            "sh": -52,
-            "el": 34
+            "sh": -24,
+            "el": 17
           },
           "face": "smile"
         }
@@ -718,7 +732,9 @@ export default {
           },
           "armF": {
             "sh": 0,
-            "el": 34
+            "el": 34,
+            "dx": 9.5,
+            "dy": 0
           },
           "armB": {
             "sh": 0,
@@ -839,10 +855,10 @@ export default {
         },
         {
           "t": 0.6,
-          "rootX": 6.5,
-          "rootY": 0,
+          "rootX": 6,
+          "rootY": -6,
           "bodyRot": 0,
-          "torso": -30,
+          "torso": -35,
           "neck": 19,
           "legF": {
             "hip": 26,
@@ -1027,16 +1043,16 @@ export default {
             "dx": 0,
             "dy": 0,
             "sh": -48,
-            "el": 29
+            "el": 103
           },
           "face": "shout"
         },
         {
           "t": 0.6,
           "rootX": -0.5,
-          "rootY": 1,
+          "rootY": -5.5,
           "bodyRot": -11,
-          "torso": -1,
+          "torso": 6,
           "neck": 0,
           "legF": {
             "hip": 20,
@@ -1053,8 +1069,8 @@ export default {
             "dy": -3
           },
           "armB": {
-            "sh": -43,
-            "el": 29,
+            "sh": 13,
+            "el": 75,
             "dx": -3,
             "dy": 1.5
           },
@@ -1076,14 +1092,14 @@ export default {
             "knee": 23
           },
           "armF": {
-            "sh": -11,
-            "el": 152,
-            "dx": 8.5,
-            "dy": 2.5
+            "sh": -24,
+            "el": 80,
+            "dx": 6.5,
+            "dy": 1
           },
           "armB": {
-            "sh": -42,
-            "el": 29
+            "sh": -30,
+            "el": 25
           },
           "face": "smile"
         }
@@ -1418,7 +1434,9 @@ export default {
           },
           "armF": {
             "sh": 106,
-            "el": 23
+            "el": 23,
+            "dx": 9.5,
+            "dy": -3
           },
           "armB": {
             "sh": -40,
@@ -1443,17 +1461,19 @@ export default {
           },
           "armF": {
             "sh": 73,
-            "el": 23
+            "el": 23,
+            "dx": 10,
+            "dy": -1
           },
           "armB": {
-            "sh": -73,
+            "sh": -46,
             "el": 6
           },
           "face": "shout"
         },
         {
           "t": 0.3,
-          "rootX": 0,
+          "rootX": -9.5,
           "rootY": 0,
           "bodyRot": -80,
           "torso": -9,
@@ -1468,17 +1488,19 @@ export default {
           },
           "armF": {
             "sh": 52,
-            "el": 23
+            "el": 23,
+            "dx": 10.5,
+            "dy": -0.5
           },
           "armB": {
-            "sh": -95,
+            "sh": -36,
             "el": 6
           },
           "face": "shout"
         },
         {
           "t": 0.34,
-          "rootX": 0,
+          "rootX": -10,
           "rootY": 0,
           "bodyRot": -86,
           "torso": -9,
@@ -1493,17 +1515,19 @@ export default {
           },
           "armF": {
             "sh": 39,
-            "el": 23
+            "el": 23,
+            "dx": 10.5,
+            "dy": 0.5
           },
           "armB": {
-            "sh": -100,
+            "sh": -27,
             "el": 6
           },
           "face": "shout"
         },
         {
           "t": 0.465,
-          "rootX": 0,
+          "rootX": -6.5,
           "rootY": 0,
           "bodyRot": -103,
           "torso": -9,
@@ -1518,18 +1542,20 @@ export default {
           },
           "armF": {
             "sh": -1,
-            "el": 23
+            "el": 23,
+            "dx": 9,
+            "dy": 0.5
           },
           "armB": {
-            "sh": -117,
-            "el": 6
+            "sh": 0,
+            "el": 23
           },
           "face": "shout"
         },
         {
           "t": 0.515,
-          "rootX": 0,
-          "rootY": 0,
+          "rootX": -1.5,
+          "rootY": 4,
           "bodyRot": -110,
           "torso": -9,
           "neck": 26,
@@ -1543,10 +1569,41 @@ export default {
           },
           "armF": {
             "sh": -17,
+            "el": 23,
+            "dx": 8,
+            "dy": 2
+          },
+          "armB": {
+            "sh": 5,
+            "el": 6
+          },
+          "face": "shout"
+        },
+        {
+          "t": 0.525,
+          "rootX": -0.5,
+          "rootY": 5,
+          "bodyRot": -112,
+          "torso": -9,
+          "neck": 26,
+          "legF": {
+            "hip": 37,
+            "knee": 3
+          },
+          "legB": {
+            "hip": 40,
+            "knee": 80
+          },
+          "armF": {
+            "dx": 8,
+            "dy": 1.5,
+            "sh": -21,
             "el": 23
           },
           "armB": {
-            "sh": -124,
+            "dx": 0,
+            "dy": 0,
+            "sh": 7,
             "el": 6
           },
           "face": "shout"
@@ -1554,7 +1611,7 @@ export default {
         {
           "t": 0.55,
           "rootX": 0,
-          "rootY": 0,
+          "rootY": 6.5,
           "bodyRot": -115,
           "torso": -9,
           "neck": 26,
@@ -1568,10 +1625,12 @@ export default {
           },
           "armF": {
             "sh": -29,
-            "el": 23
+            "el": 23,
+            "dx": 8.5,
+            "dy": 2.5
           },
           "armB": {
-            "sh": -129,
+            "sh": -7,
             "el": 6
           },
           "face": "shout"
@@ -1579,13 +1638,13 @@ export default {
         {
           "t": 0.72,
           "rootX": 0,
-          "rootY": 0,
+          "rootY": 6.5,
           "bodyRot": -125,
           "torso": -9,
           "neck": 26,
           "legF": {
             "hip": 14,
-            "knee": 10
+            "knee": 30
           },
           "legB": {
             "hip": 40,
@@ -1593,10 +1652,12 @@ export default {
           },
           "armF": {
             "sh": -39,
-            "el": 23
+            "el": 23,
+            "dx": 6.5,
+            "dy": 0.5
           },
           "armB": {
-            "sh": -140,
+            "sh": -54,
             "el": 6
           },
           "face": "shout"
@@ -1610,19 +1671,21 @@ export default {
           "neck": 26,
           "legF": {
             "hip": -14,
-            "knee": 23
+            "knee": 38
           },
           "legB": {
             "hip": 40,
-            "knee": 80
+            "knee": 105
           },
           "armF": {
             "sh": -57,
-            "el": 23
+            "el": 23,
+            "dx": 4,
+            "dy": -2.5
           },
           "armB": {
-            "sh": -158,
-            "el": 6
+            "sh": -93,
+            "el": 21
           },
           "face": "shout"
         }
@@ -1774,7 +1837,7 @@ export default {
             "knee": 46
           },
           "legB": {
-            "hip": 61,
+            "hip": 11,
             "knee": 11
           },
           "armF": {
@@ -4080,7 +4143,7 @@ export default {
           "face": "shout"
         },
         {
-          "t": 0.095,
+          "t": 0.08,
           "rootX": -31,
           "rootY": 40,
           "bodyRot": -69,
@@ -4109,7 +4172,7 @@ export default {
           "face": "shout"
         },
         {
-          "t": 0.275,
+          "t": 0.155,
           "rootX": -29,
           "rootY": 10.5,
           "bodyRot": -69,
@@ -4138,7 +4201,7 @@ export default {
           "face": "shout"
         },
         {
-          "t": 0.375,
+          "t": 0.245,
           "rootX": -29,
           "rootY": 6.5,
           "bodyRot": -69,
@@ -4167,7 +4230,36 @@ export default {
           "face": "shout"
         },
         {
-          "t": 0.575,
+          "t": 0.365,
+          "rootX": -28,
+          "rootY": 18.5,
+          "bodyRot": -69,
+          "torso": 77,
+          "neck": 8,
+          "legF": {
+            "hip": -22,
+            "knee": 64
+          },
+          "legB": {
+            "hip": -101,
+            "knee": 80
+          },
+          "armF": {
+            "dx": 4,
+            "dy": 4,
+            "sh": -136,
+            "el": 72
+          },
+          "armB": {
+            "dx": -1,
+            "dy": -1,
+            "sh": -141,
+            "el": 65
+          },
+          "face": "shout"
+        },
+        {
+          "t": 0.45,
           "rootX": -29.5,
           "rootY": 38.5,
           "bodyRot": -69,
@@ -4178,7 +4270,7 @@ export default {
             "knee": 0
           },
           "legB": {
-            "hip": -73,
+            "hip": -77,
             "knee": 104
           },
           "armF": {
@@ -4188,10 +4280,10 @@ export default {
             "el": 29
           },
           "armB": {
-            "dx": 0,
-            "dy": 0,
-            "sh": -117,
-            "el": 51
+            "dx": -4,
+            "dy": 2,
+            "sh": -60,
+            "el": 27
           },
           "face": "shout"
         }
@@ -4675,7 +4767,36 @@ export default {
           "armB": {
             "dx": 0,
             "dy": 0,
-            "sh": -146,
+            "sh": -147,
+            "el": 29
+          },
+          "face": "dizzy"
+        },
+        {
+          "t": 0.19,
+          "rootX": 1,
+          "rootY": 5,
+          "bodyRot": 0,
+          "torso": -20,
+          "neck": -20,
+          "legF": {
+            "hip": 40,
+            "knee": 34
+          },
+          "legB": {
+            "hip": -40,
+            "knee": 20
+          },
+          "armF": {
+            "dx": 9,
+            "dy": -2.5,
+            "sh": 158,
+            "el": 29
+          },
+          "armB": {
+            "dx": 0,
+            "dy": 0,
+            "sh": -177,
             "el": 29
           },
           "face": "dizzy"
@@ -4704,7 +4825,7 @@ export default {
           "armB": {
             "dx": 0,
             "dy": 0,
-            "sh": -149,
+            "sh": -172,
             "el": 29
           },
           "face": "dizzy"
@@ -4733,7 +4854,7 @@ export default {
           "armB": {
             "dx": 0,
             "dy": 0,
-            "sh": -146,
+            "sh": -189,
             "el": 29
           },
           "face": "dizzy"
@@ -4762,7 +4883,7 @@ export default {
           "armB": {
             "dx": 0,
             "dy": 0,
-            "sh": -142,
+            "sh": -168,
             "el": 29
           },
           "face": "dizzy"
@@ -4791,7 +4912,7 @@ export default {
           "armB": {
             "dx": 0,
             "dy": 0,
-            "sh": -134,
+            "sh": -200,
             "el": 29
           },
           "face": "dizzy"
@@ -4820,7 +4941,7 @@ export default {
           "armB": {
             "dx": 0,
             "dy": 0,
-            "sh": -127,
+            "sh": -168,
             "el": 29
           },
           "face": "dizzy"
@@ -4849,7 +4970,7 @@ export default {
           "armB": {
             "dx": 0,
             "dy": 0,
-            "sh": -114,
+            "sh": -160,
             "el": 29
           },
           "face": "dizzy"
@@ -4878,7 +4999,7 @@ export default {
           "armB": {
             "dx": 0,
             "dy": 0,
-            "sh": -105,
+            "sh": -126,
             "el": 29
           },
           "face": "dizzy"
@@ -4907,7 +5028,7 @@ export default {
           "armB": {
             "dx": 0,
             "dy": 0,
-            "sh": -103,
+            "sh": -126,
             "el": 29
           },
           "face": "dizzy"
@@ -4936,7 +5057,7 @@ export default {
           "armB": {
             "dx": 0,
             "dy": 0,
-            "sh": -100,
+            "sh": -164,
             "el": 28
           },
           "face": "dizzy"

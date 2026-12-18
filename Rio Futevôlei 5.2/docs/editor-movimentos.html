@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de Movimentos 5.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="editores.css">
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js" } }</script>
+<style>
+/* Palco (figura + linha do tempo) à esquerda; pose do keyframe (controles) à direita. Empilha em tela estreita. */
+.estudio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 14px; align-items: start; }
+@media (max-width: 1100px) { .estudio { grid-template-columns: minmax(0, 1fr); } }
+.faixas { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.faixas button[aria-pressed="true"] { border-color: var(--zone); background: var(--surface-2); }
+.opcoes { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 10px 0 0; }
+.opcoes select { padding: 4px 6px; }
+.palco { position: relative; width: 100%; max-width: min(560px, 58vh); margin: 10px auto 0; aspect-ratio: 1; touch-action: none; }
+.palco canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 12px; }
+.palco canvas.fundo { background: linear-gradient(var(--sky) 0 95%, var(--sand) 95%); }
+.palco canvas.fig, .palco canvas.fantasma { inset: auto; left: 14%; top: 28%; width: 72%; height: 72%; border-radius: 0; pointer-events: none; }
+.palco canvas.alcas { cursor: crosshair; }
+.palco canvas.alcas.pega { cursor: grab; }
+.palco canvas.alcas.arrastando { cursor: grabbing; }
+.info { min-height: 22px; text-align: center; font-weight: 900; font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+/* linha do tempo */
+.transporte { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 6px; }
+.transporte .tempo { margin-left: auto; font-weight: 900; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.transporte button { min-width: 40px; }
+.tl { position: relative; height: 66px; background: var(--surface-2); border-radius: 10px; cursor: pointer; user-select: none; touch-action: none; }
+.tl .janela { position: absolute; top: 0; bottom: 18px; background: color-mix(in srgb, var(--ok) 22%, transparent); border-radius: 10px 0 0 0; pointer-events: none; }
+.tl .janela span { position: absolute; left: 6px; top: 2px; font: 900 13px var(--body); color: var(--ok); white-space: nowrap; }
+.tl .marca { position: absolute; top: 0; bottom: 18px; border-left: 2px dashed var(--muted); pointer-events: none; }
+.tl .marca span { position: absolute; left: 4px; top: 2px; font: 900 13px var(--body); color: var(--muted); white-space: nowrap; }
+.tl .regua { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; pointer-events: none; }
+.tl .regua span { position: absolute; transform: translateX(-50%); font: 800 13px var(--body); color: var(--muted); line-height: 18px; white-space: nowrap; }
+.tl .regua span:first-child { transform: none; } .tl .regua span:last-child { transform: translateX(-100%); }
+.tl .cabeca { position: absolute; top: 0; bottom: 18px; width: 2px; margin-left: -1px; background: var(--zone); pointer-events: none; }
+.tl .cabeca::before { content: ''; position: absolute; top: -2px; left: -6px; border: 7px solid transparent; border-top-color: var(--zone); }
+.tl .key { position: absolute; top: 21px; width: 18px; height: 18px; margin-left: -9px; padding: 0; border-radius: 3px; transform: rotate(45deg); background: var(--surface); border: 3px solid var(--fg); cursor: grab; }
+.tl .key[aria-pressed="true"] { background: var(--sun); border-color: var(--zone); }
+.tl .key:active { cursor: grabbing; }
+/* pose do keyframe */
+.pose h4 { margin: 12px 0 4px; }
+.pose h4:first-of-type { margin-top: 6px; }
+.campo { display: grid; grid-template-columns: minmax(0, 132px) minmax(0, 1fr) 62px 22px; gap: 6px; align-items: center; margin: 3px 0; }
+.campo label { font-weight: 800; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.campo input[type="range"] { min-width: 0; accent-color: var(--zone); }
+.campo input[type="number"] { width: 62px; padding: 3px 4px; }
+.campo span { font-weight: 900; color: var(--muted); font-size: 14px; }
+.estado { font-weight: 900; font-size: 14px; margin: 4px 0 0; }
+.estado.livre { color: var(--muted); }
+.estado.no-key { color: var(--ok); }
+.acoes { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+kbd { font: 800 13px var(--body); background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; }
+.atalhos { color: var(--muted); font-size: 14px; margin: 10px 0 0; line-height: 1.8; }
+nav .it b { font-size: 13px; color: var(--ok); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <a class="back" href="index.html">← Editores</a>
+      <h1>Editor de <span>Movimentos</span> 5.0</h1>
+      <p class="kicker">Os keyframes do corpo nos golpes e nas outras animações (parado, correndo, caído…): escolha à esquerda, ande pela linha do tempo e arraste as juntas da figura (ou use os controles). O mesmo movimento vale para todos os atletas.</p>
+    </div>
+    <div class="tools">
+      <span class="status" id="status"><i></i><span>carregando…</span></span>
+      <button id="undo" type="button" disabled>Desfazer tudo</button>
+      <button id="save" class="primary" type="button" disabled>Gravar no jogo</button>
+    </div>
+  </header>
+  <div class="main">
+    <nav id="nav" aria-label="Golpes e animações"></nav>
+    <div class="editor" id="editor"></div>
+  </div>
+</div>
+<script type="module">
+import KF from '../src/data/golpes-poses.js';
+import { CAMPOS, ROSTOS, lerCampo, gravarCampo, poseParaKey, poseDosKeys, ajustarKeys } from '../src/art/keyframes.js';
+import { base, swingPoseOriginal, windupPoseOriginal, ANIMACOES, animacaoOriginal } from '../src/art/poses.js';
+import { V5 } from '../src/v5.js';
+import { ultimoEsqueleto, drawBrush } from '../src/art/brush.js';
+import { drawCollage } from '../src/art/collage.js';
+import { CHARACTERS } from '../src/art/characters.js';
+import '../src/story/data.js'; // também registra os atletas do Modo História
+import { MOVES } from '../src/moves.js';
+import { tiltSpecial } from '../src/tilt.js';
+import { P as CFG } from '../src/config.js';
+import { clone, esc, saver, check, button, select } from './editores.js';
+
+// ---------- golpes ----------
+const GOLPES = [
+  ['kick', 'Chute'], ['poke', 'Toque de pé'], ['thigh', 'Coxa'], ['chest', 'Peito'], ['shoulder', 'Ombro'], ['header', 'Cabeça'],
+  ['shark', 'Shark'], ['bicicleta', 'Bicicleta'], ['meia', 'Meia-bicicleta'], ['sarrada', 'Sarrada'], ['escorpiao', 'Escorpião'],
+];
+// movimento que é de um especial só: o nome é o do especial (editor de golpes → Editar especial → Nome), para mudar junto
+const DO_ESPECIAL = { bicicleta: 'bicicleta', meia: 'meiaBicicleta', sarrada: 'sarrada', escorpiao: 'escorpiao' };
+const NOME = new Proxy(Object.fromEntries(GOLPES), { get: (o, a) => { const sp = DO_ESPECIAL[a] && tiltSpecial(DO_ESPECIAL[a]); return (sp && sp.name) || o[a]; } });
+const usadoPor = a => Object.values(MOVES).filter(m => m && m.anim === a).map(m => m.name);
+const FAIXAS = a => [['golpe', 'Golpe'], ['prep', a === 'shark' ? 'Preparação no chão' : 'Preparação'], ...(a === 'shark' ? [['prepAr', 'Preparação no ar']] : [])];
+// ---------- outras animações (parado, correndo, caído…): na lista com o id "a:<animação>" ----------
+const ANIM = Object.fromEntries(ANIMACOES.map(a => [a[0], a]));
+const ONDE = {
+  parado: 'Parado na quadra, respirando. Repete sem parar.',
+  correndo: 'Andando e correndo para a frente (as pernas também valem ao correr até a bola segurando um golpe). Repete no ritmo das passadas: quanto mais rápido o atleta, mais rápido o ciclo.',
+  correndoTras: 'Correndo de costas, voltando para o fundo. Repete no ritmo das passadas.',
+  noAr: 'No ar depois de pular, sem golpe (segurando um golpe, o rosto fica concentrado).',
+  comemorando: 'Comemorando o ponto, aos pulinhos.',
+  triste: 'Triste depois de perder o ponto.',
+  carrinho: 'Durante o carrinho, deslizando na areia.',
+  caidoFrente: 'Caído na areia, de bruços.',
+  caidoCostas: 'Caído na areia, de costas.',
+  levantando: 'De joelhos se levantando, depois de cair, de um especial pulando ou do empurrão: de 0 (de joelhos) a 100% (de pé). A duração vem do jogo, e a respiração ofegante entra por cima.',
+  cambaleio: 'Empurrado pelo especial de ataque sem especial de defesa: cambaleia para trás e afunda para os joelhos. Dura o tempo do editor da Partida (contra-especial).',
+};
+const ehAnim = (a = cur) => a.startsWith('a:');
+const aid = (a = cur) => a.slice(2);
+const emCiclo = (a = cur) => ehAnim(a) && ANIM[aid(a)][2] !== 'progresso';
+const nomeDe = a => ehAnim(a) ? ANIM[aid(a)][1] : NOME[a];
+// pose original (as fórmulas de antes dos keyframes) de uma faixa no instante u
+const original = (a, faixa, u) => ehAnim(a) ? animacaoOriginal(aid(a), u)
+  : faixa === 'golpe' ? swingPoseOriginal(base(), a, u) : windupPoseOriginal(base(), a, u, faixa === 'prepAr');
+// keyframes de uma animação a partir da fórmula original (para "voltar ao original")
+const animOriginalKeys = a => ajustarKeys(u => animacaoOriginal(aid(a), u), { ciclo: emCiclo(a), tolGraus: 1, tolPx: 0.5, maxKeys: aid(a) === 'cambaleio' ? 30 : 16 });
+
+// ---------- dados ----------
+const ORIG = JSON.stringify(KF);
+let data = clone(KF);
+data.golpes ||= {};
+data.animacoes ||= {};
+let cur = 'kick', faixa = 'golpe';
+const S = saver({
+  kind: 'movimentos', original: ORIG, get: () => data,
+  statusEl: document.getElementById('status'), saveBtn: document.getElementById('save'), undoBtn: document.getElementById('undo'),
+  onRestore: d => { data = d; sync(); render(); },
+  onUndo: () => { data = JSON.parse(ORIG); sync(); render(); },
+});
+// o jogo (poses.js) lê o mesmo objeto: copia as mudanças para ele
+function sync() { for (const k of Object.keys(KF)) delete KF[k]; Object.assign(KF, clone(data)); }
+const G = () => ehAnim() ? (data.animacoes[aid()] ||= { curva: 'suave', keys: [] }) : (data.golpes[cur] ||= { curva: 'suave', golpe: [], prep: [] });
+const keys = () => { const g = G(); return ehAnim() ? (g.keys ||= []) : (g[faixa] ||= []); };
+const curva = () => G().curva || 'suave';
+const editado = a => { const o = JSON.parse(ORIG), [x, y] = ehAnim(a) ? [(o.animacoes || {})[aid(a)], data.animacoes[aid(a)]] : [(o.golpes || {})[a], data.golpes[a]]; return JSON.stringify(x || null) !== JSON.stringify(y || null); };
+let navTimer = 0;
+function changed() { sync(); S.dirty(); clearTimeout(navTimer); navTimer = setTimeout(renderNav, 150); pede(); refreshPose(); renderTL(); }
+
+// ---------- estado da linha do tempo ----------
+let u = 0, tocando = false, vel = 1, comPrep = false, seq = null;
+const EPS = 0.006;
+const keyEm = t => { const k = keys(); for (let i = 0; i < k.length; i++) if (Math.abs(k[i].t - t) < EPS) return i; return -1; };
+const poseEm = t => keys().length ? poseDosKeys(keys(), t, curva(), base(), emCiclo()) : original(cur, faixa, t);
+const umax = () => emCiclo() ? 0.995 : 1; // nas que repetem, 100% é o mesmo instante que 0%
+// garante um keyframe no instante u (cria com a pose interpolada) e devolve o índice
+function garanteKey() {
+  let i = keyEm(u); if (i >= 0) return i;
+  const k = keys(), nk = poseParaKey(poseEm(u), u);
+  k.push(nk); k.sort((a, b) => a.t - b.t);
+  return k.indexOf(nk);
+}
+// s do começo ao fim (preparação: 0 → pronto em 0,25 s; animações: uma volta ou, nas que dependem do jogo, a prévia)
+const durAnim = () => { const a = ANIM[aid()]; if (a[2] === 'ciclo') return G().duracao > 0 ? G().duracao : a[3]; return a[0] === 'cambaleio' ? +((V5.contraEspecial || {}).tempo ?? a[3]) : a[3]; };
+const durFaixa = () => ehAnim() ? durAnim() : faixa === 'golpe' ? CFG.swingTotal : 0.25;
+
+// ---------- lista à esquerda ----------
+const nav = document.getElementById('nav');
+function renderNav() {
+  nav.innerHTML = '';
+  const h = t => { const e = document.createElement('h3'); e.textContent = t; nav.append(e); };
+  const item = (key, name, extra) => {
+    const b = button('', () => { if (key !== cur) { cur = key; faixa = ehAnim(key) ? 'anim' : 'golpe'; u = 0; seq = null; render(); } });
+    b.className = 'it'; b.setAttribute('aria-current', String(key === cur));
+    b.innerHTML = `<span class="nm">${esc(name)}</span>${extra || ''}`;
+    nav.append(b);
+  };
+  h('Golpes');
+  for (const [a] of GOLPES) item(a, NOME[a], editado(a) ? '<b>editado</b>' : `<small>${(data.golpes[a]?.golpe || []).length} keys</small>`);
+  h('Animações');
+  for (const [id, n] of ANIMACOES) { const a = 'a:' + id; item(a, n, editado(a) ? '<b>editado</b>' : `<small>${(data.animacoes[id]?.keys || []).length} keys</small>`); }
+  h('Opções'); item('opcoes', 'Ligar / desligar');
+}
+
+// ---------- palco ----------
+const W = 512;
+let st = null; // { fundo, fant, fig, alcas, info, sk, m }
+let atleta = CHARACTERS.tito ? 'tito' : Object.keys(CHARACTERS)[0], estilo = 'colagem';
+let verFant = true, verOrig = false, verEsq = true;
+const desenha = (ctx, pose) => (estilo === 'pincel' ? drawBrush : drawCollage)(ctx, CHARACTERS[atleta], pose, 0.3);
+// o desenho do atleta (quadrado de W px, o mesmo do jogo) fica embaixo, no meio de um palco maior (O px): o esqueleto e as
+// alças aparecem também fora dele (pernas no alto), e a linha tracejada mostra onde o desenho do jogo corta
+const Z = 0.72, O = Math.round(W / Z), OX = (O - W) / 2, OY = O - W;
+const tmp = document.createElement('canvas'); tmp.width = tmp.height = W;
+// esqueleto de uma pose qualquer (desenha fora da tela)
+function esqueleto(pose) { desenha(tmp.getContext('2d'), pose); const r = ultimoEsqueleto(); return r ? { sk: r.sk, m: r.m } : null; }
+const naTela = (m, p) => { const q = m.transformPoint(new DOMPoint(p.x, p.y)); return { x: q.x + OX, y: q.y + OY }; };
+
+// alças: [id, nome, ponto, pivô, campo]
+function alcas(sk) {
+  const L = [
+    ['quadril', 'Corpo (arraste para mover · Shift + arrastar gira o corpo todo)', sk.P, null, 'root'],
+    ['pescoco', 'Tronco (inclinação)', sk.N, sk.P, 'torso'],
+    ['cabeca', 'Pescoço (cabeça)', sk.H, sk.N, 'neck'],
+  ];
+  for (const [s, lado] of [['F', 'da frente'], ['B', 'de trás']]) {
+    const a = sk['arm' + s], l = sk['leg' + s];
+    L.push(['omb' + s, `Ombro ${lado} (arraste para mover; também acompanha o pescoço)`, a.sh, null, `arm${s}.d`]);
+    L.push(['cot' + s, `Braço ${lado} (ombro)`, a.el, a.sh, `arm${s}.sh`]);
+    L.push(['mao' + s, `Antebraço ${lado} (cotovelo)`, a.ha, a.el, `arm${s}.el`]);
+    L.push(['joe' + s, `Coxa ${lado} (quadril)`, l.knee, l.hip, `leg${s}.hip`]);
+    L.push(['pe' + s, `Canela ${lado} (joelho)`, l.ank, l.knee, `leg${s}.knee`]);
+  }
+  return L;
+}
+const ossos = sk => [[sk.P, sk.N], [sk.N, sk.H], ...['F', 'B'].flatMap(s => { const a = sk['arm' + s], l = sk['leg' + s]; return [[sk.N, a.sh], [a.sh, a.el], [a.el, a.ha], [sk.P, l.hip], [l.hip, l.knee], [l.knee, l.ank], [l.ank, l.toe]]; })];
+
+let drag = null, hover = null;
+function palco() {
+  const box = document.createElement('div'); box.className = 'palco';
+  const mk = cls => { const c = document.createElement('canvas'); c.width = c.height = /fundo|alcas/.test(cls) ? O : W; c.className = cls; box.append(c); return c; };
+  const fundo = mk('fundo'), fant = mk('fantasma'), fig = mk('fig'), al = mk('alcas');
+  al.setAttribute('aria-label', 'Figura do atleta: arraste as juntas para mudar a pose');
+  const info = document.createElement('p'); info.className = 'info'; info.textContent = 'Passe o mouse numa junta e arraste.';
+  st = { fundo, fant, fig, alcas: al, info, sk: null, m: null };
+  const toCanvas = e => { const r = al.getBoundingClientRect(); return { x: (e.clientX - r.left) * O / r.width, y: (e.clientY - r.top) * O / r.height }; };
+  const perto = c => {
+    if (!st.sk) return null;
+    let best = null, bd = 18 * 18;
+    for (const p of alcas(st.sk)) { const q = naTela(st.m, p[2]), d = (q.x - c.x) ** 2 + (q.y - c.y) ** 2; if (d < bd) { bd = d; best = p; } }
+    return best;
+  };
+  al.addEventListener('pointerdown', e => {
+    const c = toCanvas(e), p = perto(c); if (!p) return;
+    parar();
+    al.setPointerCapture(e.pointerId);
+    const i = garanteKey(), k = keys()[i], pose = poseDosKeys([k], 0, 'linear', base());
+    const giro = p[4] === 'root' && e.shiftKey;
+    drag = { p, i, c0: c, giro };
+    const mov = p[4] === 'root' ? (giro ? null : ['rootX', 'rootY']) : p[4].endsWith('.d') ? [p[4] + 'x', p[4] + 'y'] : null;
+    if (mov) {
+      // quanto o ponto anda na tela com +1 px em x e em y (matriz 2×2, invertida): quadril (corpo) ou ombro
+      const id = p[0], pt = sk => alcas(sk).find(x => x[0] === id)[2];
+      const e0 = naTela(st.m, pt(st.sk));
+      const mais = c => { const q = gravaCopia(k, c, (lerCampo(k, c) || 0) + 1); return esqueleto(poseDosKeys([q], 0, 'linear', base())); };
+      const ex = mais(mov[0]), ey = mais(mov[1]);
+      const ax = naTela(ex.m, pt(ex.sk)), ay = naTela(ey.m, pt(ey.sk));
+      const a = ax.x - e0.x, b = ay.x - e0.x, cc = ax.y - e0.y, d = ay.y - e0.y, det = a * d - b * cc || 1;
+      drag.inv = [d / det, -b / det, -cc / det, a / det];
+      drag.mov = mov; drag.ini = { x: lerCampo(k, mov[0]) || 0, y: lerCampo(k, mov[1]) || 0 };
+    } else {
+      // ângulo: gira em volta do pivô; o sentido (+ ou −) sai de um teste com +5°
+      const campo = giro ? 'bodyRot' : p[4], piv = giro ? st.sk.P : p[3], ponto = giro ? st.sk.N : p[2];
+      const pv = naTela(st.m, piv), q0 = naTela(st.m, ponto);
+      const tq = esqueleto(poseDosKeys([gravaCopia(k, campo, lerCampo(k, campo) + 5)], 0, 'linear', base()));
+      const id = p[0], acha = sk => giro ? sk.N : alcas(sk).find(x => x[0] === id)[2], pivDe = sk => giro ? sk.P : alcas(sk).find(x => x[0] === id)[3];
+      const q1 = naTela(tq.m, acha(tq.sk)), pv1 = naTela(tq.m, pivDe(tq.sk));
+      const ang = (o, q) => Math.atan2(q.y - o.y, q.x - o.x);
+      let dA = ang(pv1, q1) - ang(pv, q0); dA = Math.atan2(Math.sin(dA), Math.cos(dA));
+      drag.campo = campo; drag.sinal = dA >= 0 ? 1 : -1; drag.pv = pv; drag.a0 = ang(pv, c); drag.ini = lerCampo(k, campo);
+    }
+    al.classList.add('arrastando');
+  });
+  al.addEventListener('pointermove', e => {
+    const c = toCanvas(e);
+    if (!drag) { hover = perto(c); al.classList.toggle('pega', !!hover); info.textContent = hover ? hover[1] : 'Passe o mouse numa junta e arraste.'; pede(); return; }
+    const k = keys()[drag.i];
+    if (drag.inv) {
+      const dx = c.x - drag.c0.x, dy = c.y - drag.c0.y, [a, b, cc, d] = drag.inv;
+      const [fx, fy] = drag.mov;
+      gravarCampo(k, fx, limita(fx, Math.round((drag.ini.x + a * dx + b * dy) * 2) / 2));
+      gravarCampo(k, fy, limita(fy, Math.round((drag.ini.y + cc * dx + d * dy) * 2) / 2));
+      info.textContent = `${fx === 'rootX' ? 'Corpo' : 'Ombro ' + (fx[3] === 'F' ? 'da frente' : 'de trás')}: x ${lerCampo(k, fx)} px · y ${lerCampo(k, fy)} px`;
+    } else {
+      let dA = Math.atan2(c.y - drag.pv.y, c.x - drag.pv.x) - drag.a0; dA = Math.atan2(Math.sin(dA), Math.cos(dA));
+      let v = drag.ini + drag.sinal * dA * 180 / Math.PI;
+      if (!drag.giro && !/\.(knee|el)$/.test(drag.campo)) v = ((v + 180) % 360 + 360) % 360 - 180; // ângulo livre: volta em ±180
+      v = limita(drag.campo, Math.round(v));
+      gravarCampo(k, drag.campo, v);
+      info.textContent = `${nomeCampo(drag.campo)}: ${v}°`;
+    }
+    changed();
+  });
+  const solta = () => { if (drag) { drag = null; al.classList.remove('arrastando'); } };
+  al.addEventListener('pointerup', solta); al.addEventListener('pointercancel', solta);
+  return [box, info];
+}
+const gravaCopia = (k, campo, v) => { const c = clone(k); gravarCampo(c, campo, v); return c; };
+const CAMPO = Object.fromEntries(CAMPOS.map(c => [c[0], c]));
+const nomeCampo = c => `${CAMPO[c][2]}: ${CAMPO[c][1].toLowerCase()}`;
+const limita = (c, v) => Math.max(CAMPO[c][4], Math.min(CAMPO[c][5], v));
+
+// desenho sob demanda (só quando algo muda ou está tocando)
+let pedido = false;
+const pede = () => { if (!pedido) { pedido = true; requestAnimationFrame(quadro); } };
+let ultimo = 0;
+function quadro(now) {
+  pedido = false;
+  if (!st || !st.fig.isConnected) return;
+  const dt = ultimo ? Math.min(0.05, (now - ultimo) / 1000) : 0; ultimo = now;
+  if (tocando) avanca(dt);
+  // fantasmas: keyframes vizinhos (antes e depois) e a pose original (fórmula)
+  const g = st.fant.getContext('2d'); g.clearRect(0, 0, W, W);
+  const fantasma = (pose, alpha) => { desenha(tmp.getContext('2d'), pose); g.globalAlpha = alpha; g.drawImage(tmp, 0, 0); g.globalAlpha = 1; };
+  const tf = seq ? seq.faixa : faixa, uf = seq ? seq.u : u;
+  if (verOrig) { // original em azul (pintado antes dos vizinhos, que ficam sem tinta)
+    fantasma(original(cur, tf, uf), 0.4);
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(29,92,255,.45)'; g.fillRect(0, 0, W, W); g.globalCompositeOperation = 'source-over';
+  }
+  if (!tocando && verFant) {
+    const k = keys(), ant = [...k].reverse().find(x => x.t < u - EPS), dep = k.find(x => x.t > u + EPS);
+    if (ant) fantasma(poseDosKeys([ant], 0, 'linear', base()), 0.22);
+    if (dep) fantasma(poseDosKeys([dep], 0, 'linear', base()), 0.22);
+  }
+  const pose = seq ? (seq.faixa === 'golpe' ? poseG(seq.u) : poseP(seq.u)) : poseEm(u);
+  desenha(st.fig.getContext('2d'), pose);
+  const r = ultimoEsqueleto(); if (r) { st.sk = r.sk; st.m = r.m; }
+  desenhaAlcas();
+  if (tocando) { posCabeca(); pede(); }
+}
+const poseG = t => { const k = G().golpe || []; return k.length ? poseDosKeys(k, t, curva(), base()) : original(cur, 'golpe', t); };
+const faixaPrep = () => (cur === 'shark' && faixa === 'prepAr' ? 'prepAr' : 'prep');
+const poseP = t => { const k = G()[faixaPrep()] || []; return k.length ? poseDosKeys(k, t, curva(), base()) : original(cur, faixaPrep(), t); };
+function desenhaAlcas() {
+  const g = st.alcas.getContext('2d'); g.clearRect(0, 0, O, O);
+  g.setLineDash([8, 6]); g.lineWidth = 2; g.strokeStyle = 'rgba(16,35,61,.35)'; g.strokeRect(OX + 1, OY + 1, W - 2, W - 2); g.setLineDash([]);
+  if (!st.sk || tocando) return;
+  const T = p => naTela(st.m, p);
+  if (verEsq) {
+    g.lineCap = 'round';
+    for (const [w, c] of [[5, 'rgba(255,255,255,.85)'], [2.5, '#ff5a3c']]) {
+      g.lineWidth = w; g.strokeStyle = c;
+      for (const [a, b] of ossos(st.sk)) { const A = T(a), B = T(b); g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(B.x, B.y); g.stroke(); }
+    }
+  }
+  for (const p of alcas(st.sk)) {
+    const q = T(p[2]), on = (drag && drag.p[0] === p[0]) || (hover && hover[0] === p[0]), tras = p[0].endsWith('B');
+    g.beginPath(); g.arc(q.x, q.y, on ? 10 : 7, 0, Math.PI * 2);
+    g.fillStyle = p[4] === 'root' || p[4].endsWith('.d') ? (tras ? '#ff9a84' : '#ff5a3c') : (tras ? '#7fb0ff' : '#1f6fff');
+    g.globalAlpha = tras ? 0.85 : 1; g.fill(); g.globalAlpha = 1;
+    g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke();
+  }
+}
+
+// ---------- tocar ----------
+let espera = 0;
+function avanca(dt) {
+  dt *= vel;
+  if (seq) { // preparação (como no jogo: começa em 35% e fica pronta em 0,16 s) → segura → golpe
+    if (seq.fase === 'prep') { seq.u = Math.min(1, seq.u + dt / 0.25); if (seq.u >= 1) { seq.fase = 'segura'; seq.t = 0.35; } }
+    else if (seq.fase === 'segura') { seq.t -= dt; if (seq.t <= 0) { seq.fase = 'golpe'; seq.faixa = 'golpe'; seq.u = 0; } }
+    else if (seq.fase === 'golpe') { seq.u = Math.min(1, seq.u + dt / CFG.swingTotal); if (seq.u >= 1) { seq.fase = 'fim'; seq.t = 0.5; } }
+    else { seq.t -= dt; if (seq.t <= 0) iniciaSeq(); }
+    u = seq.faixa === faixa ? seq.u : u;
+    return;
+  }
+  if (emCiclo()) { u = (u + dt / durFaixa()) % 1; return; } // repete sem pausa: o fim emenda no começo
+  if (espera > 0) { espera -= dt; if (espera <= 0) u = 0; return; }
+  u = Math.min(1, u + dt / durFaixa());
+  if (u >= 1) espera = 0.45; // pausa no fim antes de repetir
+}
+function iniciaSeq() { seq = { fase: 'prep', faixa: faixaPrep(), u: 0.35, t: 0 }; }
+function tocar() {
+  if (tocando) return parar();
+  tocando = true; ultimo = 0; espera = 0;
+  if (comPrep && faixa === 'golpe') iniciaSeq(); else { seq = null; if (u >= 1) u = 0; }
+  renderTransporte(); pede();
+}
+function parar() { if (!tocando) return; tocando = false; if (seq) { u = seq.faixa === faixa ? seq.u : 0; seq = null; } renderTransporte(); renderTL(); refreshPose(); pede(); }
+
+// ---------- linha do tempo ----------
+let tl = null, transp = null;
+function linhaDoTempo() {
+  const box = document.createElement('div');
+  transp = document.createElement('div'); transp.className = 'transporte';
+  tl = document.createElement('div'); tl.className = 'tl'; tl.setAttribute('aria-label', 'Linha do tempo: clique para ir a um instante, arraste os keyframes (losangos) para mudar o tempo deles');
+  let arr = null;
+  const uDe = e => { const r = tl.getBoundingClientRect(); return Math.max(0, Math.min(umax(), (e.clientX - r.left) / r.width)); };
+  tl.addEventListener('pointerdown', e => {
+    parar(); tl.setPointerCapture(e.pointerId);
+    const kb = e.target.closest('.key');
+    if (kb) { const i = +kb.dataset.i, k = keys()[i]; u = k.t; arr = { k, x0: e.clientX, move: false }; }
+    else { u = Math.round(uDe(e) * 200) / 200; arr = { scrub: true }; }
+    renderTL(); refreshPose(); pede();
+  });
+  tl.addEventListener('pointermove', e => {
+    if (!arr) return;
+    if (arr.scrub) { u = Math.round(uDe(e) * 200) / 200; renderTL(); refreshPose(); pede(); return; }
+    if (!arr.move && Math.abs(e.clientX - arr.x0) < 4) return;
+    arr.move = true;
+    const k = keys(), i = k.indexOf(arr.k);
+    const lo = i > 0 ? k[i - 1].t + EPS * 1.5 : 0, hi = i < k.length - 1 ? k[i + 1].t - EPS * 1.5 : umax();
+    arr.k.t = Math.round(Math.max(lo, Math.min(hi, uDe(e))) * 200) / 200; u = arr.k.t;
+    changed();
+  });
+  const solta = () => { arr = null; };
+  tl.addEventListener('pointerup', solta); tl.addEventListener('pointercancel', solta);
+  tl.addEventListener('dblclick', e => { if (e.target.closest('.key')) return; u = Math.round(uDe(e) * 200) / 200; garanteKey(); changed(); });
+  box.append(transp, tl);
+  renderTransporte(); renderTL();
+  return box;
+}
+function renderTransporte() {
+  if (!transp) return;
+  transp.innerHTML = '';
+  const b = (t, f, title) => { const x = button(t, f); if (title) x.title = title; transp.append(x); return x; };
+  b('⏮', () => irKey(-1), 'Keyframe anterior (Shift + ←)');
+  b(tocando ? '⏸ Pausar' : '▶ Tocar', tocar, 'Tocar / pausar (espaço)').className = tocando ? '' : 'primary';
+  b('⏭', () => irKey(1), 'Próximo keyframe (Shift + →)');
+  b('＋ Keyframe', () => { parar(); garanteKey(); changed(); }, 'Cria um keyframe neste instante (K)');
+  const ap = b('Apagar keyframe', apagaKey, 'Apaga o keyframe deste instante (Delete)'); ap.className = 'danger'; ap.disabled = keyEm(u) < 0 || keys().length <= 1;
+  const vs = select([['1', 'Velocidade 100%'], ['0.5', '50%'], ['0.25', '25%'], ['0.1', '10%']], String(vel), v => { vel = +v; });
+  transp.append(vs);
+  if (faixa === 'golpe') transp.append(check('com a preparação', comPrep, v => { comPrep = v; if (tocando) { parar(); tocar(); } }));
+  const tm = document.createElement('span'); tm.className = 'tempo'; transp.append(tm);
+  posCabeca();
+}
+function renderTL() {
+  if (!tl) return;
+  tl.innerHTML = '';
+  if (faixa === 'golpe') {
+    const j = document.createElement('div'); j.className = 'janela'; j.style.left = '0'; j.style.width = (CFG.swingWindow / CFG.swingTotal * 100) + '%';
+    j.innerHTML = '<span>janela do toque na bola</span>'; tl.append(j);
+  } else if (!ehAnim()) {
+    const m = document.createElement('div'); m.className = 'marca'; m.style.left = '35%'; m.innerHTML = '<span>no jogo começa aqui</span>'; tl.append(m);
+  }
+  const rg = document.createElement('div'); rg.className = 'regua';
+  const emSeg = ehAnim() && ANIM[aid()][2] === 'ciclo';
+  for (const p of [0, 25, 50, 75, 100]) {
+    const s = document.createElement('span'); s.style.left = p + '%';
+    s.textContent = faixa === 'golpe' ? `${Math.round(p / 100 * CFG.swingTotal * 1000)} ms`
+      : emSeg ? (p === 100 ? 'volta ao começo' : `${(p / 100 * durFaixa()).toFixed(2).replace('.', ',')} s`)
+      : ehAnim() ? (p === 100 ? (emCiclo() ? 'volta ao começo' : 'fim') : p + '%')
+      : (p === 100 ? 'pronto' : p + '%');
+    rg.append(s);
+  }
+  tl.append(rg);
+  const sel = keyEm(u);
+  keys().forEach((k, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'key'; b.dataset.i = i;
+    b.style.left = (k.t * 100) + '%'; b.setAttribute('aria-pressed', String(i === sel)); b.title = `Keyframe em ${Math.round(k.t * 1000) / 10}%`;
+    tl.append(b);
+  });
+  const c = document.createElement('div'); c.className = 'cabeca'; tl.append(c);
+  posCabeca();
+  const ap = transp && [...transp.querySelectorAll('button')].find(x => x.textContent === 'Apagar keyframe');
+  if (ap) ap.disabled = sel < 0 || keys().length <= 1;
+}
+function posCabeca() {
+  if (!tl) return;
+  const c = tl.querySelector('.cabeca'), uu = seq ? (seq.faixa === faixa ? seq.u : u) : u;
+  if (c) c.style.left = (uu * 100) + '%';
+  const tm = transp && transp.querySelector('.tempo');
+  if (tm) tm.textContent = seq ? (seq.faixa === 'golpe' ? `golpe ${Math.round(seq.u * 100)}%` : `preparação ${Math.round(seq.u * 100)}%`)
+    : faixa === 'golpe' ? `${(Math.round(u * 1000) / 10).toFixed(1)}% · ${Math.round(u * CFG.swingTotal * 1000)} ms`
+    : ehAnim() && ANIM[aid()][2] === 'ciclo' ? `${(Math.round(u * 1000) / 10).toFixed(1)}% · ${(u * durFaixa()).toFixed(2).replace('.', ',')} s` : `${(Math.round(u * 1000) / 10).toFixed(1)}%`;
+}
+function irKey(d) {
+  parar();
+  const k = keys(); if (!k.length) return;
+  const alvo = d < 0 ? [...k].reverse().find(x => x.t < u - EPS) : k.find(x => x.t > u + EPS);
+  u = alvo ? alvo.t : (d < 0 ? k[0].t : k[k.length - 1].t);
+  renderTL(); refreshPose(); pede();
+}
+function apagaKey() {
+  parar();
+  const i = keyEm(u), k = keys(); if (i < 0 || k.length <= 1) return;
+  k.splice(i, 1); changed();
+}
+
+// ---------- pose do keyframe (controles) ----------
+let linhas = [], estado = null, rostoSel = null;
+let copiada = null;
+function painelPose() {
+  const card = document.createElement('section'); card.className = 'card pose';
+  card.innerHTML = '<div class="title-row"><h2>Pose</h2></div>';
+  estado = document.createElement('p'); estado.className = 'estado'; card.append(estado);
+  linhas = [];
+  let grupo = '';
+  for (const c of CAMPOS) {
+    if (c[2] !== grupo) { grupo = c[2]; const h = document.createElement('h4'); h.textContent = grupo; card.append(h); }
+    const r = document.createElement('div'); r.className = 'campo';
+    const id = 'c-' + c[0].replace('.', '-');
+    const l = document.createElement('label'); l.htmlFor = id; l.textContent = c[1]; l.title = c[1];
+    const rg = document.createElement('input'); rg.type = 'range'; rg.min = c[4]; rg.max = c[5]; rg.step = c[3] === 'px' ? 0.5 : 1; rg.id = id;
+    const n = document.createElement('input'); n.type = 'number'; n.min = c[4]; n.max = c[5]; n.step = rg.step; n.setAttribute('aria-label', c[2] + ' ' + c[1]);
+    const un = document.createElement('span'); un.textContent = c[3];
+    const muda = v => { if (!isFinite(v)) return; parar(); const i = garanteKey(); gravarCampo(keys()[i], c[0], limita(c[0], v)); changed(); };
+    rg.oninput = () => muda(+rg.value);
+    n.oninput = () => { if (n.value !== '' && n.value !== '-') muda(+n.value); };
+    r.append(l, rg, n, un); card.append(r);
+    linhas.push(() => { const v = valorAgora(c[0]); rg.value = v; if (document.activeElement !== n) n.value = v; });
+  }
+  const h = document.createElement('h4'); h.textContent = 'Rosto'; card.append(h);
+  rostoSel = select(ROSTOS, 'smile', v => { parar(); const i = garanteKey(); keys()[i].face = v; changed(); });
+  rostoSel.setAttribute('aria-label', 'Rosto a partir deste keyframe');
+  const rr = document.createElement('div'); rr.className = 'inline'; rr.append(rostoSel);
+  const rh = document.createElement('span'); rh.className = 'hint'; rh.textContent = 'vale deste keyframe até o próximo'; rr.append(rh);
+  card.append(rr);
+  const ac = document.createElement('div'); ac.className = 'acoes';
+  ac.append(
+    button('Copiar pose', () => { copiada = poseParaKey(poseEm(u), 0); refreshPose(); }),
+    button('Colar pose', () => { if (!copiada) return; parar(); const i = garanteKey(), t = keys()[i].t; keys()[i] = { ...clone(copiada), t }; changed(); }),
+    button('Espelhar (troca frente ↔ trás)', () => {
+      parar(); const i = garanteKey(), k = keys()[i];
+      [k.legF, k.legB] = [k.legB, k.legF]; [k.armF, k.armB] = [k.armB, k.armF]; changed();
+    }),
+  );
+  card.append(ac);
+  refreshPose();
+  return card;
+}
+function valorAgora(campo) {
+  const i = keyEm(u);
+  if (i >= 0) return lerCampo(keys()[i], campo);
+  return lerCampo(poseParaKey(poseEm(u), u), campo);
+}
+function refreshPose() {
+  if (!estado) return;
+  for (const f of linhas) f();
+  const i = keyEm(u);
+  estado.className = 'estado ' + (i >= 0 ? 'no-key' : 'livre');
+  estado.textContent = i >= 0 ? `Keyframe ${i + 1} de ${keys().length} (em ${Math.round(keys()[i].t * 1000) / 10}%)`
+    : 'Entre keyframes: mexer numa junta ou num controle cria um keyframe aqui.';
+  if (rostoSel) rostoSel.value = i >= 0 ? (keys()[i].face || 'smile') : (poseEm(u).face || 'smile');
+  const cp = estado.parentElement && [...estado.parentElement.querySelectorAll('button')].find(x => x.textContent === 'Colar pose');
+  if (cp) cp.disabled = !copiada;
+}
+
+// ---------- tela ----------
+const ed = document.getElementById('editor');
+function render() {
+  parar(); drag = null; hover = null; tl = null; transp = null; estado = null; st = null;
+  renderNav();
+  ed.innerHTML = '';
+  if (cur === 'opcoes') {
+    const c = document.createElement('section'); c.className = 'card';
+    c.innerHTML = '<div class="title-row"><h2>Opções</h2></div>';
+    c.append(check('Keyframes ligados (desligado: o jogo volta às fórmulas originais dos golpes e das animações, sem apagar os keyframes)', data.ligado !== false, v => { data.ligado = v; changed(); }));
+    const h = document.createElement('p'); h.className = 'hint';
+    h.innerHTML = 'Os keyframes (golpes e animações) ficam em <code>src/data/golpes-poses.js</code> e valem para todos os atletas e estilos de arte. A duração do golpe (' + Math.round(CFG.swingTotal * 1000) + ' ms) e a janela do toque ficam em <code>src/config.js</code>.';
+    c.append(h); ed.append(c);
+    return;
+  }
+  const head = document.createElement('section'); head.className = 'card';
+  if (ehAnim()) {
+    head.innerHTML = `<div class="title-row"><h2>${esc(nomeDe(cur))}</h2></div><p class="hint">${esc(ONDE[aid()] || '')}${emCiclo() ? ' O fim emenda no começo.' : ''}</p>`;
+  } else {
+    const us = usadoPor(cur);
+    head.innerHTML = `<div class="title-row"><h2>${esc(NOME[cur])}</h2></div><p class="hint">${us.length ? 'Usado por: ' + esc(us.join(' · ')) : 'Nenhum golpe usa este movimento no momento.'}</p>`;
+    const fx = document.createElement('div'); fx.className = 'faixas';
+    for (const [id, n] of FAIXAS(cur)) {
+      const b = button(n, () => { if (faixa !== id) { faixa = id; u = 0; render(); } });
+      b.setAttribute('aria-pressed', String(id === faixa)); fx.append(b);
+    }
+    head.append(fx);
+  }
+  const op = document.createElement('div'); op.className = 'opcoes';
+  const lb = (t, el) => { const l = document.createElement('label'); l.className = 'switch'; l.append(document.createTextNode(t), el); return l; };
+  const atl = Object.values(CHARACTERS).filter(c => c && c.id && c.name && !c.custom).map(c => [c.id, c.name]);
+  op.append(
+    lb('Atleta', select(atl, atleta, v => { atleta = v; pede(); })),
+    lb('Estilo', select([['colagem', 'Colagem'], ['pincel', 'Pincel']], estilo, v => { estilo = v; pede(); })),
+    lb('Curva', select([['suave', 'Suave'], ['linear', 'Linear']], curva(), v => { G().curva = v; changed(); })),
+    check('Fantasmas (keyframes vizinhos)', verFant, v => { verFant = v; pede(); }),
+    check('Original (azul)', verOrig, v => { verOrig = v; pede(); }),
+    check('Esqueleto', verEsq, v => { verEsq = v; pede(); }),
+  );
+  if (ehAnim() && ANIM[aid()][2] === 'ciclo') {
+    const n = document.createElement('input'); n.type = 'number'; n.min = 0.1; n.max = 10; n.step = 0.05; n.style.width = '72px';
+    n.value = Math.round(durFaixa() * 100) / 100; n.setAttribute('aria-label', 'Duração de uma volta em segundos');
+    n.onchange = () => { const v = +n.value; if (!(v >= 0.1 && v <= 10)) { n.value = Math.round(durFaixa() * 100) / 100; return; } G().duracao = v; changed(); };
+    op.append(lb('Uma volta (s)', n));
+  }
+  const volta = button(ehAnim() ? 'Voltar esta animação ao original' : 'Voltar este golpe ao original', () => {
+    if (ehAnim()) {
+      if (!confirm(`Voltar a animação "${nomeDe(cur)}" ao original do jogo, de antes dos keyframes?`)) return;
+      const a = ANIM[aid()];
+      data.animacoes[aid()] = { curva: 'suave', ...(a[2] === 'ciclo' ? { duracao: Math.round(a[3] * 1000) / 1000 } : {}), keys: animOriginalKeys(cur) };
+      u = 0; changed(); render(); return;
+    }
+    if (!confirm(`Voltar o movimento de ${NOME[cur]} (golpe e preparação) ao original do jogo, de antes dos keyframes?`)) return;
+    const g = { curva: 'suave', golpe: ajustarKeys(t => original(cur, 'golpe', t)), prep: ajustarKeys(t => original(cur, 'prep', t)) };
+    if (cur === 'shark') g.prepAr = ajustarKeys(t => original(cur, 'prepAr', t));
+    data.golpes[cur] = g; u = 0; changed(); render();
+  }, 'danger');
+  op.append(volta);
+  head.append(op);
+  ed.append(head);
+
+  const est = document.createElement('div'); est.className = 'estudio';
+  const card = document.createElement('section'); card.className = 'card';
+  card.append(...palco(), linhaDoTempo());
+  const at = document.createElement('p'); at.className = 'atalhos';
+  at.innerHTML = '<kbd>espaço</kbd> tocar · <kbd>←</kbd><kbd>→</kbd> andar 1% · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> keyframe anterior/próximo · <kbd>K</kbd> criar keyframe · <kbd>Delete</kbd> apagar · <kbd>Ctrl</kbd>+<kbd>Z</kbd> desfazer · clique duplo na linha do tempo cria keyframe · Shift + arrastar o quadril gira o corpo';
+  card.append(at);
+  est.append(card, painelPose());
+  ed.append(est);
+  pede();
+}
+
+// atalhos de teclado (fora dos campos de texto)
+addEventListener('keydown', e => {
+  if (cur === 'opcoes' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (tag === 'INPUT' && document.activeElement.type === 'number' || tag === 'TEXTAREA') return;
+  if (tag === 'SELECT' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown')) return;
+  if (tag === 'INPUT' && document.activeElement.type === 'range' && e.key.startsWith('Arrow')) return;
+  if (e.key === ' ') { e.preventDefault(); if (tag === 'BUTTON' || tag === 'INPUT') document.activeElement.blur(); tocar(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault(); const d = e.key === 'ArrowLeft' ? -1 : 1;
+    if (e.shiftKey) irKey(d); else { parar(); u = Math.max(0, Math.min(umax(), Math.round((u + d * 0.01) * 200) / 200)); renderTL(); refreshPose(); pede(); }
+  }
+  else if (e.key === 'k' || e.key === 'K') { parar(); garanteKey(); changed(); }
+  else if (e.key === 'Delete') { apagaKey(); }
+});
+
+sync();
+render();
+// para testes (console)
+window.__mov = {
+  get data() { return data; }, render, get u() { return u; }, set u(v) { u = v; renderTL(); refreshPose(); pede(); },
+  alcas: () => { if (!st || !st.sk) return []; const r = st.alcas.getBoundingClientRect(); return alcas(st.sk).map(p => { const q = naTela(st.m, p[2]); return [p[0], r.left + q.x * r.width / O, r.top + q.y * r.height / O]; }); },
+};
+</script>
+</body>
+</html>

@@ -42,7 +42,7 @@ import BANNERS from '../src/data/banners.js';
 import BRANDS from '../src/data/brands.js';
 import { bannerSizes, boardSpots, spreadBrands } from '../src/scene/ads.js';
 import { drawBrandStrip, drawBrandFlag, onLogoImage, BRAND_FONTS } from '../src/art/logos.js';
-import { clone, saver, row, select, button } from './editores.js';
+import { clone, saver, row, select, button, check } from './editores.js';
 
 const original = JSON.stringify(BANNERS);
 let data = clone(BANNERS);
@@ -118,7 +118,7 @@ function sideView(part, onDrag) {
     // a peça, com o desenho da marca
     const t = document.createElement('canvas'); t.width = part.W; t.height = Math.max(16, Math.round(part.W * G.sz.h / G.sz.w));
     const b = brand();
-    if (b) (part.kind === 'flag' ? drawBrandFlag : drawBrandStrip)(t.getContext('2d'), b, t.width, t.height, part.kind === 'banner' ? { border: false } : undefined);
+    if (b) (part.kind === 'flag' ? drawBrandFlag : drawBrandStrip)(t.getContext('2d'), b, t.width, t.height, part.kind === 'banner' ? { border: false } : part.kind === 'flag' ? { soLogo: data.bandeira.soLogo !== false } : undefined);
     g.drawImage(t, G.x0, G.yTop, G.x1 - G.x0, G.yBot - G.yTop);
     // bordas que se arrastam
     g.strokeStyle = '#ff7a1a'; g.lineWidth = 5;
@@ -193,7 +193,8 @@ function render() {
     const sv = sideView(part, (f, v) => { const fd = part.fields.find(x => x[0] === f); data[part.key][f] = +(Math.round(Math.max(fd[2], Math.min(fd[3], v)) / fd[4]) * fd[4]).toFixed(2); changed(); });
     card.append(sv.c); redraws.push(sv.draw);
     for (const fd of part.fields) { const x = sizeCtl(part, fd, changed); ctls.push(x); card.append(row(fd[1], x.box)); }
-    card.append(button('Voltar ao tamanho original', () => { data[part.key] = { ...DEF[part.key] }; changed(); }));
+    if (part.key === 'bandeira') card.append(row('Desenho', check('Só a logo (sem o nome da marca)', data.bandeira.soLogo !== false, v => { data.bandeira.soLogo = v; changed(); })));
+    card.append(button('Voltar ao tamanho original', () => { data[part.key] = { ...DEF[part.key], ...(part.key === 'bandeira' ? { soLogo: data.bandeira.soLogo } : {}) }; changed(); }));
     if (part.key === 'placa') {
       const ct = document.createElement('p'); ct.className = 'conta';
       redraws.push(() => { ct.textContent = `Cabem ${boardSpots(bannerSizes(data).board).length} placas em volta da quadra.`; });

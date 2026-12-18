@@ -56,9 +56,12 @@ export class CameraRig {
 
   // opts: { id, homeSide, ball, follow, shake }
   update(dt, { id, homeSide = -1, ball, follow = false, shake = 0 }) {
-    const def = cameras.get(id) || cameras.get(DEFAULT_CAMERA);
+    let def = cameras.get(id) || cameras.get(DEFAULT_CAMERA);
+    // 5.0: ajuste da arena (Modo Evento: altura da câmera e do olhar, src/data/evento.js → cameras)
+    const aj = CameraRig.ajuste;
+    if (aj) def = { ...def, position: [def.position[0], aj.altura, def.position[2]], target: [def.target[0], aj.olhar, def.target[2]] };
     const goal = orbitOf(def, homeSide);
-    const key = `${def.id}:${def.anchor === 'home' ? homeSide : 0}`;
+    const key = `${def.id}:${def.anchor === 'home' ? homeSide : 0}${aj ? `:${aj.altura}:${aj.olhar}` : ''}`;
     if (key !== this.key) {
       if (this.pose && this.key !== null) { this.from = this.pose; this.t = 0; } else this.t = 1;
       this.key = key;
@@ -137,3 +140,6 @@ export class CameraRig {
     return Math.abs(d) < 0.08 ? 0 : Math.sign(d);
   }
 }
+// 5.0: ajuste da câmera pela arena da partida ({ altura, olhar } em m, ou null), posto em newMatch (main.js)
+CameraRig.ajuste = null;
+

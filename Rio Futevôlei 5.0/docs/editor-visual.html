@@ -246,6 +246,10 @@ function partRecorte() {
       row('Pontinhos (tamanho)', slider(H.tamanho, v => H.tamanho = v, { min: 2, max: 12, step: 0.5, unit: 'px' })),
       row('Fibra do papel', slider(data.granuladoAtleta, v => data.granuladoAtleta = v, { min: 0, max: 2, step: 0.05 })),
     )),
+    // 5.0: o acabamento dos atletas (borda, sombra, pontinhos, fibra, foto e estampa gasta) feito na placa de vídeo
+    card('Desempenho', fields(
+      row('Acabamento na placa de vídeo', check('Ligado', data.acabamentoNaPlaca !== false, v => { data.acabamentoNaPlaca = v; changed(); })),
+    ), hint('Ligado, o recorte dos atletas na quadra é feito pela placa de vídeo: mesmo visual e o jogo fica fluido. Desligado, volta o jeito antigo (tudo desenhado no canvas, mais pesado). Recarregue o jogo depois de gravar.')),
   ];
 }
 function partCaricatura() {

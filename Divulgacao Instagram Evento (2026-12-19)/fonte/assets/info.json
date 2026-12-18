@@ -1,0 +1,90 @@
+{
+ "atletas": [
+  {
+   "id": "giulia",
+   "nome": "Giulia",
+   "especialOriginal": "bicicleta"
+  },
+  {
+   "id": "tom",
+   "nome": "Tom",
+   "especialOriginal": "pingoOmbro"
+  },
+  {
+   "id": "zefa",
+   "nome": "Zefa",
+   "especialOriginal": "meiaBicicleta"
+  },
+  {
+   "id": "nando",
+   "nome": "Nando Nogueira",
+   "especialOriginal": "pingoPipoca"
+  }
+ ],
+ "golpesPorAnim": {
+  "chest": [
+   "Domínio de peito"
+  ],
+  "poke": [
+   "Domínio de pé",
+   "Na fita!",
+   "Pingo",
+   "BICO!",
+   "BONDINHO!",
+   "TOQUE DE CLASSE!"
+  ],
+  "header": [
+   "Cabeça",
+   "Ataque de segunda!",
+   "Levantada de cabeça",
+   "Cabeçada"
+  ],
+  "shark": [
+   "Shark (bloqueio)",
+   "Shark Attack!",
+   "SHARK ATTACK SUPREMO!",
+   "PEDRADA DO LEME!",
+   "PEDRA DO PONTAL!",
+   "ATERRO SUPREMO!"
+  ],
+  "shoulder": [
+   "Passe de ombro",
+   "PINGO ENVENENADO!"
+  ],
+  "kick": [
+   "Chute colocado",
+   "Saque forte",
+   "Saque viagem"
+  ],
+  "slide": [
+   "Carrinho!"
+  ],
+  "bicicleta": [
+   "MEIA BICICLETA!",
+   "ONDA DA BARRA!",
+   "ASA-DELTA!",
+   "MARÉ DA BAÍA!"
+  ],
+  "meia": [
+   "BICICLETA!",
+   "PÔR DO SOL DE IPANEMA!",
+   "RASTEIRA DA FREGUESIA!"
+  ],
+  "sarrada": [
+   "SARRADA!"
+  ],
+  "escorpiao": [
+   "ESCORPIÃO!"
+  ]
+ },
+ "especiais": {
+  "bicicleta": "Meia Bicicleta",
+  "meiaBicicleta": "Bicicleta",
+  "sarrada": "Sarrada",
+  "sharkSupremo": "Shark Attack Supremo",
+  "pingoOmbro": "Pingo Envenenado",
+  "pingoPipoca": "Bico",
+  "escorpiao": "Escorpião",
+  "naFita": "LOB"
+ }
+}

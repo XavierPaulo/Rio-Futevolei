@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de Arena 5.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../vendor/fonts/fonts.css">
+<link rel="stylesheet" href="editores.css">
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js" } }</script>
+<style>
+/* 5.0: tela inteira, sem rolagem — painel da peça à esquerda, as duas vistas à direita */
+html, body { height: 100%; overflow: hidden; }
+.tela { height: 100vh; box-sizing: border-box; padding: 12px 16px; display: grid; grid-template-rows: auto 1fr; gap: 10px; }
+header h1 { font-size: 26px; margin: 2px 0 0; }
+header .kicker { margin: 2px 0 0; font-size: 14px; }
+.corpo { min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 12px; }
+.painel { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+.painel .card { padding: 10px 12px; margin: 0; }
+.painel h4 { margin: 0 0 6px; }
+.painel select { width: 100%; }
+.campo { display: grid; grid-template-columns: 92px 1fr 74px; gap: 6px; align-items: center; margin: 4px 0; font-size: 14px; font-weight: 800; }
+.campo input[type=range] { width: 100%; min-width: 0; }
+.campo input[type=number] { width: 100%; box-sizing: border-box; padding: 4px 6px; }
+.botoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.vistas { min-height: 0; position: relative; }
+#cena { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.rot { position: absolute; font: 900 14px var(--body); color: #10233d; background: rgba(255,255,255,.8); border-radius: 8px; padding: 2px 8px; pointer-events: none; }
+#sob { position: absolute; }
+.hint { font-size: 14px; margin: 4px 0 0; }
+.removida { color: var(--warn); font-weight: 900; }
+/* 5.2: cores das cadeiras de praia */
+.cores6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.cores6 input, .cad2 input[type=color] { width: 100%; height: 30px; padding: 0; border: 2px solid #10233d33; border-radius: 6px; cursor: pointer; }
+.cad2 { display: grid; grid-template-columns: auto 1fr auto 1fr auto 56px; gap: 6px; align-items: center; margin-top: 6px; font-size: 14px; font-weight: 800; }
+.cad2 input[type=number] { width: 100%; box-sizing: border-box; padding: 4px; }
+</style>
+</head>
+<body>
+<div class="tela">
+  <header>
+    <div>
+      <a class="back" href="index.html">← Editores</a>
+      <h1>Editor de <span>Arena</span> 5.0 · Urca 2</h1>
+      <p class="kicker">Mova, gire, mude o tamanho, remova ou acrescente as peças do cenário (a quadra fica como está). Grave e recarregue o jogo para ver.</p>
+    </div>
+    <div class="tools">
+      <span class="status" id="status"><i></i><span>carregando…</span></span>
+      <button id="undo" type="button" disabled>Desfazer tudo</button>
+      <button id="save" class="primary" type="button" disabled>Gravar no jogo</button>
+    </div>
+  </header>
+  <div class="corpo">
+    <div class="painel">
+      <section class="card">
+        <h4>Peça</h4>
+        <select id="escolha" aria-label="Peça escolhida"></select>
+        <div id="props"></div>
+      </section>
+      <section class="card">
+        <h4>Acrescentar</h4>
+        <div class="botoes"><select id="tipo" aria-label="Tipo de peça para acrescentar" style="flex:1"></select><button id="add" type="button">+ Acrescentar</button></div>
+        <p class="hint">A peça nova aparece no meio da vista de cima; depois é só arrastar.</p>
+      </section>
+      <section class="card">
+        <h4>Cadeiras de praia · 6 cores da lona (todas as arenas)</h4>
+        <div class="cores6" id="cadCores"></div>
+        <div class="cad2">Madeira<input type="color" id="cadMadeira" aria-label="Cor da madeira">Creme<input type="color" id="cadCreme" aria-label="Cor da listra clara">Listras<input type="number" id="cadListras" min="2" max="20" step="1" aria-label="Quantidade de listras"></div>
+        <div class="botoes"><button id="cadVer" type="button">Mostrar uma cadeira</button><button id="cadPadrao" type="button">Cores de sempre</button></div>
+      </section>
+      <section class="card">
+        <p class="hint" id="ajuda">Clique numa peça para escolher e arraste para mover (nas duas vistas). Vista de cima: arraste o chão vazio para andar e use a roda do mouse para aproximar. Setas do teclado: move 0,5 m (com Shift, 5 m). A câmera é a do Modo Evento na Urca 2.</p>
+      </section>
+    </div>
+    <div class="vistas">
+      <canvas id="cena"></canvas>
+      <span class="rot" id="rotCima">Vista de cima (o mar e a câmera do jogo embaixo)</span>
+      <span class="rot" id="rotCam">Vista da câmera do jogo</span>
+      <div id="sob"><p class="hint" id="info"></p></div>
+    </div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import ARENAS from '../src/data/arenas.js';
+import CAMERAS from '../src/data/cameras.js';
+import EV from '../src/data/evento.js';
+import { buildCopacabana } from '../src/scene/copacabana.js';
+import { clone, esc, makeId, saver, button } from './editores.js';
+
+const ARENA = 'urca2';
+const original = JSON.stringify(ARENAS);
+let data = clone(ARENAS);
+const D = () => { data[ARENA] ||= {}; data[ARENA].pecas ||= {}; data[ARENA].novos ||= []; return data[ARENA]; };
+let sel = null;
+
+const S = saver({
+  kind: 'arenas', original, get: () => data,
+  statusEl: document.getElementById('status'), saveBtn: document.getElementById('save'), undoBtn: document.getElementById('undo'),
+  onRestore: d => { data = d; arena.aplicaArena(data); render(); },
+  onUndo: () => { data = JSON.parse(original); arena.aplicaArena(data); render(); },
+});
+
+// ---------- cena: a arena de verdade, com as peças do jogo ----------
+const canvas = document.getElementById('cena');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setScissorTest(true);
+const scene = new THREE.Scene();
+const arena = buildCopacabana(scene);
+arena.setHood(ARENA);
+arena.aplicaArena(data);
+const nevoa = scene.fog;
+const pecas = () => arena.pecas(ARENA);
+window.__arena = { arena, THREE, dados: () => data }; // para testes no console
+
+// câmera do jogo (a do Modo Evento na Urca 2, se houver)
+const camJogo = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 1200);
+const cDef = CAMERAS.lateral, aj = (EV.cameras || {})[ARENA];
+const camPos = [cDef.position[0], aj ? +aj.altura : cDef.position[1], cDef.position[2]];
+const camAlvo = [cDef.target[0], aj ? +aj.olhar : cDef.target[1], cDef.target[2]];
+// vista de cima: ortográfica, o fundo da arena em cima e o mar embaixo
+const cima = { cx: 0, cz: -42, meia: 62 };
+const camCima = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2000);
+camCima.up.set(0, 0, -1);
+
+// vista de cima à esquerda (altura toda) e a câmera do jogo à direita, em 16:9, com o texto embaixo dela
+let W = 0, H = 0, R = null;
+function tamanhos() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (w !== W || h !== H) {
+    W = w; H = h; renderer.setSize(w, h, false);
+    const camW = Math.round(Math.min(W * 0.56, H * 16 / 9)), camH = Math.round(camW * 9 / 16);
+    R = [{ x: 0, y: 0, w: W - camW - 10, h: H }, { x: W - camW, y: 0, w: camW, h: camH }];
+    const pos = (el, r) => Object.assign(document.getElementById(el).style, { left: r.x + 8 + 'px', top: r.y + 8 + 'px' });
+    pos('rotCima', R[0]); pos('rotCam', R[1]);
+    Object.assign(document.getElementById('sob').style, { left: R[1].x + 'px', top: camH + 8 + 'px', width: camW + 'px' });
+  }
+  const a = R[1].w / R[1].h;
+  camJogo.aspect = a; camJogo.position.set(...camPos); camJogo.up.set(0, 1, 0); camJogo.lookAt(...camAlvo);
+  camJogo.fov = Math.max(cDef.fov, 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(cDef.minHFov) / 2) / a) * 180 / Math.PI);
+  camJogo.updateProjectionMatrix();
+  const ac = R[0].w / R[0].h;
+  camCima.left = -cima.meia * ac; camCima.right = cima.meia * ac; camCima.top = cima.meia; camCima.bottom = -cima.meia;
+  camCima.position.set(cima.cx, 600, cima.cz); camCima.lookAt(cima.cx, 0, cima.cz);
+  camCima.updateProjectionMatrix();
+}
+// qual vista está sob o ponteiro: 0 = de cima (esquerda), 1 = câmera (direita), -1 = nenhuma
+const vistaDe = e => {
+  const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  return R.findIndex(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+};
+function ndc(e, v) {
+  const r = canvas.getBoundingClientRect(), q = R[v];
+  return new THREE.Vector2(((e.clientX - r.left - q.x) / q.w) * 2 - 1, -((e.clientY - r.top - q.y) / q.h) * 2 + 1);
+}
+const ray = new THREE.Raycaster(), chao = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const camDe = v => v === 0 ? camCima : camJogo;
+const noChao = (e, v) => { ray.setFromCamera(ndc(e, v), camDe(v)); const p = new THREE.Vector3(); return ray.ray.intersectPlane(chao, p) ? p : null; };
+const visivel = o => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
+function pega(e, v) {
+  ray.setFromCamera(ndc(e, v), camDe(v));
+  const L = pecas(), objs = Object.values(L).filter(pc => pc.obj.visible && !pc.fixo).map(pc => pc.obj);
+  for (const h of ray.intersectObjects(objs, true)) {
+    if (!visivel(h.object)) continue;
+    for (let o = h.object; o; o = o.parent) if (o.userData.peca && L[o.userData.peca]) return o.userData.peca;
+  }
+  return null;
+}
+
+// ---------- valores das peças ----------
+const arred = v => Math.round(v * 10) / 10;
+const atual = id => { // o que vale agora: o dado gravado ou o lugar de sempre
+  const pc = pecas()[id]; if (!pc) return null;
+  const d = pc.novo ? D().novos.find(n => n.id === id) : D().pecas[id];
+  return { ...pc.base, removido: false, ...(d || {}) };
+};
+function muda(id, campos) {
+  const pc = pecas()[id]; if (!pc) return;
+  let d;
+  if (pc.novo) d = D().novos.find(n => n.id === id);
+  else d = D().pecas[id] ||= { x: arred(pc.base.x), z: arred(pc.base.z), y: arred(pc.base.y), giro: Math.round(pc.base.giro), escala: +pc.base.escala.toFixed(2) };
+  Object.assign(d, campos);
+  arena.aplicaPeca(ARENA, id, d);
+  S.dirty();
+}
+
+// ---------- arrastar ----------
+let drag = null;
+canvas.addEventListener('pointerdown', e => {
+  const v = vistaDe(e); if (v < 0) return;
+  const id = pega(e, v), g = noChao(e, v);
+  if (id && g) {
+    const a = atual(id);
+    sel = id; drag = { tipo: 'peca', v, id, dx: a.x - g.x, dz: a.z - g.z };
+    render();
+  } else if (v === 0) drag = { tipo: 'andar', x: e.clientX, y: e.clientY, cx: cima.cx, cz: cima.cz };
+  if (drag) try { canvas.setPointerCapture(e.pointerId); } catch { /* ponteiro de teste */ }
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drag) { const v = vistaDe(e); canvas.style.cursor = v < 0 ? 'default' : pega(e, v) ? 'grab' : v === 0 ? 'move' : 'default'; return; }
+  if (drag.tipo === 'andar') {
+    const k = (2 * cima.meia) / canvas.getBoundingClientRect().height;
+    cima.cx = drag.cx - (e.clientX - drag.x) * k; cima.cz = drag.cz - (e.clientY - drag.y) * k;
+    return;
+  }
+  const g = noChao(e, drag.v); if (!g) return;
+  muda(drag.id, { x: arred(g.x + drag.dx), z: arred(g.z + drag.dz) });
+  atualizaCampos();
+});
+const solta = () => { const era = drag && drag.tipo === 'peca'; drag = null; if (era) render(); };
+canvas.addEventListener('pointerup', solta);
+canvas.addEventListener('pointercancel', solta);
+canvas.addEventListener('wheel', e => {
+  if (vistaDe(e) !== 0) return;
+  e.preventDefault();
+  cima.meia = Math.max(10, Math.min(260, cima.meia * (e.deltaY > 0 ? 1.15 : 1 / 1.15)));
+}, { passive: false });
+addEventListener('keydown', e => {
+  if (!sel || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!k) return;
+  e.preventDefault();
+  const a = atual(sel), passo = e.shiftKey ? 5 : 0.5;
+  muda(sel, { x: arred(a.x + k[0] * passo), z: arred(a.z + k[1] * passo) });
+  atualizaCampos();
+});
+
+// ---------- desenho ----------
+const caixa = new THREE.Box3Helper(new THREE.Box3(), new THREE.Color('#ff3b6b'));
+caixa.material.depthTest = false; caixa.renderOrder = 999;
+scene.add(caixa);
+let tAnt = performance.now(), t = 0;
+function loop(now) {
+  const dt = Math.min(0.1, (now - tAnt) / 1000); tAnt = now; t += dt;
+  tamanhos();
+  arena.update(t, camJogo);
+  const pc = sel && pecas()[sel];
+  caixa.visible = !!(pc && pc.obj.visible);
+  if (caixa.visible) caixa.box.setFromObject(pc.obj);
+  const vp = q => { const y = H - q.y - q.h; renderer.setViewport(q.x, y, q.w, q.h); renderer.setScissor(q.x, y, q.w, q.h); };
+  // de cima: sem névoa, para ver tudo
+  scene.fog = null; vp(R[0]); renderer.render(scene, camCima);
+  scene.fog = nevoa; vp(R[1]); renderer.render(scene, camJogo);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---------- painel ----------
+const escolha = document.getElementById('escolha'), props = document.getElementById('props');
+let campos = {};
+function renderEscolha() {
+  const L = pecas(), grupos = {};
+  for (const pc of Object.values(L)) (grupos[pc.grupo || 'Outras'] ||= []).push(pc);
+  escolha.innerHTML = '<option value="">— escolha uma peça (ou clique nela) —</option>' + Object.entries(grupos).map(([g, ps]) =>
+    `<optgroup label="${esc(g)}">${ps.map(pc => `<option value="${esc(pc.id)}"${pc.id === sel ? ' selected' : ''}>${esc(pc.nome)}${atual(pc.id).removido ? ' (removida)' : ''}${!pc.novo && D().pecas[pc.id] && !atual(pc.id).removido ? ' ✎' : ''}</option>`).join('')}</optgroup>`).join('');
+}
+escolha.onchange = () => { sel = escolha.value || null; render(); };
+function campo(rot, k, min, max, step, dica) {
+  const box = document.createElement('div'); box.className = 'campo'; box.title = dica || '';
+  const l = document.createElement('span'); l.textContent = rot;
+  const r = document.createElement('input'); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.setAttribute('aria-label', rot);
+  const n = document.createElement('input'); n.type = 'number'; n.min = min; n.max = max; n.step = step; n.setAttribute('aria-label', rot);
+  const set = v => { v = Math.max(min, Math.min(max, +v || 0)); muda(sel, { [k]: +(+v).toFixed(2) }); r.value = n.value = v; };
+  r.oninput = () => set(r.value); n.onchange = () => set(n.value);
+  campos[k] = { r, n };
+  box.append(l, r, n);
+  return box;
+}
+function atualizaCampos() {
+  if (!sel) return;
+  const a = atual(sel);
+  for (const [k, { r, n }] of Object.entries(campos)) if (document.activeElement !== n) { r.value = a[k]; n.value = +(+a[k]).toFixed(2); }
+}
+function render() {
+  renderEscolha();
+  props.innerHTML = ''; campos = {};
+  const pc = sel && pecas()[sel];
+  const info = document.getElementById('info');
+  if (!pc) { props.innerHTML = '<p class="hint">Nenhuma peça escolhida.</p>'; info.textContent = ''; return; }
+  const a = atual(sel);
+  if (a.removido) {
+    const p = document.createElement('p'); p.className = 'hint removida'; p.textContent = 'Esta peça foi removida da arena.'; props.append(p);
+  }
+  if (pc.fixo) {
+    const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'O cabo vai sozinho da estação do Morro da Urca à do Pão de Açúcar: para mudar o caminho, mova o morro ou o Pão de Açúcar.'; props.append(p);
+  } else {
+    props.append(
+      campo('x (m)', 'x', -260, 260, 0.5, 'de um lado ao outro (rede em x = 0)'),
+      campo('z (m)', 'z', -320, 60, 0.5, 'do fundo (negativo) ao mar (positivo)'),
+      campo('Altura (m)', 'y', -20, 60, 0.1, 'acima da areia'),
+      campo('Giro (°)', 'giro', -180, 180, 1, 'girar em volta do meio da peça'),
+      campo('Tamanho', 'escala', 0.1, 4, 0.05, '1 = tamanho de sempre'),
+    );
+  }
+  const bt = document.createElement('div'); bt.className = 'botoes';
+  if (pc.novo) {
+    bt.append(button('Excluir esta peça', () => {
+      if (!confirm(`Excluir “${pc.nome}”? Ela foi acrescentada aqui e sai da arena.`)) return;
+      D().novos = D().novos.filter(n => n.id !== sel); sel = null; arena.aplicaArena(data); S.dirty(); render();
+    }, 'danger'));
+  } else {
+    bt.append(a.removido
+      ? button('Pôr de volta', () => { muda(sel, { removido: false }); render(); })
+      : button('Remover da arena', () => { muda(sel, { removido: true }); render(); }, 'danger'));
+    if (D().pecas[sel]) bt.append(button('Voltar ao lugar de sempre', () => { delete D().pecas[sel]; arena.aplicaPeca(ARENA, sel, null); S.dirty(); render(); }));
+  }
+  props.append(bt);
+  atualizaCampos();
+  info.textContent = `${pc.nome}${pc.compartilhada ? ' — também aparece nas outras arenas, mas o que mudar aqui vale só na Urca 2' : ''}${pc.novo ? ' — acrescentada' : ''}.`;
+}
+
+// acrescentar
+const tipo = document.getElementById('tipo');
+tipo.innerHTML = arena.fabricas().map(f => `<option value="${esc(f.tipo)}">${esc(f.nome)}</option>`).join('');
+document.getElementById('add').onclick = () => {
+  const f = arena.fabricas().find(f => f.tipo === tipo.value); if (!f) return;
+  const ids = Object.keys(pecas());
+  const id = 'novo-' + makeId(f.nome, ids);
+  const n = ids.filter(i => pecas()[i].tipo === f.tipo).length + 1;
+  D().novos.push({ id, tipo: f.tipo, nome: `${f.nome} — nova peça ${n}`, x: arred(cima.cx), z: arred(Math.min(-14, cima.cz)), y: 0, giro: 0, escala: 1 });
+  arena.aplicaArena(data);
+  sel = id; S.dirty(); render();
+};
+// 5.2: cadeiras de praia — 6 cores da lona, listra clara, madeira e número de listras (todas as arenas)
+const CAD_PADRAO = { madeira: '#d9a066', creme: '#fbf6e8', listras: 7, cores: ['#ff5a3c', '#1d5cff', '#19c26b', '#ff5fa2', '#ffd21a', '#3dd5ff'] };
+const cad = () => { data.cadeiras ||= clone(CAD_PADRAO); data.cadeiras.cores ||= [...CAD_PADRAO.cores]; return data.cadeiras; };
+const mudaCad = () => { arena.aplicaArena(data); S.dirty(); };
+const cadCores = document.getElementById('cadCores');
+cadCores.innerHTML = CAD_PADRAO.cores.map((_, k) => `<input type="color" data-k="${k}" aria-label="Cor ${k + 1} da lona" title="Cor ${k + 1}">`).join('');
+cadCores.oninput = e => { const k = +e.target.dataset.k; if (isNaN(k)) return; cad().cores[k] = e.target.value; mudaCad(); };
+document.getElementById('cadMadeira').oninput = e => { cad().madeira = e.target.value; mudaCad(); };
+document.getElementById('cadCreme').oninput = e => { cad().creme = e.target.value; mudaCad(); };
+document.getElementById('cadListras').onchange = e => { cad().listras = Math.max(2, Math.min(20, Math.round(+e.target.value || 7))); mudaCad(); renderCadeiras(); };
+document.getElementById('cadPadrao').onclick = () => { data.cadeiras = clone(CAD_PADRAO); mudaCad(); renderCadeiras(); };
+document.getElementById('cadVer').onclick = () => { const id = Object.keys(pecas()).find(i => i.startsWith('cadeira-') && !atual(i).removido); if (id) { sel = id; render(); } };
+function renderCadeiras() {
+  const c = { ...CAD_PADRAO, ...(data.cadeiras || {}) };
+  [...cadCores.children].forEach((el, k) => { el.value = (c.cores || [])[k] || CAD_PADRAO.cores[k]; });
+  document.getElementById('cadMadeira').value = c.madeira; document.getElementById('cadCreme').value = c.creme;
+  document.getElementById('cadListras').value = c.listras;
+}
+const renderPecas = render;
+render = () => { renderPecas(); renderCadeiras(); };
+render();
+</script>
+</body>
+</html>

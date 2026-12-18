@@ -46,7 +46,7 @@ export default {
       "dist": 6.3,
       "radius": 1.7,
       "angle": 36,
-      "model": "arrasto",
+      "model": "largadinha",
       "pace": "rapida",
       "reach": 1.2
     },

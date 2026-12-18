@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de Textos 5.0</title>
+<link rel="stylesheet" href="../vendor/fonts/fonts.css">
+<link rel="stylesheet" href="editores.css">
+<style>
+.bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px; }
+.bar .sep { width: 2px; align-self: stretch; background: var(--line); margin: 0 2px; }
+.bar button { min-width: 36px; padding: 5px 9px; }
+.bar input[type=color] { width: 32px; height: 30px; padding: 0; border: none; background: none; cursor: pointer; }
+.bar .lb { font: 900 12px var(--body); color: var(--muted); }
+.bar .who { font: 800 12px var(--body); color: var(--muted); margin-left: auto; max-width: 30ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx { display: grid; grid-template-columns: minmax(150px, 34%) minmax(0, 1fr); gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.tx:first-of-type { border-top: 0; }
+.tx .orig { font-size: 13px; color: var(--muted); font-weight: 700; word-break: break-word; }
+.tx .orig b { display: block; color: var(--fg); font-size: 12px; letter-spacing: .4px; }
+.tx .orig small { display: block; font-size: 12px; }
+.tx textarea { min-height: 38px; height: auto; }
+.tx.edited textarea { border-color: var(--zone); }
+.tx .pv { grid-column: 2; display: flex; align-items: center; gap: 8px; }
+.tx .pv[hidden] { display: none; }
+.tx .pv span.out { flex: 1; background: #1d1430; color: #fff7e6; border-radius: 8px; padding: 6px 10px; font: 800 16px 'Nunito', sans-serif; min-height: 20px; }
+.tx .pv button { padding: 3px 8px; font-size: 12px; }
+nav .it .cnt { color: var(--zone); font-weight: 900; }
+.search { width: 100%; }
+@media (max-width: 760px) { .tx { grid-template-columns: minmax(0, 1fr); } .tx .pv { grid-column: 1; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <a class="back" href="index.html">← Editores</a>
+      <h1>Editor de <span>Textos</span> 5.0</h1>
+      <p class="kicker">Todos os textos fixos do jogo, por tela: menus, partida, tutorial, campeonato e a narração e as falas do Modo História. Clique num texto, edite e formate o trecho selecionado (sem seleção, vale para o texto todo). Grave e recarregue o jogo.</p>
+    </div>
+    <div class="tools">
+      <span class="status" id="status"><i></i><span>carregando…</span></span>
+      <button id="undo" type="button" disabled>Desfazer tudo</button>
+      <button id="save" class="primary" type="button" disabled>Gravar no jogo</button>
+    </div>
+  </header>
+  <div class="main">
+    <nav id="nav"></nav>
+    <div class="editor">
+      <div class="bar" id="bar"></div>
+      <div id="editor" class="editor"></div>
+    </div>
+  </div>
+</div>
+<script type="module">
+import TEXTOS from '../src/data/textos.js';
+import P5 from '../src/data/partida5.js';
+import { formata, cssTextos } from '../src/textos.js';
+import { clone, saver, row, text, num, button, esc } from './editores.js';
+
+cssTextos(document);
+// o que este editor grava: os textos (src/data/textos.js) e as lições do Tutorial (src/data/partida5.js → tutorial)
+const start = { textos: clone(TEXTOS), tutorial: clone(P5.tutorial || { licoes: [], fim: {} }) };
+const original = JSON.stringify(start);
+let state = clone(start);
+const S = saver({
+  kind: 'textos', original, get: () => state,
+  statusEl: document.getElementById('status'), saveBtn: document.getElementById('save'), undoBtn: document.getElementById('undo'),
+  onRestore: d => { state = d; render(); },
+  onUndo: () => { state = JSON.parse(original); render(); },
+});
+const changed = () => { S.dirty(); renderNav(); };
+
+// gravar: as lições (se mudaram) no partida5.js — relido na hora, para não desfazer o que outro editor gravou —
+// e os textos no textos.js
+const saveBtn = document.getElementById('save');
+async function post(kind, data) {
+  const r = await fetch('/api/dados/' + kind, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: JSON.stringify(data, null, 2) }) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'erro');
+}
+saveBtn.onclick = async () => {
+  const st = document.getElementById('status');
+  st.className = 'status saving'; st.lastElementChild.textContent = 'gravando…'; saveBtn.disabled = true;
+  try {
+    if (JSON.stringify(state.tutorial) !== JSON.stringify(start.tutorial)) {
+      const fresh = (await import('../src/data/partida5.js?agora=' + Date.now())).default;
+      fresh.tutorial = state.tutorial;
+      await post('partida', fresh);
+    }
+    await post('textos', state.textos);
+    saveBtn.dataset.leaving = '1';
+    location.reload();
+  } catch (e) { st.className = 'status error'; st.lastElementChild.textContent = 'não gravou: ' + e.message; saveBtn.disabled = false; }
+};
+
+// ---------- itens editáveis ----------
+// cada item: { get(), set(v), original, label, sub }
+const TUT = 'tutorial';
+function tutorialItems() {
+  const T = state.tutorial, out = [];
+  (T.licoes || []).forEach((l, i) => {
+    out.push({ parte: 'Lições (também no editor da Partida → Tutorial)', label: `Lição ${i + 1} · título`, get: () => l.titulo, set: v => { l.titulo = v; }, original: start.tutorial.licoes?.[i]?.titulo ?? '', vars: '{A} {B} {C} {D} {L} {R} = botões' });
+    const dois = l.textoClassico != null || start.tutorial.licoes?.[i]?.textoClassico != null; // 5.0: texto diferente por modo de controle
+    out.push({ parte: 'Lições (também no editor da Partida → Tutorial)', label: `Lição ${i + 1} · texto${dois ? ' (modo Padrão)' : ''}`, get: () => l.texto, set: v => { l.texto = v; }, original: start.tutorial.licoes?.[i]?.texto ?? '', area: true, vars: '{A} {B} {C} {D} {L} {R} = botões' });
+    if (dois) out.push({ parte: 'Lições (também no editor da Partida → Tutorial)', label: `Lição ${i + 1} · texto (modo Clássico)`, get: () => l.textoClassico ?? '', set: v => { l.textoClassico = v; }, original: start.tutorial.licoes?.[i]?.textoClassico ?? '', area: true, vars: '{A} {B} {C} {D} {L} {R} = botões · só para quem joga no modo Clássico' });
+  });
+  if (T.fim) {
+    out.push({ parte: 'Fim do tutorial', label: 'Título', get: () => T.fim.titulo, set: v => { T.fim.titulo = v; }, original: start.tutorial.fim?.titulo ?? '' });
+    out.push({ parte: 'Fim do tutorial', label: 'Texto', get: () => T.fim.texto, set: v => { T.fim.texto = v; }, original: start.tutorial.fim?.texto ?? '', area: true });
+  }
+  return out;
+}
+function catalogItems(g) {
+  const out = [];
+  for (const p of g.partes) for (const it of p.itens) {
+    out.push({
+      parte: p.nome, label: it.quem || '', sub: it.onde && it.onde.length ? 'também em: ' + it.onde.join(', ') : '',
+      get: () => it.texto ?? it.original, set: v => { if (v === it.original) delete it.texto; else it.texto = v; },
+      original: it.original, area: it.original.length > 60,
+      vars: /\{\d+\}/.test(it.original) ? '{1}, {2}… = valores do jogo' : '',
+    });
+  }
+  return out;
+}
+const groupsList = () => {
+  const gs = state.textos.grupos.map(g => ({ id: g.id, nome: g.nome, items: () => catalogItems(g) }));
+  const i = gs.findIndex(g => g.id === 'tutorial');
+  const cat = i >= 0 ? gs[i] : null;
+  const tut = { id: TUT, nome: 'Tutorial', items: () => [...tutorialItems(), ...(cat ? cat.items() : [])] };
+  if (i >= 0) gs.splice(i, 1, tut); else gs.push(tut);
+  gs.push({ id: 'extras', nome: 'Outros textos (à mão)', items: () => [] });
+  gs.push({ id: 'estilos', nome: 'Estilos e fontes', items: () => [] });
+  return gs;
+};
+let cur = 'menus', query = '';
+
+// ---------- barra de formatação (vale para o último texto clicado) ----------
+let focused = null; // { ta, item, el }
+function wrapSel(open, close) {
+  if (!focused) { alert('Clique primeiro num texto.'); return; }
+  const { ta } = focused;
+  let a = ta.selectionStart, b = ta.selectionEnd;
+  if (a === b) { a = 0; b = ta.value.length; }
+  ta.value = ta.value.slice(0, a) + open + ta.value.slice(a, b) + close + ta.value.slice(b);
+  ta.focus(); ta.setSelectionRange(a + open.length, b + open.length);
+  ta.dispatchEvent(new Event('input'));
+}
+function clearSel() {
+  if (!focused) return;
+  const { ta } = focused;
+  let a = ta.selectionStart, b = ta.selectionEnd;
+  if (a === b) { a = 0; b = ta.value.length; }
+  const re = /\[\/?(b|i|u|s|sombra|cor|fonte|colorido)(=[^\]]*)?\]/gi;
+  ta.value = ta.value.slice(0, a) + ta.value.slice(a, b).replace(re, '') + ta.value.slice(b);
+  ta.dispatchEvent(new Event('input'));
+}
+function renderBar() {
+  const bar = document.getElementById('bar'); bar.innerHTML = '';
+  const B = (lbl, title, fn, style = '') => { const b = button(lbl, fn); b.title = title; if (style) b.style.cssText = style; b.onmousedown = e => e.preventDefault(); return b; };
+  const sep = () => { const s = document.createElement('span'); s.className = 'sep'; return s; };
+  const lb = t => { const s = document.createElement('span'); s.className = 'lb'; s.textContent = t; return s; };
+  const pick = (v) => { const i = document.createElement('input'); i.type = 'color'; i.value = v; return i; };
+  const cor = pick('#ffcf2e'), c1 = pick('#ff3d6e'), c2 = pick('#3dd5ff'), sc = pick((state.textos.estilos?.sombra?.cor) || '#000000');
+  const font = document.createElement('select');
+  for (const f of state.textos.fontes || []) { const o = new Option(f, f); o.style.fontFamily = `'${f}'`; font.add(o); }
+  font.style.fontFamily = `'${font.value}'`; font.onchange = () => { font.style.fontFamily = `'${font.value}'`; };
+  const who = document.createElement('span'); who.className = 'who'; who.id = 'barwho';
+  who.textContent = focused ? 'editando: ' + focused.ta.dataset.name : 'clique num texto para formatar';
+  bar.append(
+    B('N', 'Negrito', () => wrapSel('[b]', '[/b]'), 'font-weight:900'),
+    B('I', 'Itálico', () => wrapSel('[i]', '[/i]'), 'font-style:italic'),
+    B('S', 'Sublinhado', () => wrapSel('[u]', '[/u]'), 'text-decoration:underline'),
+    B('T', 'Tachado', () => wrapSel('[s]', '[/s]'), 'text-decoration:line-through'),
+    sep(), sc, B('Sombra', 'Sombra (na cor ao lado; a padrão fica em Estilos e fontes)', () => wrapSel(sc.value.toLowerCase() === (state.textos.estilos?.sombra?.cor || '#000000').toLowerCase() ? '[sombra]' : `[sombra=${sc.value}]`, '[/sombra]'), 'text-shadow:1px 1px 0 #0006'),
+    sep(), cor, B('Cor', 'Cor do texto', () => wrapSel(`[cor=${cor.value}]`, '[/cor]')),
+    sep(), font, B('Fonte', 'Fonte do trecho (ou da fala toda, sem seleção)', () => wrapSel(`[fonte=${font.value}]`, '[/fonte]')),
+    sep(), lb('Colorido'), c1, c2, B('✦ Colorido', 'Degradê das duas cores em movimento', () => wrapSel(`[colorido=${c1.value},${c2.value}]`, '[/colorido]')),
+    sep(), B('Limpar', 'Tira a formatação do trecho (ou do texto todo)', clearSel),
+    who,
+  );
+}
+
+// ---------- lista de grupos ----------
+function renderNav() {
+  const nav = document.getElementById('nav'); nav.innerHTML = '';
+  const s = document.createElement('input'); s.type = 'text'; s.className = 'search'; s.placeholder = 'Buscar texto…'; s.value = query;
+  s.oninput = () => { query = s.value; renderEditor(); };
+  nav.append(s);
+  const h = document.createElement('h3'); h.textContent = 'Telas'; nav.append(h);
+  for (const g of groupsList()) {
+    const its = g.items();
+    const ed = its.filter(it => (it.get() ?? '') !== it.original).length + (g.id === 'extras' ? state.textos.extras.length : 0);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'it';
+    b.setAttribute('aria-current', String(g.id === cur && !query));
+    b.innerHTML = `<span class="nm">${esc(g.nome)}</span><small>${ed ? `<span class="cnt">${ed} editado${ed > 1 ? 's' : ''}</span> · ` : ''}${its.length || ''}</small>`;
+    b.onclick = () => { cur = g.id; query = ''; renderNav(); renderEditor(); scrollTo(0, 0); };
+    nav.append(b);
+  }
+}
+
+// ---------- textos ----------
+function itemEl(it) {
+  const box = document.createElement('div'); box.className = 'tx';
+  const o = document.createElement('div'); o.className = 'orig';
+  o.innerHTML = `${it.label ? `<b>${esc(it.label)}</b>` : ''}${esc(it.original)}${it.vars ? `<small>${esc(it.vars)}</small>` : ''}${it.sub ? `<small>${esc(it.sub)}</small>` : ''}`;
+  const ta = document.createElement('textarea'); ta.rows = it.area ? 3 : 1; ta.value = it.get() ?? '';
+  ta.dataset.name = it.label || it.original.slice(0, 40);
+  const pv = document.createElement('div'); pv.className = 'pv';
+  const out = document.createElement('span'); out.className = 'out';
+  const reset = button('↺ original', () => { ta.value = it.original; ta.dispatchEvent(new Event('input')); });
+  reset.title = 'Volta este texto ao original';
+  const upd = () => {
+    const v = ta.value, ed = v !== it.original;
+    box.classList.toggle('edited', ed);
+    pv.hidden = !ed && !/\[/.test(v);
+    reset.hidden = !ed;
+    out.innerHTML = formata(esc(v));
+  };
+  ta.oninput = () => { it.set(ta.value); upd(); changed(); };
+  ta.onfocus = () => { focused = { ta, item: it }; const w = document.getElementById('barwho'); if (w) w.textContent = 'editando: ' + ta.dataset.name; };
+  pv.append(out, reset);
+  box.append(o, ta, pv);
+  upd();
+  return box;
+}
+function section(title, items) {
+  const c = document.createElement('section'); c.className = 'card';
+  const h = document.createElement('h4'); h.textContent = title; c.append(h);
+  for (const it of items) c.append(itemEl(it));
+  return c;
+}
+function byParte(items) {
+  const m = new Map();
+  for (const it of items) { if (!m.has(it.parte)) m.set(it.parte, []); m.get(it.parte).push(it); }
+  return m;
+}
+function renderEditor() {
+  const ed = document.getElementById('editor'); ed.innerHTML = '';
+  focused = null; renderBar();
+  if (query.trim()) {
+    const q = query.trim().toLowerCase(); let n = 0;
+    for (const g of groupsList()) {
+      const hit = g.items().filter(it => it.original.toLowerCase().includes(q) || String(it.get() ?? '').toLowerCase().includes(q) || (it.label || '').toLowerCase().includes(q));
+      if (!hit.length) continue;
+      n += hit.length;
+      for (const [p, its] of byParte(hit)) ed.append(section(`${g.nome} · ${p}`, its));
+    }
+    if (!n) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = 'Nenhum texto com isso. Se ele aparece no jogo, acrescente em "Outros textos (à mão)".'; ed.append(e); }
+    return;
+  }
+  const g = groupsList().find(x => x.id === cur) || groupsList()[0];
+  if (g.id === 'extras') return renderExtras(ed);
+  if (g.id === 'estilos') return renderEstilos(ed);
+  for (const [p, its] of byParte(g.items())) ed.append(section(p, its));
+}
+function renderExtras(ed) {
+  const c = document.createElement('section'); c.className = 'card';
+  c.innerHTML = '<h4>Outros textos (à mão)</h4><p class="hint">Para um texto do jogo que não está nas listas: escreva o texto exatamente como aparece na tela (o original) e o texto novo. Use {1}, {2}… no original no lugar de números ou nomes que mudam.</p>';
+  state.textos.extras.forEach((x, i) => {
+    const it = { parte: '', label: `Texto ${i + 1}`, get: () => x.texto ?? x.original, set: v => { x.texto = v; }, original: x.original };
+    const orig = text(x.original, v => { x.original = v; changed(); }, { max: 300 });
+    orig.placeholder = 'texto original, como aparece no jogo';
+    c.append(row('Original', [orig, button('Excluir', () => { state.textos.extras.splice(i, 1); changed(); renderEditor(); }, 'danger')]), itemEl(it));
+  });
+  c.append(button('+ Novo texto', () => { state.textos.extras.push({ original: '', texto: '' }); changed(); renderEditor(); }, 'add'));
+  ed.append(c);
+}
+function renderEstilos(ed) {
+  const E = state.textos.estilos = state.textos.estilos || {};
+  const sh = E.sombra = E.sombra || { cor: '#000000', x: 2, y: 2, desfoque: 0 };
+  const co = E.colorido = E.colorido || { velocidade: 2 };
+  const c = document.createElement('section'); c.className = 'card';
+  c.innerHTML = '<h4>Sombra padrão ([sombra])</h4>';
+  const cp = document.createElement('input'); cp.type = 'color'; cp.value = sh.cor || '#000000'; cp.oninput = () => { sh.cor = cp.value; changed(); };
+  c.append(row('Cor', cp), row('Deslocamento x (px)', num(sh.x, v => { sh.x = v; changed(); }, { min: -20, max: 20 })),
+    row('Deslocamento y (px)', num(sh.y, v => { sh.y = v; changed(); }, { min: -20, max: 20 })), row('Desfoque (px)', num(sh.desfoque, v => { sh.desfoque = v; changed(); }, { min: 0, max: 30 })));
+  const c2 = document.createElement('section'); c2.className = 'card';
+  c2.innerHTML = '<h4>Colorido</h4>';
+  c2.append(row('Uma volta do degradê (s)', num(co.velocidade, v => { co.velocidade = v; changed(); }, { min: 0.2, max: 20, step: 0.1 })));
+  const c3 = document.createElement('section'); c3.className = 'card';
+  c3.innerHTML = '<h4>Fontes oferecidas na barra</h4><p class="hint">Separadas por vírgula. As do jogo: Nunito, Lilita One, Caveat, Patrick Hand, Permanent Marker (as outras dependem do computador).</p>';
+  c3.append(row('Fontes', text((state.textos.fontes || []).join(', '), v => { state.textos.fontes = v.split(',').map(s => s.trim()).filter(Boolean); changed(); renderBar(); }, { max: 400 }), true));
+  ed.append(c, c2, c3);
+}
+function render() { renderNav(); renderEditor(); }
+render();
+</script>
+</body>
+</html>

@@ -42,7 +42,8 @@ export const PECA_IDS = Object.keys(PECAS);
 const PNG = 'PNG com fundo transparente';
 // Catálogo de tudo o que dá para trocar. Recebe as listas do jogo (o editor monta):
 //   atletas: [[id, nome]] · bairros: [[id, nome, nome do CT]] · predios: [[id, nome]] · interiores: [[id, nome]]
-export function catalogoArtes({ atletas = [], bairros = [], predios = [], interiores = [] } = {}) {
+//   arenas: [[id, nome, nome do CT]] — arenas que não são bairros (5.0: Urca 2), só com a paisagem da arena
+export function catalogoArtes({ atletas = [], bairros = [], predios = [], interiores = [], arenas = [] } = {}) {
   const L = [];
   const add = (codigo, grupo, sub, nome, desc, tamanho, tipo, extra = {}) => L.push({ codigo, grupo, sub, nome, desc, tamanho, tipo, ...extra });
   for (const [id, nome] of [['todos', 'Todos os atletas'], ...atletas]) {
@@ -65,6 +66,9 @@ export function catalogoArtes({ atletas = [], bairros = [], predios = [], interi
       'Paisagem do fundo da rua do bairro no Modo História, atrás do mar. Substitui os morros e prédios desenhados.',
       '2048 × 512 px', `${PNG}; céu transparente, horizonte na base da imagem`);
   }
+  for (const [id, nome, ct] of arenas) add(`cenarios/cts/${id}-arena`, 'cenarios', 'cts', `${ct} (${nome}) — paisagem da arena`,
+    'Paisagem do fundo da arena (atrás da areia; nesta arena o mar fica na frente). Substitui o prédio, as árvores e os morros desenhados.',
+    '2048 × 512 px', `${PNG}; céu transparente, horizonte na base da imagem`);
   for (const [id, nome] of predios) add(`cenarios/bairros/fachada-${id}`, 'cenarios', 'fachadas', `Fachada — ${nome}`,
     'Frente do prédio na rua do Modo História (parede, janelas, porta e placa). Vale em todos os bairros.', '512 × 384 px', 'PNG ou JPG; a porta no meio da base');
   for (const [id, nome] of interiores) add(`cenarios/interiores/${id}`, 'cenarios', 'interiores', `Interior — ${nome}`,
@@ -80,6 +84,10 @@ export function catalogoArtes({ atletas = [], bairros = [], predios = [], interi
   tex('arena', 'antena', 'Antena da rede', 'Antena listrada vermelha e branca nas pontas da rede.', '16 × 128 px', 'PNG ou JPG');
   tex('arena', 'alambrado', 'Alambrado da arena', 'Tela do CT privado de Jacarepaguá na arena.', '256 × 64 px (repete)', PNG);
   for (const n of ['5', '9', '12']) tex('arena', `placa-posto-${n}`, `Placa do posto ${n}`, `Número do posto na cabine laranja de salva-vidas (${{ 5: 'Copacabana', 9: 'Ipanema', 12: 'Leblon' }[n]}).`, '256 × 76 px', 'PNG ou JPG');
+  tex('arena', 'urca2-fachada', 'Urca 2 — fachada do Cassino (ala esquerda)', 'Frente da ala esquerda do Cassino da Urca (4 trios de janelas), na arena Urca 2 (Modo Evento).', '416 × 138 px', 'PNG ou JPG');
+  tex('arena', 'urca2-fachada-meio', 'Urca 2 — fachada do Cassino (meio)', 'Frente da parte do meio do Cassino da Urca, a mais avançada na areia (6 janelas longas divididas em duas).', '480 × 154 px', 'PNG ou JPG');
+  tex('arena', 'urca2-fachada-direita', 'Urca 2 — fachada do Cassino (ala direita)', 'Frente da ala direita do Cassino da Urca, a menor (3 trios de janelas).', '320 × 138 px', 'PNG ou JPG');
+  tex('arena', 'urca2-tela', 'Urca 2 — tela do terraço', 'Gaiola de tela escura no terraço da ala esquerda do Cassino da Urca.', '512 × 96 px', PNG);
   tex('arena', 'nuvem', 'Nuvem', 'Nuvem do céu das arenas (a mesma imagem é usada em vários tamanhos).', '256 × 128 px', PNG);
   tex('arena', 'sol', 'Sol', 'Brilho do sol no céu das arenas.', '128 × 128 px', PNG);
   tex('rua', 'calcadao-ondas', 'Calçadão de ondas', 'Pedras portuguesas pretas e brancas do calçadão (repete ao longo da orla).', '256 × 256 px (ladrilho)', 'PNG ou JPG; as bordas se encaixam umas nas outras');

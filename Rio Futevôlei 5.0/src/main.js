@@ -18,6 +18,7 @@ import './art/custom.js'; // registra os atletas criados antes de qualquer tela
 import { listenEditor } from './engine/liveEdit.js';
 import { buildWeather } from './scene/weather.js';
 import { buildBeachLife } from './scene/beachLife.js';
+import { Torcida } from './scene/torcida.js';
 import { weatherOf, WEATHER, consume, CONSUMABLE_IDS } from './condition.js';
 import { Tutorial } from './tutorial.js';
 import { StoryMode } from './story/story.js';
@@ -26,7 +27,8 @@ import { installCampUI, campDuplaPlayers, campCfgOut } from './ui/campUI.js';
 import { loadCamp, saveCamp, newTournament, nextMatch, recordResult, finish as campFinish, formatOf, PHASE_NAME, CAMP, teamName, isHuman, playersOf, humanTeams, levelOf, simulate as campSimulate, advance as campAdvanceT, recordWatched, simulateStage, campAthletes } from './camp.js';
 import { menuHoldTime, normalizeSpecials, drawSpecials, V5 } from './v5.js';
 import { instalaTextos } from './textos.js';
-import { EVENTO, EV, atletasEvento } from './evento.js';
+import { EVENTO, EV, atletasEvento, cameraEvento } from './evento.js';
+import { CameraRig } from './engine/camera.js';
 import { MOBILE, TouchControls, TouchEditor, touchEndFrame } from './touch.js'; // 5.0 Celular
 
 instalaTextos(); // 5.0: textos editados no editor de textos (src/data/textos.js) trocam os originais na tela
@@ -103,6 +105,9 @@ function newMatch(matchMode, teamIds, levels = {}, opts = {}) {
   hud.match = match;
   weatherFx.set(match.weather);
   arena.setHood(opts.arena || 'copacabana'); // paisagem do bairro da partida
+  CameraRig.ajuste = cameraEvento(opts.arena || 'copacabana'); // 5.0 Modo Evento: câmera própria da arena (Urca 2)
+  Torcida.limiteEsq = arena.limiteEsq; // 5.0 Urca 2: quem anda no fundo volta antes da mureta do lado esquerdo
+  beachLife.setArena(opts.arena || 'copacabana'); // 5.0: rotas dos seres da praia por arena (src/data/praia.js; Urca 2 tem as dela)
   arena.ads.reshuffle(); // cada partida tem só 5 marcas, sorteadas agora
   view.bind(match);
   // 5.0: cara ou coroa antes da partida (não na partida de fundo nem no treino)

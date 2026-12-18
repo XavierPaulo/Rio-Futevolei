@@ -5,7 +5,8 @@
 // Parâmetros em src/data/colagem.js (editor: docs/editor-visual.html).
 import COL from '../data/colagem.js';
 import { drawBrush } from './brush.js';
-import { drawBall } from './chibi.js';
+import { drawBall, drawChibiHead } from './chibi.js';
+import { rigDe } from './rig.js';
 import { ARTES, arte, troca, pecasDoAtleta } from './artes.js'; // 5.0: artes enviadas no editor de artes
 
 const bufs = new Map(); // por tamanho: canvases reaproveitados (nada de criar canvas a cada quadro)
@@ -125,7 +126,18 @@ function photoFinish(f, W, F) {
 // Desenha o atleta no estilo Colagem. Mesma assinatura do drawChibi.
 // Visual em src/data/colagem.js → visualAtletas: cartoon bonito, sarado, meio punk/meio chique, meio gasto.
 export function drawCollage(ctx, ch, pose, time) {
-  pasteCutout(ctx, f => {
+  pasteCutout(ctx, f => { pintaCorpo(f, ch, pose, time, true); });
+}
+
+// 5.0: foto P&B vai ser aplicada? (mesmas condições de photoFinish)
+const fotoAplica = (f, F) => !!F && F.ligado !== false && 'filter' in f;
+
+// 5.0: o desenho do corpo (antes do recorte). acabar = true aplica aqui a foto P&B e a estampa gasta (jeito de
+// sempre, no canvas); acabar = false só desenha o corpo e devolve o que falta aplicar — a placa de vídeo faz o
+// resto (src/art/collageGpu.js), para o jogo não engasgar (canvas 2D por atleta a cada quadro pesava demais).
+export function pintaCorpo(f, ch, pose, time, acabar = true) {
+  const fl = { foto: false, desgaste: 0 };
+  {
     const W = f.canvas.width;
     f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, W, W);
     const C = COL.visualAtletas;
@@ -137,8 +149,8 @@ export function drawCollage(ctx, ch, pose, time) {
       f.translate(W / 2 + (t.x || 0) * k, W - 8 * k + (t.y || 0) * k); f.rotate((t.giro || 0) * Math.PI / 180);
       f.drawImage(inteiro, -w / 2, -h, w, h);
       f.setTransform(1, 0, 0, 1, 0, 0);
-      if (ARTES.fotoNasArtes !== false && C && C.ligado !== false) photoFinish(f, W, C.foto);
-      return;
+      if (ARTES.fotoNasArtes !== false && C && C.ligado !== false) { if (acabar) photoFinish(f, W, C.foto); else fl.foto = fotoAplica(f, C.foto); }
+      return fl;
     }
     const pecas = ch.id ? pecasDoAtleta(ch.id) : null;
     if (C && C.ligado !== false) {
@@ -155,14 +167,64 @@ export function drawCollage(ctx, ch, pose, time) {
         pecas,
       });
       f.setTransform(1, 0, 0, 1, 0, 0);
-      if (!pecas || ARTES.fotoNasArtes !== false) photoFinish(f, W, C.foto);
-      if (C.desgaste > 0) { f.save(); f.globalCompositeOperation = 'source-atop'; f.globalAlpha = Math.min(1, C.desgaste); f.fillStyle = wornPattern(f); f.fillRect(0, 0, W, W); f.restore(); }
+      if (!pecas || ARTES.fotoNasArtes !== false) { if (acabar) photoFinish(f, W, C.foto); else fl.foto = fotoAplica(f, C.foto); }
+      if (C.desgaste > 0) {
+        if (acabar) { f.save(); f.globalCompositeOperation = 'source-atop'; f.globalAlpha = Math.min(1, C.desgaste); f.fillStyle = wornPattern(f); f.fillRect(0, 0, W, W); f.restore(); }
+        else fl.desgaste = Math.min(1, C.desgaste);
+      }
     } else {
       f.translate(0, -Math.round(4 * W / 256));
       drawBrush(f, ch, pose, time, pecas ? { pecas } : null);
       f.setTransform(1, 0, 0, 1, 0, 0);
     }
-  });
+  }
+  return fl;
+}
+
+// 5.0: as texturas do acabamento (as mesmas do canvas), para o shader da placa de vídeo
+let ctxTex = null; // contexto à toa, só para chamar as funções (o desenho do padrão fica guardado nelas)
+export function texturasAcabamento(W = 256) {
+  const sc = W / 256, ht = COL.reticulaAtleta || {};
+  const c = ctxTex || (ctxTex = document.createElement('canvas').getContext('2d'));
+  if (!grain || grainK !== COL.granuladoAtleta) grainPattern(c);
+  if (!wornPat) wornPattern(c);
+  const key = ((ht.tamanho || 5) * sc).toFixed(1);
+  if (!dotPats.has(key)) dotPattern(c, (ht.tamanho || 5) * sc);
+  return { pontos: dotPats.get(key), fibra: grain, gasto: wornPat };
+}
+
+// 5.0: só a cabeça do atleta no estilo Colagem (rosto do avatar no placar e nos efeitos do HUD), com o mesmo
+// acabamento do atleta na quadra: cabeça enviada no editor de artes (ou a desenhada, com o rosto "de gente"),
+// foto de revista, estampa gasta, pontinhos de impressão e a borda de papel recortado. Canvas quadrado
+// (pensado para 96 px; o centro da cabeça fica em 44, 56 de 96, como o ícone antigo).
+export function drawCollageHead(ctx, ch) {
+  pasteCutout(ctx, f => {
+    const W = f.canvas.width, k = W / 96, S = 0.62 * k; // S: escala da cabeça desenhada (raio 46 → ~28 px de 96)
+    f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, W, W);
+    const C = COL.visualAtletas || {}, on = C.ligado !== false;
+    const per = (C.atletas || {})[ch.id] || {};
+    const CB = rigDe(ch.id).partes.cabeca; // largura/altura da cabeça (aba Personagens)
+    const pc = (ch.id && (pecasDoAtleta(ch.id) || {}).cabeca) || null;
+    f.translate(44 * k, 56 * k);
+    if (pc) { // cabeça enviada: mesmo tamanho, deslocamento e giro que na quadra (lá, 46 × cabeça × 2,6 px do desenho de 256)
+      const HEAD = on ? (C.cabeca ?? 0.43) : 0.43, { img, t } = pc, s = t.escala ?? 1;
+      f.scale(S / HEAD, S / HEAD);
+      const h = 46 * HEAD * 2.6 * s * CB.altura, w = 46 * HEAD * 2.6 * s * img.width / (img.height || 1) * CB.largura;
+      f.rotate((t.giro || 0) * Math.PI / 180);
+      f.drawImage(img, -w / 2 + (t.x || 0), -h / 2 + (t.y || 0), w, h);
+    } else {
+      const look = { ...ch };
+      if (on && per.tatuagem !== undefined) look.tattoo = per.tatuagem || null;
+      const rosto = on ? { real: C.rostoHumano !== false, olhar: per.olhar || (C.padrao || {}).olhar, sorriso: per.sorriso || (C.padrao || {}).sorriso, barba: !!per.barbaPorFazer } : null;
+      f.scale(S * CB.largura, S * CB.altura);
+      drawChibiHead(f, look, 0, 'smile', 0.3, 0.6, rosto);
+    }
+    f.setTransform(1, 0, 0, 1, 0, 0);
+    if (on) {
+      if (!pc || ARTES.fotoNasArtes !== false) photoFinish(f, W, C.foto);
+      if (C.desgaste > 0) { f.save(); f.globalCompositeOperation = 'source-atop'; f.globalAlpha = Math.min(1, C.desgaste); f.fillStyle = wornPattern(f); f.fillRect(0, 0, W, W); f.restore(); }
+    }
+  }, 1.6);
 }
 
 export function drawCollageBall(ctx) {

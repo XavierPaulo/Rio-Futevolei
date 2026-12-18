@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Rio Futevôlei 5.0 — Desempenho (17/12/2026)</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1f1a24; font-size: 11.5pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 2mm; color: #c2412b; }
+  .sub { color: #6b6170; margin: 0 0 6mm; }
+  h2 { font-size: 15pt; color: #0e7c74; border-bottom: 2px solid #ffb23e; padding-bottom: 1mm; margin: 7mm 0 3mm; }
+  h3 { font-size: 12pt; margin: 4mm 0 1.5mm; }
+  tr, figure, .box, .aviso { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0 3mm; font-size: 10.5pt; }
+  th, td { border: 1px solid #d9d1c4; padding: 1.6mm 2mm; text-align: left; vertical-align: top; }
+  th { background: #fff1dc; }
+  td.n { text-align: right; white-space: nowrap; }
+  .box { background: #f4faf9; border-left: 4px solid #0e7c74; padding: 2.5mm 3.5mm; margin: 3mm 0; }
+  .aviso { background: #fff6e6; border-left: 4px solid #ffb23e; padding: 2.5mm 3.5mm; margin: 3mm 0; }
+  .lado { display: flex; gap: 3mm; }
+  .lado figure { flex: 1; margin: 0; }
+  figure img { width: 100%; border: 1px solid #ccc; border-radius: 2mm; }
+  figcaption { font-size: 9.5pt; color: #6b6170; margin-top: 1mm; }
+  .pb { page-break-before: always; }
+  .bar { height: 4mm; background: #ff6f59; border-radius: 1mm; display: inline-block; vertical-align: middle; }
+  .bar.v { background: #0e7c74; }
+  code { font-size: 9.5pt; background: #f3eee6; padding: 0 1mm; border-radius: 1mm; }
+  ul { margin: 1mm 0 2mm; padding-left: 6mm; }
+</style>
+</head>
+<body>
+
+<h1>Rio Futevôlei 5.0 — Desempenho</h1>
+<p class="sub">O que foi feito em 17/12/2026 para o jogo rodar mais leve, principalmente no celular: como era, o que mudou, por que mudou e os resultados.</p>
+
+<div class="box"><b>Resumo.</b> No celular, a Colagem agora calcula o efeito do cenário com 4 vezes menos pontos e o recorte de papel lê metade dos dados. Os atletas, nas poses mais comuns, deixaram de ser redesenhados a cada quadro: o desenho é feito uma vez e reaproveitado. A arena Urca 2 ficou menor, e o público do fundo saiu do celular. Na medição de celular simulado, cada quadro do jogo ficou cerca de <b>3,5 vezes mais rápido</b> (de ~190 ms para ~50 ms nesse navegador sem placa de vídeo, veja o aviso na seção 5). Tudo é editável nos editores, e há pontos de restauração.</div>
+
+<h2>1. Colagem mais leve no celular</h2>
+<h3>Como era</h3>
+<p>A Colagem é um efeito aplicado à imagem inteira do cenário depois de desenhada (tintas da revista, retícula, contorno, céu de cartaz e recorte de papel). Para <b>cada ponto da tela</b>, o efeito fazia cerca de <b>48 leituras</b> da imagem e da profundidade, mais um laço de 16 tintas. Só o recorte de papel do cenário procurava 12 direções em volta de cada ponto, com 3 leituras em cada: <b>36 leituras</b>. No celular, a tela tem 2 a 3 vezes mais pontos por centímetro, e o jogo usava até 2×: <b>4 vezes mais pontos</b> que um computador comum, todos passando pelo efeito.</p>
+<h3>O que mudou</h3>
+<ul>
+  <li><b>Resolução do efeito no celular:</b> o cenário e o efeito passam a ser calculados em 1× (como num computador comum) e ampliados na tela. Os atletas, a bola e os marcadores continuam desenhados na resolução cheia da tela, nítidos.</li>
+  <li><b>Recorte de papel no celular:</b> procura 6 direções em vez de 12 (18 leituras por ponto em vez de 36). No computador continua com 12.</li>
+  <li><b>Contorno desligado não é mais calculado</b> (antes, com o contorno em 0, o efeito ainda fazia as 8 leituras e jogava o resultado fora). Isso vale para todas as telas e não muda nada no visual.</li>
+</ul>
+<h3>Por que</h3>
+<p>O custo do efeito cresce com o número de pontos da tela vezes o número de leituras por ponto. Reduzir os dois ataca o maior gasto da placa de vídeo do celular, com a menor mudança visual.</p>
+<table>
+  <tr><th>Celular de exemplo (tela 812 × 375, 2×)</th><th>Antes</th><th>Depois</th></tr>
+  <tr><td>Pontos que passam pelo efeito</td><td class="n">1.624 × 750 = 1,22 milhão</td><td class="n">812 × 375 = 0,30 milhão (4× menos)</td></tr>
+  <tr><td>Leituras do recorte de papel por ponto</td><td class="n">36</td><td class="n">18</td></tr>
+  <tr><td>Leituras do recorte na tela inteira, por quadro</td><td class="n">~44 milhões</td><td class="n">~5,5 milhões (8× menos)</td></tr>
+</table>
+<div class="lado">
+  <figure><img src="img/celular-antes.jpg"><figcaption>Antes: efeito em 2× e recorte com 12 direções.</figcaption></figure>
+  <figure><img src="img/celular-depois.jpg"><figcaption>Depois: efeito em 1× ampliado e recorte com 6 direções. Os atletas continuam em 2×.</figcaption></figure>
+</div>
+<p style="font-size:10pt;color:#6b6170">As duas imagens são do mesmo celular simulado, em momentos diferentes da partida de fundo. Diferença visível no celular: retícula, contornos e bordas de papel ficam do tamanho que já têm no computador (antes ficavam mais finos no celular, por causa dos pontos a mais).</p>
+
+<h2>2. Atletas já desenhados (sprites) nas poses de base</h2>
+<h3>Como era</h3>
+<p>Cada atleta era <b>redesenhado do zero a cada quadro</b> (60 vezes por segundo): corpo, rosto, peças, foto de revista e recorte de papel, numa imagem de 256 × 256 pontos, que depois era enviada de novo à placa de vídeo. No computador isso custava cerca de 1,8 ms por atleta (~7 ms por quadro com 4 atletas), e bem mais no celular.</p>
+<h3>O que mudou</h3>
+<ul>
+  <li>As <b>poses de base</b> (parado, correndo, correndo de costas, no ar, comemorando e triste), que ocupam a maior parte do tempo, viraram <b>folhas de quadros</b>: 12 quadros por volta de cada animação, desenhados uma vez e reaproveitados.</li>
+  <li>Cada quadro é desenhado <b>na primeira vez que é preciso</b> e fica guardado. Por isso não há espera nem tela de carregamento, e o começo da partida custa o mesmo de antes. Depois de uma volta de cada animação, o atleta não é mais redesenhado nessas poses.</li>
+  <li>As folhas ficam guardadas <b>entre as partidas</b>, para até 8 atletas. No Modo Evento, os 4 atletas ficam prontos de uma vez por todas.</li>
+  <li>Continuam <b>desenhados na hora</b>: golpes, preparação, quedas, carrinho, levantar, cambalear, o pulo segurando o golpe e o instante em que o atleta pisca. Duram pouco e misturam movimentos, e assim nada muda neles.</li>
+  <li>Se o desenho do atleta muda (Criar Jogador, uma arte que acabou de carregar, troca de estilo), a folha é refeita sozinha. No estilo Caneta o traço "ferve" a cada quadro, então ali o desenho continua sempre na hora.</li>
+</ul>
+<h3>Por que</h3>
+<p>A análise anterior mostrou que converter <i>todos</i> os movimentos em sprites daria ~100 MB por atleta (~400 MB no Evento), demais para um celular, e travaria as poses misturadas. Só as poses de base dão quase todo o ganho com ~18 MB por atleta (~70 MB no Evento).</p>
+<table>
+  <tr><th>Medição</th><th>Antes</th><th>Depois</th></tr>
+  <tr><td>Quadros de atleta desenhados na hora</td><td class="n">100%</td><td class="n">18% a 24%</td></tr>
+  <tr><td>Tempo dos atletas por quadro (computador, 1024 × 768)</td><td class="n">98 ms</td><td class="n">39 ms</td></tr>
+  <tr><td>Diferença do quadro pronto para o desenho na hora (silhueta)</td><td class="n">—</td><td class="n">0% a 4% dos pontos</td></tr>
+  <tr><td>Memória das folhas</td><td class="n">—</td><td class="n">~18 MB por atleta (12 quadros)</td></tr>
+</table>
+<p style="font-size:10pt;color:#6b6170">Diferenças visíveis: o movimento das poses de base anda em 12 passos por volta (antes era contínuo), e o balanço do cabelo acompanha a animação em vez do relógio.</p>
+
+<h2>3. Arena Urca 2 menor</h2>
+<p><b>Como era:</b> areia com 900 m de largura e mar com 900 × 70 m, quase tudo fora da câmera. <b>O que mudou:</b> areia até ±150 m e mar com 120 × 35 m, com a mesma malha e a mesma textura nos pedaços que ficaram. <b>Por que:</b> a câmera só vê uns ±130 m de areia (mesmo em telas 3,5 vezes mais largas que altas) e ±18 m de mar. <b>Resultado:</b> de ~85 mil para ~39 mil triângulos por quadro, sem nenhuma mudança no que a câmera mostra (conferido em telas de 4:3 até 3:1, com a câmera indo para os dois lados).</p>
+
+<h2>4. Celular sem público no fundo</h2>
+<p><b>Como era:</b> 7 pessoas no fundo (andando e assistindo), cada uma com a sua folha de quadros desenhada no começo da partida. <b>O que mudou:</b> no celular e no tablet o público não aparece. <b>Por que:</b> menos desenho no começo da partida e menos objetos por quadro no aparelho mais fraco. Opção "No celular" no editor da Partida → Público no fundo, para trazer de volta.</p>
+
+<h2>5. Resultado geral</h2>
+<p>Partida de fundo na arena Urca 2, estilo Colagem, celular simulado (tela 812 × 375 em 2×). Tempo por quadro do jogo (menor = melhor):</p>
+<table>
+  <tr><th>Situação</th><th>Quadro inteiro</th><th>Atletas</th><th>Desenho 3D + efeito</th><th></th></tr>
+  <tr><td>Antes</td><td class="n">~190 ms</td><td class="n">~120 ms</td><td class="n">~66 ms</td><td><span class="bar" style="width:57mm"></span></td></tr>
+  <tr><td>Só a Colagem nova</td><td class="n">~168 ms</td><td class="n">~125 ms</td><td class="n">~42 ms</td><td><span class="bar" style="width:50mm"></span></td></tr>
+  <tr><td>Colagem nova + sprites</td><td class="n">~50 ms</td><td class="n">~33 ms</td><td class="n">~17 ms</td><td><span class="bar v" style="width:15mm"></span></td></tr>
+</table>
+<div class="aviso"><b>Aviso sobre os números.</b> As medições foram feitas no navegador de testes deste computador, que não usa a placa de vídeo (desenha por software) e roda em segundo plano, mais devagar. Os milissegundos são muito maiores que os de um celular de verdade; o que vale é a <b>proporção</b> entre antes e depois. Os sprites também baixaram o "Desenho 3D", porque as imagens dos atletas deixaram de ser enviadas à placa de vídeo a cada quadro. A confirmação final é jogar no celular.</div>
+
+<h2>6. Onde editar e como voltar</h2>
+<table>
+  <tr><th>O quê</th><th>Onde</th></tr>
+  <tr><td>Resolução do efeito e direções do recorte no celular; direções no computador; sprites (ligado, quadros por volta)</td><td>Editor de visual → ⚡ Desempenho (<code>src/data/colagem.js</code> → <code>desempenho</code>)</td></tr>
+  <tr><td>Público no celular</td><td>Editor da Partida → Público no fundo → No celular</td></tr>
+  <tr><td>Tamanho da areia e do mar da Urca 2</td><td><code>URCA2_AREA</code> em <code>src/scene/copacabana.js</code></td></tr>
+  <tr><td>Voltar a Colagem e os sprites como eram</td><td>Pasta <i>Restauracao 5.0 - antes da otimizacao da Colagem e sprites (2026-12-17)</i>, com LEIA-ME</td></tr>
+  <tr><td>Voltar a Urca 2 e o público como eram</td><td>Pasta <i>Restauracao 5.0 - antes de reduzir a Urca 2 (2026-12-17)</i>, com LEIA-ME</td></tr>
+</table>
+<p>O pacote do itch.io (<code>dist/rio-futevolei-5-itch.zip</code>) foi refeito com tudo isso. Nada foi enviado ao GitHub.</p>
+
+<h3>Próximos passos possíveis (não feitos)</h3>
+<ul>
+  <li>Paleta da Colagem numa tabela de cores pronta (uma leitura em vez do laço de 16 tintas).</li>
+  <li>Imagem intermediária de precisão comum em vez de HalfFloat no celular.</li>
+  <li>Juntar as peças paradas do cenário para baixar as ~395 chamadas de desenho por quadro.</li>
+  <li>Mar das outras arenas (900 × 460 m, ~130 mil triângulos) cortado como o da Urca 2.</li>
+</ul>
+</body>
+</html>

@@ -4,20 +4,21 @@
 // placa     placas em volta da quadra: largura e altura (m), espaco entre uma placa e a outra (m) e
 //           base = altura da base da placa acima da areia (m; 0 = encostada na areia)
 // faixa     faixa puxada pelo avião: largura e altura (m)
-// bandeira  bandeirinha no poste da rede: largura e altura (m)
+// bandeira  bandeirinha no poste da rede: largura e altura (m); soLogo = só a logo da marca (sem nome nem descrição)
 export default {
   "placa": {
     "largura": 3,
-    "altura": 0.8,
+    "altura": 1,
     "espaco": 0,
     "base": 0
   },
   "faixa": {
     "largura": 15,
-    "altura": 2.6
+    "altura": 3
   },
   "bandeira": {
     "largura": 1.35,
-    "altura": 0.92
+    "altura": 0.92,
+    "soLogo": true
   }
 };

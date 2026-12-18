@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Captura dos atletas (divulgação)</title>
+<script type="importmap">{ "imports": { "three": "../../../Rio%20Futev%C3%B4lei%205.0/vendor/three/three.module.js" } }</script>
+<style>body{margin:0;background:#888;font:14px sans-serif}canvas{display:block}#log{white-space:pre}</style>
+</head><body>
+<div id="log">carregando…</div>
+<script type="module">
+// Captura dos atletas do Modo Evento com o próprio código de desenho do jogo (estilo Colagem, o do Modo Evento),
+// congelando os keyframes reais das animações dos golpes (src/data/golpes-poses.js). Nada do jogo é alterado:
+// só o objeto em memória da escala do recorte, para o desenho caber inteiro (pernas no alto) no quadro maior.
+//   ?modo=folha                  → folha de contato de cada atleta (todos os keyframes), para escolher as poses
+//   ?modo=final&lista=a:anim:faixa:i,...  → captura em alta, fundo transparente, recortada
+const J = '../../../Rio%20Futev%C3%B4lei%205.0/';
+const [{ default: EVENTO }, { default: KF }, { default: COL }, { CHARACTERS }, { drawCollage }, { base, faixaDe, animacao, ANIMACOES }, { poseDosKeys }, { MOVES }, { tiltSpecial }, artes] = await Promise.all([
+  import(J + 'src/data/evento.js'), import(J + 'src/data/golpes-poses.js'), import(J + 'src/data/colagem.js'),
+  import(J + 'src/art/characters.js'), import(J + 'src/art/collage.js'), import(J + 'src/art/poses.js'),
+  import(J + 'src/art/keyframes.js'), import(J + 'src/moves.js'), import(J + 'src/tilt.js'), import(J + 'src/art/artes.js'),
+]);
+const log = document.getElementById('log');
+const q = new URLSearchParams(location.search);
+const ATL = EVENTO.atletas;
+const limpo = q.get('limpo') !== '0';
+const GOLPES = ['kick', 'poke', 'thigh', 'chest', 'shoulder', 'header', 'shark', 'bicicleta', 'meia', 'sarrada', 'escorpiao'];
+
+// espera as peças (imagens) de todos os atletas do evento carregarem
+const conta = () => ATL.reduce((s, id) => s + Object.keys(artes.pecasDoAtleta(id) || {}).length, 0);
+let ant = -1;
+for (let i = 0; i < 100; i++) { await new Promise(r => setTimeout(r, 150)); const c = conta(); if (c === ant && c > 0 && i > 8) break; ant = c; }
+
+// pose de um keyframe real: igual ao jogo (aplica(p, poseDosKeys(keys, t, curva, p)))
+function poseDe(anim, faixa, i) {
+  if (faixa === 'anim') { const a = KF.animacoes[anim]; const k = a.keys[i]; return { pose: animacao(anim, k.t), t: k.t }; }
+  const f = faixaDe(anim, faixa); const k = f.keys[i];
+  return { pose: Object.assign(base(), poseDosKeys(f.keys, k.t, f.curva, base())), t: k.t };
+}
+// desenha num quadro maior sem mudar o tamanho da figura (escala/borda/sombra divididas por K)
+function desenha(id, pose, W, K) {
+  const c = document.createElement('canvas'); c.width = c.height = Math.round(W * K);
+  const V = COL.visualAtletas, R = COL.recorte;
+  const o = { e: V.escala, b: R.borda, sx: R.sombraX, sy: R.sombraY };
+  V.escala = (o.e ?? 0.95) / K; R.borda = (o.b ?? 5) / K; R.sombraX = (o.sx ?? 4) / K; R.sombraY = (o.sy ?? 5) / K;
+  try { drawCollage(c.getContext('2d'), CHARACTERS[id], pose, 0.3); }
+  finally { V.escala = o.e; R.borda = o.b; R.sombraX = o.sx; R.sombraY = o.sy; }
+  return c;
+}
+// Versão "limpa": no jogo, a borda de papel (creme) é desenhada por baixo da figura e aparece nas emendas das fatias dos
+// membros "rubber hose" quando dobram muito (riscos e frestas brancas). Aqui: desenha a figura sem a borda, fecha as
+// frestas internas (fechamento morfológico da silhueta, preenchido com a cor vizinha) e só depois aplica a mesma borda
+// de papel e a mesma sombra do recorte do jogo (src/data/colagem.js → recorte).
+function desenhaLimpo(id, pose, W, K, r = 5) {
+  // sem o acabamento de foto também: ele pinta de creme os pixels meio transparentes das emendas (os riscos brancos);
+  // é aplicado aqui depois, igual ao do jogo (photoFinish em src/art/collage.js), na figura já fechada
+  const R = COL.recorte, V = COL.visualAtletas, F = V.foto || {}, o = { cor: R.cor, sc: R.sombraCor, fl: F.ligado };
+  R.cor = 'rgba(0,0,0,0)'; R.sombraCor = 'rgba(0,0,0,0)'; F.ligado = false;
+  let fig;
+  try { fig = desenha(id, pose, W, K); } finally { R.cor = o.cor; R.sombraCor = o.sc; F.ligado = o.fl; }
+  const N = fig.width, g = fig.getContext('2d'), img = g.getImageData(0, 0, N, N), d = img.data;
+  // silhueta fechada: dilata e erode (quadrado de raio r, separável)
+  let m = new Uint8Array(N * N);
+  for (let i = 0; i < N * N; i++) m[i] = d[i * 4 + 3] > 100 ? 1 : 0;
+  const passa = (src, max, horiz) => {
+    const out = new Uint8Array(N * N);
+    for (let a = 0; a < N; a++) {
+      // soma corrida na linha/coluna a
+      let s = 0; const at = k => horiz ? a * N + k : k * N + a;
+      for (let k = 0; k < Math.min(r, N); k++) s += src[at(k)];
+      for (let k = 0; k < N; k++) {
+        if (k + r < N) s += src[at(k + r)];
+        if (k - r - 1 >= 0) s -= src[at(k - r - 1)];
+        out[at(k)] = max ? (s > 0 ? 1 : 0) : (s === Math.min(N - 1, k + r) - Math.max(0, k - r) + 1 ? 1 : 0);
+      }
+    }
+    return out;
+  };
+  const fechada = passa(passa(passa(passa(m, true, true), true, false), false, true), false, false);
+  // cor vizinha: a figura borrada várias vezes por baixo
+  const bg = document.createElement('canvas'); bg.width = bg.height = N; const bgc = bg.getContext('2d');
+  for (const b of [12, 6, 3, 1.5]) { bgc.filter = `blur(${b}px)`; for (let i = 0; i < 3; i++) bgc.drawImage(fig, 0, 0); }
+  bgc.filter = 'none'; bgc.drawImage(fig, 0, 0);
+  const bd = bgc.getImageData(0, 0, N, N).data;
+  for (let i = 0; i < N * N; i++) {
+    const a = d[i * 4 + 3] / 255;
+    if (fechada[i]) { // dentro da silhueta: figura por cima da cor vizinha, tudo opaco
+      const ba = bd[i * 4 + 3] / 255 || 1;
+      for (let c = 0; c < 3; c++) d[i * 4 + c] = Math.round(d[i * 4 + c] * a + (bd[i * 4 + c] / ba) * (1 - a));
+      d[i * 4 + 3] = 255;
+    } else d[i * 4 + 3] = Math.min(d[i * 4 + 3], 255 * (a > 0.5 ? 1 : a)); // borda de fora: como estava (antialias)
+  }
+  g.putImageData(img, 0, 0);
+  if (F.ligado !== false) { // photoFinish do jogo
+    const orig = document.createElement('canvas'); orig.width = orig.height = N; orig.getContext('2d').drawImage(fig, 0, 0);
+    g.save(); g.clearRect(0, 0, N, N);
+    g.filter = `grayscale(1) contrast(${F.contraste ?? 1.3}) brightness(${F.brilho ?? 1.08})`; g.drawImage(orig, 0, 0); g.filter = 'none';
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = F.claro || '#f4ecd8'; g.fillRect(0, 0, N, N);
+    g.globalCompositeOperation = 'lighten'; g.fillStyle = F.escuro || '#1d1a2b'; g.fillRect(0, 0, N, N);
+    if ((F.cor ?? 0.5) > 0) { g.globalCompositeOperation = 'color'; g.globalAlpha = F.cor ?? 0.5; g.drawImage(orig, 0, 0); g.globalAlpha = 1; }
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(orig, 0, 0);
+    g.restore();
+  }
+  // borda de papel e sombra, como pasteCutout (src/art/collage.js)
+  const sc = N / 256, b = (R.borda ?? 5) / K * sc, n = Math.max(4, Math.round(R.lados || 9));
+  const sil = document.createElement('canvas'); sil.width = sil.height = N; const sg = sil.getContext('2d');
+  const out = document.createElement('canvas'); out.width = out.height = N; const og = out.getContext('2d');
+  const ring = (dx, dy) => { for (let i = 0; i < n; i++) { const an = (i / n) * Math.PI * 2 + 0.3; og.drawImage(sil, dx + Math.cos(an) * b, dy + Math.sin(an) * b); } };
+  const pinta = cor => { sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, N, N); sg.drawImage(fig, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = cor; sg.fillRect(0, 0, N, N); };
+  pinta(R.sombraCor || 'rgba(40,18,10,0.45)'); ring((R.sombraX ?? 4) / K * sc, (R.sombraY ?? 5) / K * sc);
+  pinta(R.cor || '#fbf6e8'); ring(0, 0); og.drawImage(sil, 0, 0);
+  og.drawImage(fig, 0, 0);
+  return out;
+}
+function recorta(c, m = 8) {
+  const g = c.getContext('2d'), { width: w, height: h } = c, d = g.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const o = document.createElement('canvas'); o.width = x1 - x0 + 1 + 2 * m; o.height = y1 - y0 + 1 + 2 * m;
+  o.getContext('2d').drawImage(c, x0 - m, y0 - m, o.width, o.height, 0, 0, o.width, o.height);
+  return { c: o, tocaTopo: y0 <= 1, tocaLado: x0 <= 1 || x1 >= w - 2 };
+}
+const salva = (nome, c, pasta = 'atletas') => fetch(`/salvar?arquivo=${encodeURIComponent(nome)}&pasta=${pasta}`, { method: 'POST', body: c.toDataURL('image/png') });
+
+// nomes dos golpes como estão no jogo
+const nomes = {};
+for (const [id, m] of Object.entries(MOVES)) if (m && m.anim) (nomes[m.anim] ||= []).push(m.name);
+const info = { atletas: ATL.map(id => ({ id, nome: CHARACTERS[id].name, especialOriginal: CHARACTERS[id].special })), golpesPorAnim: nomes,
+  especiais: Object.fromEntries(['bicicleta', 'meiaBicicleta', 'sarrada', 'sharkSupremo', 'pingoOmbro', 'pingoPipoca', 'escorpiao', 'naFita'].map(s => [s, (tiltSpecial(s) || {}).name])) };
+
+if (q.get('modo') === 'bola') {
+  // a bola do jogo (estilo Colagem)
+  const { drawCollageBall } = await import(J + 'src/art/collage.js');
+  const c = document.createElement('canvas'); c.width = c.height = 900; drawCollageBall(c.getContext('2d'));
+  await salva('bola.png', recorta(c).c, 'assets'); log.textContent = 'BOLA OK';
+} else if ((q.get('modo') || 'folha') === 'folha') {
+  // uma folha por atleta: linha = golpe/faixa, coluna = keyframe
+  const linhas = [];
+  for (const a of GOLPES) for (const fx of ['golpe', 'prep', 'prepAr']) { const g = KF.golpes[a]; if (g && g[fx] && g[fx].length) linhas.push([a, fx, g[fx].length]); }
+  for (const a of ['comemorando', 'noAr', 'parado']) linhas.push([a, 'anim', KF.animacoes[a].keys.length]);
+  const S = +(q.get('cel') || 200), cols = Math.max(...linhas.map(l => l[2])), LW = 150;
+  const so = (q.get('anims') || '').split(',').filter(Boolean); if (so.length) linhas.splice(0, linhas.length, ...linhas.filter(l => so.includes(l[0]) && l[1] !== 'prep' && l[1] !== 'prepAr'));
+  for (const id of (q.get('atletas') ? q.get('atletas').split(',') : ATL)) {
+    const f = document.createElement('canvas'); f.width = LW + cols * S; f.height = linhas.length * S;
+    const g = f.getContext('2d'); g.fillStyle = '#3a1f3d'; g.fillRect(0, 0, f.width, f.height);
+    g.font = 'bold 18px sans-serif';
+    linhas.forEach(([a, fx, n], r) => {
+      g.fillStyle = '#fff'; g.fillText(a, 8, r * S + 30); g.fillText(fx, 8, r * S + 54);
+      for (let i = 0; i < n; i++) {
+        const { pose, t } = poseDe(a, fx, i), c = limpo ? desenhaLimpo(id, pose, S * 2, 1.6, 3) : desenha(id, pose, 256, 1.6);
+        g.strokeStyle = 'rgba(255,255,255,.4)'; g.strokeRect(LW + i * S, r * S, S, S);
+        g.drawImage(c, LW + i * S, r * S, S, S);
+        g.fillStyle = '#ff0'; g.fillText(`${i} t${t}`, LW + i * S + 4, r * S + 18);
+      }
+    });
+    await salva(`folha-${id}${q.get('sufixo') || ''}.png`, f, 'assets');
+  }
+  await fetch(`/salvar?arquivo=info.json&pasta=assets`, { method: 'POST', body: 'data:,' + btoa(unescape(encodeURIComponent(JSON.stringify(info, null, 1)))) });
+  log.textContent = 'FOLHAS OK';
+} else {
+  // final: alta resolução (figura de W px de quadro), fundo transparente, recortada
+  const W = +(q.get('w') || 1400), out = [];
+  for (const item of (q.get('lista') || '').split(',').filter(Boolean)) {
+    const [id, a, fx, i, espelho] = item.split(':');
+    const { pose } = poseDe(a, fx, +i);
+    // retoque opcional (só no recorte, o jogo não muda): &ajuste=armF.sh=150;armF.dx=0 → nome com -retoque
+    const aj = (q.get('ajuste') || '').split(';').filter(Boolean);
+    for (const par of aj) { const [ch, v] = par.split('='); const ps = ch.split('.'); let o = pose; for (const k of ps.slice(0, -1)) o = o[k] = o[k] || {}; o[ps.at(-1)] = +v; }
+    if (q.get('mostra')) out.push(JSON.stringify(pose));
+    const r = recorta(limpo ? desenhaLimpo(id, pose, W, 1.7) : desenha(id, pose, W, 1.7), 40);
+    let c = r.c;
+    if (espelho === 'e') { const m = document.createElement('canvas'); m.width = c.width; m.height = c.height; const g = m.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); c = m; }
+    const nome = `${id}-${a}-${fx}-k${i}${aj.length ? '-' + (q.get('sufixo') || 'retoque') : ''}${espelho === 'e' ? '-espelho' : ''}.png`;
+    await salva(nome, c);
+    out.push(`${nome} ${c.width}x${c.height}${r.tocaTopo || r.tocaLado ? ' CORTADO' : ''}`);
+  }
+  log.textContent = 'FINAL OK\n' + out.join('\n');
+}
+document.title = 'PRONTO';
+</script>
+</body></html>

@@ -54,7 +54,7 @@ nav .it b { font-size: 14px; color: var(--ok); }
 <script type="module">
 import { ARTES, PECA_IDS, catalogoArtes, arteUrl } from '../src/art/artes.js';
 import { CHARACTERS } from '../src/art/characters.js';
-import { HOODS } from '../src/story/data.js'; // também registra os atletas do Modo História
+import { HOODS, ARENAS_EXTRAS } from '../src/story/data.js'; // também registra os atletas do Modo História
 import { BUILDING } from '../src/story/street.js';
 import { INTERIOR_KINDS } from '../src/story/interiors.js';
 import { drawCollage, drawCollageBall } from '../src/art/collage.js';
@@ -68,7 +68,8 @@ const bairros = Object.entries(HOODS).map(([id, h]) => [id, h.name, h.ct]);
 const predios = Object.values(BUILDING).map(b => [b.id, b.name]);
 const nomeLugar = k => (BUILDING[k] && BUILDING[k].name) || (k === 'ct' ? 'CT' : k);
 const interiores = INTERIOR_KINDS.map(k => [k, nomeLugar(k)]);
-const CAT = catalogoArtes({ atletas, bairros, predios, interiores });
+const arenas = Object.entries(ARENAS_EXTRAS).map(([id, a]) => [id, a.apelido || a.name, a.ct]);
+const CAT = catalogoArtes({ atletas, bairros, predios, interiores, arenas });
 window.catalogoArtes = CAT; // para consulta (console)
 
 const original = JSON.stringify(ARTES);

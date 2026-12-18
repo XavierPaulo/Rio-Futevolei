@@ -9,6 +9,9 @@ import { settings } from './ui/settings.js';
 import { CameraRig } from './engine/camera.js';
 import { MOVES, pickMove, subareasFor, aimCell } from './moves.js';
 import { Torcida } from './scene/torcida.js'; // 5.0: público no fundo (andando e assistindo)
+import COL from './data/colagem.js';
+import { pintaCorpo } from './art/collage.js';
+import { acabamentoNaPlaca, atualizaAcabamento } from './art/collageGpu.js'; // 5.0: acabamento da Colagem no shader
 
 // tamanho do plano do personagem (m) e onde ficam os pés no desenho (px do fundo)
 const SPRITE = { cartoon: { size: 2.5, feet: 10 }, caneta: { size: 3.05, feet: 8 }, pincel: { size: 3.05, feet: 8 }, colagem: { size: 3.05, feet: 8 } };
@@ -95,6 +98,9 @@ export class Renderer {
     if (this.ballTex) this.ballTex.dispose();
     this.ballTex = tex(128, 128, g => drawBallArt(g));
     const pen = isPen();
+    // 5.0: na Colagem, o acabamento de recorte dos atletas é feito na placa de vídeo (src/art/collageGpu.js);
+    // desligável em colagem.js → acabamentoNaPlaca (aí volta o jeito antigo, tudo no canvas)
+    const naPlaca = this.style === 'colagem' && COL.acabamentoNaPlaca !== false;
     this.views = match.players.map(pl => {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = CANVAS;
@@ -105,6 +111,7 @@ export class Renderer {
       const geo = new THREE.PlaneGeometry(spr.size, spr.size);
       geo.translate(0, spr.size / 2 - spr.size * spr.feet / CANVAS, 0);
       const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: pen ? 0.12 : 0.35, side: THREE.DoubleSide }));
+      if (naPlaca) { t.colorSpace = THREE.NoColorSpace; acabamentoNaPlaca(mesh.material); } // contas em sRGB no shader
       this.root.add(mesh);
       const brush = this.style === 'pincel';
       const shadow = this.flatDisc(0.6, this.shadowTex, pen ? '#1d3fa0' : brush ? '#3a2a40' : '#ffffff', pen ? 0.55 : brush ? 0.7 : 1);
@@ -130,7 +137,7 @@ export class Renderer {
         this.root.add(z);
         return z;
       });
-      return { pl, canvas, ctx, tex: t, mesh, shadow, teamRing, setRing, recvRing, hitbox, zones };
+      return { pl, canvas, ctx, tex: t, mesh, shadow, teamRing, setRing, recvRing, hitbox, zones, naPlaca };
     });
     this.ball = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.ballTex, transparent: true }));
     this.ball.scale.set(BALL_VIS, BALL_VIS, 1);
@@ -448,7 +455,8 @@ export class Renderer {
     const recv = [0, 1].map(ti => (m.state === 'rally' && m.receiverOf && m.teamPilots(ti).length > 1 ? m.receiverOf(ti) : null));
     for (const v of this.views) {
       const pl = v.pl;
-      drawAthlete(v.ctx, pl.char, poseFor(pl, time), time);
+      if (v.naPlaca) atualizaAcabamento(v.mesh.material, pintaCorpo(v.ctx, pl.char, poseFor(pl, time), time, false), CANVAS);
+      else drawAthlete(v.ctx, pl.char, poseFor(pl, time), time);
       // hitbox do golpe (só no tempo ativo de colisão)
       const hb = settings.hitbox || m.tilt ? m.activeHitbox(pl) : null; // no Tilt a hitbox sempre aparece
       v.hitbox.visible = !!hb && !hb.zones;

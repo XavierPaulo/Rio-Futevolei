@@ -19,7 +19,7 @@ export default {
   "abertura": {
     "arquivo": "assets/musica/abertura.mp3",
     "ligada": true,
-    "volume": 1,
+    "volume": 0.6,
     "pan": 0
   },
   "menus": [],
@@ -29,13 +29,13 @@ export default {
   "repetir": true,
   "efeitos": {
     "especialAtaque": {
-      "arquivo": "assets/sons/rifle.wav",
+      "arquivo": "assets/sons/especialAtaque-1797451518203.mp3",
       "ligada": true,
-      "volume": 1,
+      "volume": 0.65,
       "pan": 0
     },
     "especialDefesa": {
-      "arquivo": "assets/sons/escudo.mp3",
+      "arquivo": "assets/sons/especialDefesa-1797451532017.mp3",
       "ligada": true,
       "volume": 1,
       "pan": 0
@@ -54,10 +54,11 @@ export default {
       "pan": 0
     },
     "apitoPonto": {
-      "arquivo": "assets/sons/apito-ponto.mp3",
+      "arquivo": "assets/sons/apitoPonto-1797451487521.wav",
       "ligada": true,
-      "volume": 1,
-      "pan": 0
+      "volume": 0.35,
+      "pan": 0,
+      "variacaoTom": 1
     },
     "versus": {
       "arquivo": "assets/sons/versus.mp3",
@@ -66,45 +67,48 @@ export default {
       "pan": 0
     },
     "golpe": {
-      "arquivo": "",
-      "ligada": false,
-      "volume": 1,
-      "pan": 0
+      "arquivo": "assets/sons/golpe-1797460641199.wav",
+      "ligada": true,
+      "volume": 0.75,
+      "pan": 0,
+      "variacaoTom": 1
     },
     "rede": {
-      "arquivo": "",
-      "ligada": false,
-      "volume": 1,
-      "pan": 0
+      "arquivo": "assets/sons/rede-1797451861392.wav",
+      "ligada": true,
+      "volume": 0.45,
+      "pan": 0,
+      "variacaoTom": 3
     },
     "bolaAreia": {
-      "arquivo": "",
-      "ligada": false,
+      "arquivo": "assets/sons/bolaAreia-1797366826494.mp3",
+      "ligada": true,
       "volume": 1,
       "pan": 0
     },
     "carrinho": {
-      "arquivo": "",
-      "ligada": false,
-      "volume": 1,
-      "pan": 0
+      "arquivo": "assets/sons/carrinho-1797457429524.wav",
+      "ligada": true,
+      "volume": 0.6,
+      "pan": 0,
+      "variacaoTom": 0.5
     },
     "trocaLado": {
-      "arquivo": "",
-      "ligada": false,
-      "volume": 1,
+      "arquivo": "assets/sons/trocaLado-1797451404446.mp3",
+      "ligada": true,
+      "volume": 0.25,
       "pan": 0
     },
     "trocaAtleta": {
-      "arquivo": "",
-      "ligada": false,
-      "volume": 1,
+      "arquivo": "assets/sons/trocaAtleta-1797368965880.wav",
+      "ligada": true,
+      "volume": 0.4,
       "pan": 0
     },
     "formacao": {
-      "arquivo": "",
-      "ligada": false,
-      "volume": 1,
+      "arquivo": "assets/sons/formacao-1797451755875.wav",
+      "ligada": true,
+      "volume": 0.1,
       "pan": 0
     },
     "cargaEspecial": {
@@ -114,16 +118,16 @@ export default {
       "pan": 0
     },
     "menuCursor": {
-      "arquivo": "",
-      "ligada": false,
+      "arquivo": "assets/sons/menuCursor-1797366610773.mp3",
+      "ligada": true,
       "volume": 1,
-      "pan": 0
+      "pan": 0.3
     },
     "menuNegado": {
-      "arquivo": "",
-      "ligada": false,
-      "volume": 1,
-      "pan": 0
+      "arquivo": "assets/sons/menuNegado-1797366653726.mp3",
+      "ligada": true,
+      "volume": 0.55,
+      "pan": -0.3
     },
     "versusImpacto": {
       "arquivo": "",

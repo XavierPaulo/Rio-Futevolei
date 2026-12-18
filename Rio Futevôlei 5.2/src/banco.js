@@ -1,0 +1,118 @@
+// 5.2: pausa técnica da Exibição no guarda-sol. Na troca de lado, cada dupla anda até um banco (guarda-sol + cadeiras
+// de praia) do lado da quadra em que vai jogar o próximo período e senta com um copo de mate ou suco na mão; a tela
+// da pausa técnica abre por cima da cena (src/hud.js → naPraia). No Pronto!, a troca de lado acontece, eles levantam
+// e andam até as posições do lado novo, e o jogo segue. Números em src/data/partida5.js → pausaTecnica (editor da
+// Partida → Pausa técnica); pose "sentado" em src/data/golpes-poses.js (editor de Movimentos); copo em src/art/brush.js.
+// Usado em src/main.js (openTechPause / resume, modo 'banco').
+import { V5 } from './v5.js';
+
+const cfg = () => V5.pausaTecnica || {};
+export const bancoLigado = () => cfg().ligado !== false;
+export const cenaVisivel = () => cfg().cenaVisivel !== false;
+const num = (v, d) => (Number.isFinite(+v) ? +v : d);
+
+export class Banco {
+  constructor(arena) {
+    this.arena = arena;
+    this.grupos = [];
+    this.fase = null; // null | 'indo' | 'sentado' | 'voltando'
+    this.lista = [];  // { pl, x, z, facing }
+    this.t = 0;
+  }
+  get ativo() { return !!this.fase; }
+
+  // anda até o banco do lado novo; aoSentar() quando todos sentaram
+  ida(match, arenaId, aoSentar) {
+    const C = cfg(), P = C.porArena && C.porArena[arenaId] || {};
+    const frente = num(P.frente ?? C.frente, 7.9), dist = num(P.distancia ?? C.distancia, 6.8), esp = num(C.espaco, 1.2);
+    this.limpa();
+    this.match = match; this.aoFim = aoSentar; this.lista = []; this.t = 0;
+    const copo = C.copo || {};
+    for (const t of match.teams) {
+      const lado = -t.side; // a troca de lado ainda não aconteceu: a dupla vai para o outro lado
+      const cx = lado * dist, olha = -lado; // sentados olhando para a quadra
+      const ii = lado < 0 ? 0 : 1;
+      const jogadores = match.players.filter(p => p.team === t.id).sort((a, b) => (a.x - b.x) * lado);
+      const n = jogadores.length;
+      const g = this.arena.fazBanco({
+        guardaSol: (C.guardaSol || [0, 2])[ii], cadeira: (C.cadeira || [0, 1])[ii], n, espaco: esp, olha,
+        escalaCadeira: num(C.escalaCadeira, 1.3), escalaGuardaSol: num(C.escalaGuardaSol, 1.12),
+      });
+      g.position.set(cx, 0, frente);
+      this.grupos.push(g);
+      // o mais perto da rede senta na cadeira de dentro
+      jogadores.forEach((pl, i) => {
+        const x = cx + (i - (n - 1) / 2) * esp * lado;
+        const tipo = Math.random() < 0.5 ? 'mate' : 'suco';
+        pl.copo = copo.ligado === false ? null : { tipo, cor: copo[tipo] || (tipo === 'mate' ? '#b8742a' : '#ff8a1a'), tamanho: num(copo.tamanho, 1), limao: tipo === 'mate' };
+        this.prepara(pl);
+        pl.banco = 'indo';
+        this.lista.push({ pl, x, z: frente, facing: olha });
+      });
+    }
+    match.ball.kill && match.ball.kill();
+    this.fase = 'indo';
+  }
+
+  // levanta e anda até as posições do lado novo (a troca de lado e a arrumação do saque acontecem agora); aoChegar()
+  volta(aoChegar) {
+    const m = this.match;
+    if (!m) { this.limpa(); aoChegar(); return; }
+    const onde = m.players.map(p => [p.x, p.z]);
+    m.pendingSwap = false;
+    if (m.swapping) { m.swapping = false; m.swapSides(); }
+    m.players.forEach(p => { p.mood = null; });
+    m.resetRally(m.nextServe); // posições do próximo saque (no lado novo)
+    this.lista = m.players.map((pl, i) => {
+      const alvo = { pl, x: pl.x, z: pl.z, facing: pl.facing };
+      [pl.x, pl.z] = onde[i];
+      pl.banco = 'voltando'; pl.copo = null;
+      return alvo;
+    });
+    this.aoFim = aoChegar; this.t = 0;
+    this.fase = 'voltando';
+  }
+
+  prepara(pl) {
+    Object.assign(pl, { y: 0, vx: 0, vz: 0, vy: 0, speed: 0, state: 'ground', swing: null, telegraph: null, mood: null, hold: null, landT: 0, pushT: 0 });
+  }
+
+  // a cada quadro do modo 'banco' (main.js): anda, senta, segura a bola com quem vai sacar
+  update(dt) {
+    if (this.fase !== 'indo' && this.fase !== 'voltando') return;
+    const vel = Math.max(0.5, num(cfg().velocidade, 3.4));
+    this.t += dt;
+    let todos = true;
+    for (const a of this.lista) {
+      const pl = a.pl;
+      if (pl.banco === 'sentado' || pl.banco === 'pronto') continue;
+      const dx = a.x - pl.x, dz = a.z - pl.z, d = Math.hypot(dx, dz), passo = vel * dt;
+      if (d <= passo || this.t > 6) {
+        pl.x = a.x; pl.z = a.z; pl.vx = pl.vz = pl.speed = 0; pl.facing = a.facing;
+        pl.banco = this.fase === 'indo' ? 'sentado' : 'pronto';
+        continue;
+      }
+      todos = false;
+      pl.x += dx / d * passo; pl.z += dz / d * passo;
+      pl.vx = dx / d * vel; pl.vz = dz / d * vel; pl.speed = vel;
+      if (Math.abs(dx) > 0.05) pl.facing = Math.sign(dx);
+      pl.runPhase = (pl.runPhase || 0) + vel * dt * 2.1;
+    }
+    const m = this.match;
+    if (this.fase === 'voltando' && m && m.server && m.ball.hold) m.ball.hold(m.serveBallPos()); // a bola vai na mão de quem saca
+    if (!todos) return;
+    const fim = this.aoFim; this.aoFim = null;
+    if (this.fase === 'indo') this.fase = 'sentado';
+    else { this.limpa(); }
+    if (fim) fim();
+  }
+
+  // tira o banco da areia e devolve os atletas ao jogo normal
+  limpa() {
+    for (const g of this.grupos) g.removeFromParent();
+    this.grupos = [];
+    for (const a of this.lista) { a.pl.banco = null; a.pl.copo = null; }
+    this.lista = [];
+    this.fase = null;
+  }
+}

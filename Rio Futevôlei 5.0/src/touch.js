@@ -41,8 +41,13 @@ function merge(base, over) {
 export const TQ = (() => {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* sem armazenamento */ }
-  return merge(clone(DATA), saved);
+  // mira — 5.0 Celular: segurar um botão de golpe (ou o pulo) e arrastar o dedo mira / move como o direcional (dá para
+  // jogar com uma mão): raio = px de arrasto para a direção cheia (0 = desligada). Vale o padrão daqui quando o arquivo
+  // de dados ainda não tem a chave.
+  return merge({ mira: { raio: 60 }, ...clone(DATA) }, saved);
 })();
+// comandos em que o botão vira direcional enquanto está apertado
+const MIRA_CMDS = ['A', 'B', 'C', 'D', 'L', 'R'];
 export function saveTouch() { try { localStorage.setItem(KEY, JSON.stringify(TQ)); } catch { /* cheio ou indisponível */ } }
 function resetTouch() {
   const d = clone(DATA);
@@ -51,19 +56,20 @@ function resetTouch() {
 }
 
 // ---------- estado lido pela porta do J1 (src/input.js) ----------
-export const touchState = { cur: {}, tapped: new Set(), x: 0, z: 0, enabled: true };
+export const touchState = { cur: {}, tapped: new Set(), x: 0, z: 0, enabled: true, aim: null, aimEnd: false };
 const holds = {}; // ação → quantos dedos estão nela
 function press(a) { holds[a] = (holds[a] || 0) + 1; touchState.cur[a] = true; touchState.tapped.add(a); }
 function release(a) { holds[a] = Math.max(0, (holds[a] || 0) - 1); if (!holds[a]) touchState.cur[a] = false; }
-function releaseAll() { for (const a of Object.keys(holds)) holds[a] = 0; touchState.cur = {}; touchState.x = 0; touchState.z = 0; }
-// fim do quadro: toques mais rápidos que um quadro já foram contados
-export function touchEndFrame() { touchState.tapped.clear(); }
+function releaseAll() { for (const a of Object.keys(holds)) holds[a] = 0; touchState.cur = {}; touchState.x = 0; touchState.z = 0; touchState.aim = null; }
+// fim do quadro: toques mais rápidos que um quadro já foram contados; a mira do botão solto valeu no quadro do soltar
+export function touchEndFrame() { touchState.tapped.clear(); if (touchState.aimEnd) { touchState.aim = null; touchState.aimEnd = false; } }
 // lido em Port.poll (src/input.js)
 export function readTouch(c, axes) {
   if (!touchState.enabled) return;
   for (const a of Object.keys(touchState.cur)) if (touchState.cur[a]) c[a] = true;
   for (const a of touchState.tapped) c[a] = true;
-  const { x, z } = touchState;
+  // mira arrastando o botão do golpe vale mais que o direcional
+  const { x, z } = touchState.aim || touchState;
   if (x || z) { axes.x = x; axes.z = z; }
   // bem inclinado também vale como direcional (menus e seleção)
   if (x < -0.6) c.left = true;
@@ -102,6 +108,9 @@ body.mobile{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;
 .tq-ico-txt{border-radius:6px;padding:0 6px;background:#1d1a2b;color:#fff;font-size:14px;width:auto!important}
 body.mobile .buffs.left{left:var(--tq-l,12px)!important}
 body.mobile .buffs.right{right:var(--tq-r,12px)!important}
+.tq-aim{position:absolute;pointer-events:none!important;border-radius:50%;border:3px dashed rgba(255,255,255,.9);box-sizing:border-box;box-shadow:0 0 0 2px rgba(29,26,43,.35)}
+.tq-aim i{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#ffd21a;border:2px solid #1d1a2b;box-sizing:border-box}
+.tq-aim b{position:absolute;left:50%;top:50%;height:4px;margin-top:-2px;background:#ffd21a;transform-origin:0 50%;border-radius:2px}
 .tq-rotate{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#f4dfae;color:#221433;font:900 20px sans-serif;text-align:center;padding:24px}
 .tq-rotate b{font-size:56px}
 @media (orientation:portrait){body.mobile .tq-rotate{display:flex}}
@@ -159,7 +168,8 @@ export class TouchControls {
     this.vis = { game: null, pause: null, form: null };
     this.editor = null; // TouchEditor aberto: tocar num botão escolhe o botão (não aperta)
     this.bindStick();
-    this.btns.forEach((b, i) => this.bindButton(b, () => TQ.botoes[i].comando, () => { if (this.editor) this.editor.pick(i); }));
+    this.aimEl = el('div', 'tq-aim tq-hide', '<b></b><i></i>'); this.root.append(this.aimEl);
+    this.btns.forEach((b, i) => this.bindButton(b, () => TQ.botoes[i].comando, () => { if (this.editor) this.editor.pick(i); }, true));
     this.bindButton(this.pause, () => 'start', () => { if (this.editor) this.editor.pickTop('pausa'); });
     this.bindButton(this.form, () => 'sel', () => { if (this.editor) this.editor.pickTop('formacao'); });
     addEventListener('resize', () => this.layout());
@@ -176,14 +186,35 @@ export class TouchControls {
     this.refresh();
   }
 
-  bindButton(b, action, onEdit) {
+  // aim: o botão vira direcional enquanto está apertado (só nos comandos de MIRA_CMDS)
+  bindButton(b, action, onEdit, aim = false) {
     const ids = new Set();
+    let aimId = null, ox = 0, oy = 0;
     const up = e => {
       if (!ids.has(e.pointerId)) return;
       ids.delete(e.pointerId);
+      if (e.pointerId === aimId) { aimId = null; this.aimEl.classList.add('tq-hide'); if (touchState.aim) touchState.aimEnd = true; }
       release(b._act);
       if (!ids.size) b.classList.remove('on');
     };
+    if (aim) b.addEventListener('pointermove', e => {
+      if (e.pointerId !== aimId) return;
+      const R = num(TQ.mira && TQ.mira.raio, 60);
+      let dx = (e.clientX - ox) / R, dy = (e.clientY - oy) / R;
+      const len = Math.hypot(dx, dy);
+      if (len > 1) { dx /= len; dy /= len; }
+      const dead = 0.2, l = Math.min(1, len);
+      const arrow = this.aimEl.firstElementChild, dot = this.aimEl.lastElementChild;
+      if (l < dead) { // dedo parado no botão: vale o direcional
+        if (touchState.aim && !touchState.aimEnd) touchState.aim = null;
+        dot.style.transform = ''; arrow.style.width = '0';
+        return;
+      }
+      const k = (l - dead) / (1 - dead) / (l || 1);
+      touchState.aim = { x: dx * k, z: dy * k }; touchState.aimEnd = false;
+      dot.style.transform = `translate(${dx * R}px,${dy * R}px)`;
+      arrow.style.width = (l * R) + 'px'; arrow.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+    });
     b.addEventListener('pointerdown', e => {
       e.preventDefault(); e.stopPropagation();
       if (this.editor) { if (onEdit) onEdit(); return; }
@@ -192,6 +223,14 @@ export class TouchControls {
       b._act = action();
       press(b._act);
       b.classList.add('on');
+      const R = num(TQ.mira && TQ.mira.raio, 0);
+      if (aim && aimId === null && R > 0 && MIRA_CMDS.includes(b._act)) {
+        aimId = e.pointerId; ox = e.clientX; oy = e.clientY;
+        const r = this.root.getBoundingClientRect();
+        Object.assign(this.aimEl.style, { width: 2 * R + 'px', height: 2 * R + 'px', left: (ox - r.left - R) + 'px', top: (oy - r.top - R) + 'px' });
+        this.aimEl.firstElementChild.style.width = '0'; this.aimEl.lastElementChild.style.transform = '';
+        this.aimEl.classList.remove('tq-hide');
+      }
     });
     b.addEventListener('pointerup', up);
     b.addEventListener('pointercancel', up);
@@ -290,7 +329,7 @@ export class TouchControls {
     if (this.editor) { game = true; pause = true; form = true; }
     const v = this.vis;
     if (v.game === game && v.pause === pause && v.form === form) return;
-    if (v.game && !game) { releaseAll(); this.knob.style.transform = ''; this.btns.forEach(b => b.classList.remove('on')); }
+    if (v.game && !game) { releaseAll(); this.aimEl.classList.add('tq-hide'); this.knob.style.transform = ''; this.btns.forEach(b => b.classList.remove('on')); }
     v.game = game; v.pause = pause; v.form = form;
     this.stick.classList.toggle('tq-hide', !game);
     this.btns.forEach(b => b.classList.toggle('tq-hide', !game));
@@ -375,6 +414,7 @@ export class TouchEditor {
       range('Entre as fileiras', A, 'entreFileiras', 0, 60, 1, 'px');
       range('Distância da borda', A, 'margem', 0, 120, 2, 'px');
       range('Opacidade', A, 'opacidade', 10, 100, 5, '%');
+      range('Mira arrastando o botão', TQ.mira, 'raio', 0, 120, 5, 'px'); // 0 = desligada
     } else if (this.tab === 'btn') {
       const chips = el('div', 'tq-chips');
       TQ.botoes.forEach((b, i) => {

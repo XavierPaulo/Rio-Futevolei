@@ -45,7 +45,9 @@ import EV from '../src/data/evento.js';
 import { CHARACTERS, ROSTER } from '../src/art/characters.js';
 import { CONSUMABLES } from '../src/condition.js';
 import { portrait } from '../src/ui/portraits.js';
-import { clone, esc, saver, text, select, button } from './editores.js';
+import { HOODS, HOOD_ORDER, ARENAS_EXTRAS } from '../src/story/data.js';
+import { clone, esc, saver, text, select, button, num } from './editores.js';
+import CAMERAS from '../src/data/cameras.js';
 
 const ORIG = JSON.stringify(EV);
 let data = clone(EV);
@@ -113,6 +115,29 @@ function render() {
   const lc = document.createElement('div'); lc.className = 'row'; const lcl = document.createElement('span'); lcl.className = 'lbl'; lcl.textContent = 'Cursor começa em'; lc.append(lcl, cur);
   box.append(card('Seleção de atletas', lc, p('O cursor já começa neste atleta, em destaque, mas sem estar escolhido.')));
 
+  // arena (5.0: a Urca 2, vista do mar com o Cassino da Urca, é a padrão)
+  const arenas = [...Object.entries(ARENAS_EXTRAS).map(([id, a]) => [id, `${a.ct} · ${a.apelido || a.name}${a.desc ? ' — ' + a.desc : ''}`]), ...HOOD_ORDER.filter(h => HOODS[h]).map(h => [h, `${HOODS[h].ct} (${HOODS[h].name})`])];
+  if (!arenas.some(([id]) => id === data.arena)) data.arena = 'urca2';
+  const ar = select(arenas, data.arena, v => { data.arena = v; changed(); });
+  ar.setAttribute('aria-label', 'Arena do evento');
+  const la = document.createElement('div'); la.className = 'row'; const lal = document.createElement('span'); lal.className = 'lbl'; lal.textContent = 'Arena'; la.append(lal, ar);
+  box.append(card('Arena do evento', la, p('Todas as partidas do Modo Evento acontecem aqui (não há escolha de CT no menu). A Urca 2 aparece no jogo como "Urca": é a única arena vista do mar, com o Cassino da Urca, o Morro da Urca e o Pão de Açúcar atrás da quadra.')));
+  // 5.0: câmera da arena do evento (altura da câmera e do olhar)
+  data.cameras ||= {};
+  const camPadrao = { altura: CAMERAS.lateral.position[1], olhar: CAMERAS.lateral.target[1] };
+  const cam = data.cameras[data.arena];
+  const camBox = document.createElement('div');
+  const camLinha = (rot, k, dica) => {
+    const v = cam ? cam[k] : camPadrao[k];
+    const inp = num(v, x => { data.cameras[data.arena] = { ...(data.cameras[data.arena] || camPadrao), [k]: +x }; S.dirty(); }, { min: 1, max: 15, step: 0.1 });
+    inp.setAttribute('aria-label', rot);
+    const l = document.createElement('div'); l.className = 'row'; const sp = document.createElement('span'); sp.className = 'lbl'; sp.textContent = rot + ' (m)'; l.append(sp, inp);
+    camBox.append(l, p(dica));
+  };
+  camLinha('Altura da câmera', 'altura', `Mais baixa = a quadra fica mais achatada e sobra mais céu e morro em cima. Câmera de sempre: ${camPadrao.altura} m.`);
+  camLinha('Altura do olhar', 'olhar', `Mais alto = a câmera olha mais para cima (a quadra desce na tela). Câmera de sempre: ${camPadrao.olhar} m.`);
+  const camVolta = button('Usar a câmera de sempre', () => { delete data.cameras[data.arena]; changed(); });
+  box.append(card('Câmera da arena do evento', p(cam ? 'Esta arena tem câmera própria no evento.' : 'Esta arena usa a câmera de sempre.'), camBox, camVolta));
   // consumíveis
   const its = document.createElement('div');
   for (const [id, it] of Object.entries(CONSUMABLES)) {

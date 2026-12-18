@@ -8,7 +8,7 @@
 //   hitbox   — mostra a área de contato enquanto o golpe está ativo
 import { V5 } from '../v5.js';
 import CAMERAS from '../data/cameras.js';
-import { EVENTO } from '../evento.js';
+import { EVENTO, EV } from '../evento.js';
 import { MOBILE } from '../touch.js';
 // 5.0 Modo Evento: configurações guardadas à parte (as do jogo normal ficam intactas)
 const KEY = EVENTO ? 'rio-futevolei.settings.evento' : 'rio-futevolei.settings';
@@ -73,7 +73,9 @@ try {
   if (Array.isArray(saved.exhItems)) settings.exhItems = saved.exhItems.filter(x => typeof x === 'string');
 } catch { /* armazenamento indisponível: fica o padrão */ }
 // 5.0 Modo Evento: só a Colagem e sempre 2 contra 2
-if (EVENTO) { settings.art = 'colagem'; settings.teamSize = 2; }
+// e, a cada abertura ou atualização da página (sem lembrar a escolha anterior): só o CT do evento (EV.arena; padrão
+// a Urca 2, a Urca vista do mar com o Cassino), clima Aleatório e Controle "Só o meu atleta" (Mais opções)
+if (EVENTO) { settings.art = 'colagem'; settings.teamSize = 2; settings.exhArena = EV.arena || 'urca2'; settings.exhWeather = 'aleatorio'; settings.control1 = 'own'; }
 
 export function saveSettings() {
   try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* ignora */ }

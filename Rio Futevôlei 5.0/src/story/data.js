@@ -66,6 +66,13 @@ export const HOODS = {
   flamengo: { name: 'Flamengo', ct: 'CT do Aterro', backdrop: 'aterro', shops: ['lanchonete', 'farmacia', 'loterica', 'academia'] },
   ilha: { name: 'Ilha do Governador', ct: 'CT da Praia da Bica', backdrop: 'baia', shops: ['farmacia', 'lanchonete', 'esportes', 'loterica'] },
 };
+// 5.0: arenas que não são bairros do Modo História (só a partida; paisagem em src/scene/copacabana.js)
+//   urca2 — "Urca 2": a Urca vista do mar, com o Cassino da Urca, o Morro da Urca e o Pão de Açúcar (Modo Evento)
+export const ARENAS_EXTRAS = {
+  urca2: { name: 'Urca', ct: 'CT da Urca', apelido: 'Urca 2', desc: 'vista do mar, com o Cassino da Urca' },
+};
+// nome e CT de uma arena (bairro ou arena extra)
+export const arenaInfo = id => HOODS[id] || ARENAS_EXTRAS[id] || HOODS.copacabana;
 export const HOOD_ORDER = ['urca', 'copacabana', 'barra', 'leme', 'ipanema', 'botafogo', 'leblon', 'saoConrado', 'recreio', 'jacarepagua', 'flamengo', 'ilha'];
 // ônibus: preço base e tempo de viagem (min de jogo); na Urca, só depois das obras (campeonato do CT)
 export const BUS = { price: 4, time: 40, closed: 'A prefeitura está renovando o asfalto: os ônibus não estão passando pela Urca.' };

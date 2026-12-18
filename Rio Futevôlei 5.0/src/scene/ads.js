@@ -2,18 +2,17 @@ import * as THREE from 'three';
 import { brands, rotation, pickLineup } from '../engine/brands.js';
 import { drawBrandStrip, drawBrandFlag, onLogoImage, BRAND_FONTS } from '../art/logos.js';
 import BANNERS from '../data/banners.js';
+import PRAIA from '../data/praia.js'; // 5.0: rota, tempos e tamanho do avião (editor de seres da praia)
 
 // Publicidade na arena: as marcas de src/data/brands.js aparecem em
 //   • placas em volta da quadra (5.0: trocam de marca só a cada pausa técnica / troca de lado — nextBoards)
-//   • faixa puxada por um avião que cruza o céu a cada minuto (uma marca por passagem)
+//   • faixa puxada por um avião (uma marca por passagem; 5.0: rota e tempos no editor de seres da praia)
 //   • bandeirinha no poste da rede do lado mais afastado (troca de marca de tempos em tempos)
 // Com o rodízio, cada marca aparece bem mais de 5 vezes numa partida.
 export const ADS = {
   flagSwap: 20,      // s entre trocas da bandeirinha
-  planeEvery: 60,    // s entre passagens do avião
-  planeFirst: 12,    // s até a primeira passagem
-  planeTime: 18,     // s que o avião leva para cruzar o céu
-  debugK: null,      // testes: fixa o avião nesta fração da passagem (0 a 1)
+  planeEvery: 60,    // s entre passagens do avião, se faltar em praia.js → aviao.intervalo
+  planeFirst: 12,    // s até a primeira passagem, se faltar em praia.js → aviao.primeiro
 };
 
 // 5.0: tamanhos editáveis no editor de banners (src/data/banners.js); a base da placa fica na areia (base 0)
@@ -80,7 +79,7 @@ function canvasTexture(w, h, draw) {
   return t;
 }
 
-// bandeira: logo em cima, nome embaixo (desenho em src/art/logos.js → drawBrandFlag)
+// bandeira: só a logo (ou logo em cima e nome embaixo, com bandeira.soLogo desligado; desenho em src/art/logos.js → drawBrandFlag)
 const drawFlag = drawBrandFlag;
 
 // pano que ondula: desloca os vértices numa onda que cresce a partir da ponta presa
@@ -254,14 +253,26 @@ export function buildAds(root, { toon }) {
   plane.visible = false;
   plane.scale.setScalar(1.3);
   group.add(plane);
-  let flight = null; // { start, end, t0, brand }
+  let flight = null; // { p: [[x, z]…], y, seg, d, brand }
   let passes = 0;
+  // 5.0: o avião é só o do editor de seres da praia (src/data/praia.js → aviao): rotas por arena, como os
+  // seres; sem rota na arena (ou sem os dados), ele não passa
+  let aviao = PRAIA.aviao || null, arenaId = 'copacabana', proximo = null, forcar = null;
+  const rotasAviao = () => { const r = (aviao && aviao.rotas) || {}; return ((arenaId === 'urca2' ? r.urca2 : r.padrao) || []).filter(x => (x.pontos || []).length >= 2); };
+  const rumo = (a, b) => Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
   let lineup = pickLineup(); // as marcas desta partida (ver reshuffle)
   let boardRound = 0, boardKey = '', boardSet = []; // 5.0: troca das placas (só na pausa técnica)
 
-  const fwd = new THREE.Vector3();
-  return {
+  const api = {
     group,
+    auto: true, // false = o avião só passa quando pedido (prévia do editor de seres da praia)
+    // 5.0: arena da partida (urca2 usa as rotas do avião da Urca 2; as outras, as rotas padrão)
+    setArena(id) { arenaId = id || 'copacabana'; },
+    // 5.0 editor: troca os dados do avião (praia.js → aviao) e faz o avião passar agora (rota pelo índice)
+    setAviao(d) { aviao = d || null; if (aviao) plane.scale.setScalar(aviao.tamanho ?? 1.3); },
+    voar(rotaIdx = null) { forcar = rotaIdx ?? -1; flight = null; plane.visible = false; },
+    get voando() { return !!flight; },
+    plane,
     update(t, camera) {
       const list = rotation(lineup);
       if (!list.length) return;
@@ -274,35 +285,39 @@ export function buildAds(root, { toon }) {
       waveCloth(flagGeo, flagBase, FLAG.w, t, 0.09, 6, 7);
       if (camera) flag.rotation.y = Math.atan2(camera.position.x - FLAG.x, camera.position.z - FLAG.z);
 
-      // avião: cruza o céu na frente da câmera, da esquerda para a direita da tela
-      const due = t >= ADS.planeFirst && Math.floor((t - ADS.planeFirst) / ADS.planeEvery) >= passes;
-      if (!flight && due && camera) {
-        // altura pela abertura real da câmera: o avião cruza o terço de cima da tela em
-        // qualquer formato de tela e em qualquer câmera (lateral ou por trás)
-        const D = 80;
-        const dir = camera.getWorldDirection(new THREE.Vector3());
-        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
-        const lift = D * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2) * 0.62);
-        fwd.copy(dir).setY(0).normalize();
-        const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
-        const halfW = (D * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) + 30;
-        const center = camera.position.clone().addScaledVector(dir, D).addScaledVector(up, lift);
-        flight = {
-          start: center.clone().addScaledVector(right, -halfW), end: center.clone().addScaledVector(right, halfW),
-          t0: t, brand: list[passes % list.length], ry: Math.atan2(-right.z, right.x),
-        };
+      // avião: primeira passagem, intervalo e rota vêm de praia.js → aviao (editor de seres da praia)
+      if (aviao && proximo == null) proximo = t + (aviao.primeiro ?? ADS.planeFirst);
+      const due = !!aviao && aviao.ligado !== false && t >= proximo;
+      const rotas = aviao ? rotasAviao() : [];
+      if (!flight && (forcar != null || (due && api.auto)) && rotas.length) {
+        const r = forcar != null && rotas[forcar] ? rotas[forcar] : rotas[Math.floor(Math.random() * rotas.length)];
+        forcar = null;
+        const pts = r.pontos.map(([x, z]) => [x, z]);
+        if (r.sentido === 'ambos' && Math.random() < 0.5) pts.reverse();
+        flight = { p: pts, y: r.altura ?? 5, seg: 0, d: 0, brand: list[passes % list.length] };
         passes++;
+        proximo = t + (aviao.intervalo ?? ADS.planeEvery);
         show(bannerMat, flight.brand, 'banner');
-        plane.rotation.set(0, flight.ry, 0);
+        plane.rotation.set(0, rumo(pts[0], pts[1]), 0);
+        plane.scale.setScalar(aviao.tamanho ?? 1.3);
         plane.visible = true;
       }
-      if (flight) {
-        const k = ADS.debugK ?? (t - flight.t0) / ADS.planeTime; // debugK: posição fixa (testes)
-        if (k >= 1 || k < 0) { flight = null; plane.visible = false; }
+      if (flight && flight.p) { // 5.0: voo por uma rota editada
+        const dt = Math.max(0, Math.min(0.1, t - (flight.tAnt ?? t))); flight.tAnt = t;
+        let anda = (aviao.velocidade ?? 9) * dt;
+        while (anda > 0 && flight.p[flight.seg + 1]) {
+          const a = flight.p[flight.seg], b = flight.p[flight.seg + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          if (flight.d + anda < L) { flight.d += anda; anda = 0; } else { anda -= L - flight.d; flight.d = 0; flight.seg++; }
+        }
+        const a = flight.p[flight.seg], b = flight.p[flight.seg + 1];
+        if (!b) { flight = null; plane.visible = false; }
         else {
-          plane.position.lerpVectors(flight.start, flight.end, k);
-          plane.position.y += Math.sin(t * 0.8) * 0.6;
-          plane.rotation.x = Math.sin(t * 1.3) * 0.05;
+          const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = flight.d / L;
+          plane.position.set(a[0] + (b[0] - a[0]) * u, flight.y + Math.sin(t * 0.8) * 0.6, a[1] + (b[1] - a[1]) * u);
+          // vira aos poucos para o rumo do trecho
+          const ry = rumo(a, b);
+          let dr = ry - plane.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+          plane.rotation.set(Math.sin(t * 1.3) * 0.05, plane.rotation.y + dr * Math.min(1, dt * 2.5), 0);
           prop.rotation.x = t * 40;
           waveCloth(bannerGeo, bannerBase, BANNER.w, t, 0.35, 0.9, 6);
         }
@@ -317,4 +332,5 @@ export function buildAds(root, { toon }) {
     get boardBrands() { return boardSet.map(b => b.id); }, // testes
     get lineup() { return [...lineup]; },
   };
+  return api;
 }
