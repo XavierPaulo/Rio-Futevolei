@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de Padrões 5.2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="editores.css">
+<style>
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; align-items: start; }
+.hint { margin: 6px 0 0; color: var(--muted); font-weight: 700; font-size: 14px; }
+.itens { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+a.btn { display: inline-block; font: 800 14px var(--body); color: var(--fg); background: var(--surface); border: 2px solid var(--line); border-radius: 10px; padding: 6px 10px; text-decoration: none; }
+a.btn:hover { border-color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <a class="back" href="index.html">← Editores</a>
+      <h1>Editor de <span>Padrões</span> 5.2</h1>
+      <p class="kicker">Os valores das opções quando o jogo abre sem configurações salvas (jogador novo ou navegador limpo). Quem já mudou alguma opção no jogo continua com as suas.</p>
+    </div>
+    <div class="tools">
+      <a class="btn" href="../?padroes" target="_blank" title="Abre o jogo só com os padrões gravados, como um jogador novo. Não lê nem grava as suas configurações.">▶ Testar como jogador novo</a>
+      <span class="status" id="status"><i></i><span>carregando…</span></span>
+      <button id="undo" type="button" disabled>Desfazer tudo</button>
+      <button id="save" class="primary" type="button" disabled>Gravar no jogo</button>
+    </div>
+  </header>
+  <div class="editor" id="editor"></div>
+</div>
+<script type="module">
+import PADROES from '../src/data/padroes.js';
+import MUSICA from '../src/data/musica.js';
+import V5DATA from '../src/data/partida5.js';
+import { WEATHER_PRESETS, CONSUMABLES } from '../src/condition.js';
+import { HOODS, HOOD_ORDER } from '../src/story/data.js';
+import { clone, saver, row, check, button } from './editores.js';
+
+const original = JSON.stringify(PADROES);
+let data = clone(PADROES);
+const S = saver({
+  kind: 'padroes', original, get: () => data,
+  statusEl: document.getElementById('status'), saveBtn: document.getElementById('save'), undoBtn: document.getElementById('undo'),
+  onRestore: d => { data = d; render(); },
+  onUndo: () => { data = JSON.parse(original); render(); },
+});
+const changed = () => S.dirty();
+
+// lista de escolha: opts = [[valor, texto]]; o valor pode ser número, texto, true/false ou null
+function pick(opts, value, set) {
+  const s = document.createElement('select');
+  opts.forEach(([v, t], i) => s.add(new Option(t, String(i), false, v === value)));
+  if (!opts.some(([v]) => v === value)) s.add(new Option(`(${value}) — não existe mais`, '-1', false, true));
+  s.onchange = () => { const o = opts[+s.value]; if (o) { set(o[0]); changed(); } };
+  return s;
+}
+const grupo = k => (data[k] = data[k] && typeof data[k] === 'object' ? data[k] : {});
+const card = (titulo, ...filhos) => { const c = document.createElement('section'); c.className = 'card'; c.innerHTML = `<h4>${titulo}</h4>`; c.append(...filhos); return c; };
+const dica = t => { const p = document.createElement('p'); p.className = 'hint'; p.textContent = t; return p; };
+const campo = (g, k, label, opts, fallback) => row(label, pick(opts, grupo(g)[k] ?? fallback, v => { grupo(g)[k] = v; }));
+const liga = (g, k, label, fallback, on = 'Ligado', off = 'Desligado') => campo(g, k, label, [[true, on], [false, off]], fallback);
+const pct = Array.from({ length: 11 }, (_, i) => [i, i * 10 + '%']);
+const ARENAS = ['copacabana', ...HOOD_ORDER.filter(h => h !== 'copacabana')].map(h => [h, HOODS[h].name]);
+const CLIMAS = WEATHER_PRESETS.map(([k, name]) => [k, name]);
+const DEVS = [['ps', 'PlayStation'], ['xbox', 'Xbox'], ['keyboard', 'Teclado']];
+
+function render() {
+  const ed = document.getElementById('editor');
+  ed.innerHTML = '';
+  const top = card('Padrões ligados',
+    check('Usar estes padrões no jogo', data.ligado !== false, v => { data.ligado = v; changed(); }),
+    dica('Desligado, o jogo volta aos padrões de antes (escritos no código). O botão "Testar como jogador novo" abre o jogo só com os padrões gravados, sem ler nem mudar as configurações guardadas neste navegador.'));
+  ed.append(top);
+  const g = document.createElement('div'); g.className = 'grid'; ed.append(g);
+
+  // Configurações → Controles
+  g.append(card('Configurações · Controles',
+    campo('controles', 'p1', 'Controle do J1', DEVS, 'ps'),
+    campo('controles', 'p2', 'Controle do J2', DEVS, 'ps'),
+    dica('Só o tipo de controle (nomes e ícones dos botões). O mapeamento dos botões não muda.')));
+
+  // Configurações → Visual e câmera
+  const fab = Math.max(0, Math.min(10, Math.round((+(((V5DATA.pausaTecnica || {}).filtro || {}).opacidade ?? 0.3)) * 10)));
+  g.append(card('Configurações · Visual e câmera',
+    campo('visual', 'camera', 'Movimento da câmera', [['follow', 'Seguindo a bola'], ['fixed', 'Fixa']], 'follow'),
+    campo('visual', 'fundoPausa', 'Fundo da pausa técnica', [[null, `Como no editor da Partida (${fab * 10}%)`], ...pct], null),
+    campo('visual', 'art', 'Estilo artístico', [['colagem', 'Colagem'], ['pincel', 'Pincel'], ['cartoon', 'Cartoon (4.0)']], 'colagem'),
+    dica('O Estilo artístico não aparece mais no menu do jogo, mas continua valendo.')));
+
+  // Configurações → Áudio
+  const m = k => Math.max(0, Math.min(10, Math.round((((MUSICA.masters || {})[k]) ?? 1) * 10)));
+  const audio = (k, label) => campo('audio', k, label, [[null, `Como no editor de sons (${m(k) * 10}%)`], ...pct], null);
+  g.append(card('Configurações · Áudio',
+    audio('ambiente', 'Ambiente'), audio('musica', 'Música'), audio('efeitos', 'Efeitos'),
+    dica('"Como no editor de sons" usa o Padrão do jogador do editor de Sons e Músicas (Volume geral).')));
+
+  // Configurações → Ajudas
+  g.append(card('Configurações · Ajudas',
+    liga('ajudas', 'assists', 'Ajudas visuais', true),
+    liga('ajudas', 'legend', 'Legenda de golpes', true),
+    liga('ajudas', 'hitbox', 'Hitbox dos golpes', false, 'Mostrar', 'Ocultar'),
+    liga('ajudas', 'tossAuto', 'Sorteio automático', false),
+    liga('ajudas', 'cpuDebug', 'Diagnóstico da CPU', false)));
+
+  // Exibição (Partida e Mais opções)
+  const ex = grupo('exibicao');
+  const itens = document.createElement('div'); itens.className = 'itens';
+  const todos = Object.keys(CONSUMABLES);
+  if (!Array.isArray(ex.exhItems)) ex.exhItems = [...todos];
+  for (const k of todos) itens.append(check(CONSUMABLES[k].name, ex.exhItems.includes(k), v => {
+    ex.exhItems = v ? todos.filter(x => x === k || ex.exhItems.includes(x)) : ex.exhItems.filter(x => x !== k); changed();
+  }));
+  const marca = document.createElement('div'); marca.className = 'inline';
+  marca.append(button('Todos', () => { ex.exhItems = [...todos]; changed(); render(); }), button('Nenhum', () => { ex.exhItems = []; changed(); render(); }));
+  g.append(card('Exibição · Partida e Mais opções',
+    campo('exibicao', 'exhPoints', 'Pontos da partida', [6, 9, 12, 15, 18, 21].map(p => [p, String(p)]), 12),
+    campo('exibicao', 'exhArena', 'Arena', ARENAS, 'copacabana'),
+    campo('exibicao', 'cpuLevel', 'Nível da CPU', Array.from({ length: 12 }, (_, i) => [i + 1, String(i + 1)]), 5),
+    campo('exibicao', 'exhWeather', 'Condições climáticas', CLIMAS, 'normal'),
+    campo('exibicao', 'teamSize', 'Formato', [[1, '1 contra 1'], [2, '2 contra 2'], [3, '3 contra 3']], 2),
+    campo('exibicao', 'control1', 'Controle', [['team', 'A dupla / o time todo'], ['own', 'Só o meu atleta']], 'team'),
+    campo('exibicao', 'cpuPerAthlete', 'Nível de cada CPU', [[false, 'Igual para todos'], [true, 'Um por atleta']], false),
+    campo('exibicao', 'exhToss', 'Sorteio', [['auto', 'Automático'], ['completo', 'Cara ou coroa']], 'auto'),
+    row('Consumíveis', [itens, marca], true),
+    dica('No Modo Evento, a arena, o formato, o clima e o controle continuam os do evento.')));
+
+  // Celular / tablet
+  g.append(card('Celular e tablet (por cima da Exibição)',
+    campo('celular', 'control1', 'Controle', [['team', 'A dupla / o time todo'], ['own', 'Só o meu atleta']], 'own'),
+    campo('celular', 'exhWeather', 'Condições climáticas', CLIMAS, 'aleatorio'),
+    dica('No celular estes dois valem no lugar dos da Exibição.')));
+}
+render();
+</script>
+</body>
+</html>

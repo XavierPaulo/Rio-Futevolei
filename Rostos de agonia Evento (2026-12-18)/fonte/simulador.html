@@ -1,0 +1,37 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="background:#333"><div id="out"></div>
+<script type="module">
+const { drawCollageHead, drawCollage } = await import('../src/art/collage.js');
+const { ARTES, quandoArte } = await import('../src/art/artes.js');
+const { CHARACTERS } = await import('../src/art/characters.js');
+const { animacao } = await import('../src/art/poses.js');
+const IDS = ['tom', 'giulia', 'zefa', 'nando'];
+const espera = cod => new Promise(ok => quandoArte(cod, () => ok()));
+const salva = (nome, c) => fetch('/salvar?nome=' + encodeURIComponent(nome), { method: 'POST', body: c.toDataURL('image/png') });
+const MOM = [ // momento, animação, instante
+  ['caido', 'caidoFrente', 0.3], ['caidoCostas', 'caidoCostas', 0.3], ['levantando', 'levantando', 0.15],
+  ['empurrado', 'cambaleio', 0.35], ['empurrado2', 'cambaleio', 0.7], ['triste', 'triste', 0.3], ['triste2', 'triste', 0.75],
+  ['parado', 'parado', 0.2], ['comemorando', 'comemorando', 0.5],
+];
+try {
+for (const id of IDS) for (const p of ['cabeca', 'tronco', 'bracoInteiro', 'pernaInteira', 'mao', 'pe', 'pescoco']) { const k = `personagens/pecas/${id}-${p}`; if (ARTES.trocas[k]) await espera(k); }
+for (const id of IDS) {
+  const cod = `personagens/pecas/${id}-cabeca`, T = ARTES.trocas[cod], orig = T.arquivo;
+  for (const v of ['antes', 'depois']) {
+    T.arquivo = v === 'antes' ? orig : `sim/cab/${id}-cabeca-triste.png`;
+    await espera(cod);
+    const W = 384, c = document.createElement('canvas'); c.width = c.height = W;
+    const e0 = T.escala ?? 1; T.escala = e0 * 0.7; drawCollageHead(c.getContext('2d'), CHARACTERS[id]); T.escala = e0;
+    await salva(`${id}-cabeca-${v}.png`, c);
+    const ci = document.createElement('canvas'); ci.width = ci.height = 96;
+    drawCollageHead(ci.getContext('2d'), CHARACTERS[id]); await salva(`${id}-icone-${v}.png`, ci);
+    for (const [nome, an, u] of MOM) {
+      const B = 512, cb = document.createElement('canvas'); cb.width = cb.height = B;
+      drawCollage(cb.getContext('2d'), CHARACTERS[id], animacao(an, u), 0.35);
+      await salva(`${id}-${nome}-${v}.png`, cb);
+    }
+  }
+  T.arquivo = orig;
+}
+document.title = 'PRONTO';
+} catch (e) { document.title = 'ERRO ' + e.message; console.error(e); }
+</script></body></html>

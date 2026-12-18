@@ -10,7 +10,16 @@
 // cadeiras        5.2: cadeiras de praia (espreguiçadeira de madeira com lona listrada), em TODAS as arenas:
 //                 cores = as 6 cores da lona (cada cadeira usa uma), creme = a listra clara, madeira = a armação,
 //                 listras = quantas listras a lona tem (de um lado ao outro)
+// pausaSaida      5.2: pausa técnica no guarda-sol — antes de ir para as cadeiras, cada dupla sai da quadra pela frente
+//                 (para o lado da câmera) até o spot da sua equipe, sem atravessar a rede: esquerda = a equipe que está
+//                 jogando do lado esquerdo, direita = a do lado direito; x, z = meio do spot (m), raio = tamanho do spot
+//                 (m). Dentro do spot são sorteados dois pontos bem separados (um em cada ponta de um diâmetro, a 75% do
+//                 raio), um para cada atleta da dupla. padrao = todas as arenas; <arena> (ex.: urca2) = só nela
 export default {
+  "pausaSaida": {
+    "padrao": { "esquerda": { "x": -3.2, "z": 6.6, "raio": 1.2 }, "direita": { "x": 3.2, "z": 6.6, "raio": 1.2 } },
+    "urca2": { "esquerda": { "x": -3.2, "z": 6.6, "raio": 1.2 }, "direita": { "x": 3.2, "z": 6.6, "raio": 1.2 } }
+  },
   "cadeiras": {
     "madeira": "#d9a066",
     "creme": "#fbf6e8",

@@ -4,6 +4,8 @@
 // tamanho e tipo) fica em src/art/artes.js (catalogoArtes).
 //   fotoNasArtes — true: as artes enviadas dos atletas também ganham o acabamento de foto de revista
 //                  do Visual Colagem; false: aparecem com as cores do arquivo
+//   iconeRosto — 5.2: { atleta: { x, y, escala } } ajuste do rosto no ícone redondo do placar (x, y em px de 96;
+//                o rosto deve ficar no centro do círculo). Atleta sem entrada fica como sempre.
 //   trocas — { código: { arquivo (caminho a partir da raiz do jogo, em assets/artes/), ligado,
 //              escala (1 = tamanho da peça original), x, y (deslocamento em px do desenho de 256 px;
 //              no cenário, em metros), giro (graus) } }
@@ -289,6 +291,60 @@ export default {
       "x": 0,
       "y": 0,
       "giro": 0
+    },
+    "personagens/pecas/tom-cabecaTriste": {
+      "arquivo": "assets/artes/tom-cabeca-triste.png",
+      "ligado": true,
+      "escala": 1,
+      "x": 0,
+      "y": 0,
+      "giro": 0
+    },
+    "personagens/pecas/giulia-cabecaTriste": {
+      "arquivo": "assets/artes/giulia-cabeca-triste.png",
+      "ligado": true,
+      "escala": 1.3,
+      "x": -6,
+      "y": 8,
+      "giro": 0
+    },
+    "personagens/pecas/zefa-cabecaTriste": {
+      "arquivo": "assets/artes/zefa-cabeca-triste.png",
+      "ligado": true,
+      "escala": 1.15,
+      "x": -4,
+      "y": 4,
+      "giro": 0
+    },
+    "personagens/pecas/nando-cabecaTriste": {
+      "arquivo": "assets/artes/nando-cabeca-triste.png",
+      "ligado": true,
+      "escala": 1,
+      "x": 0,
+      "y": 0,
+      "giro": 0
+    }
+  },
+  "iconeRosto": {
+    "tom": {
+      "x": 1.1,
+      "y": -8.7,
+      "escala": 1
+    },
+    "giulia": {
+      "x": -1.8,
+      "y": -17,
+      "escala": 0.9
+    },
+    "zefa": {
+      "x": 4,
+      "y": -16,
+      "escala": 0.89
+    },
+    "nando": {
+      "x": -0.1,
+      "y": -8.7,
+      "escala": 1
     }
   }
 };

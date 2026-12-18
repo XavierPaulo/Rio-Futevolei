@@ -57,7 +57,7 @@ import { CHARACTERS } from '../src/art/characters.js';
 import { HOODS, ARENAS_EXTRAS } from '../src/story/data.js'; // também registra os atletas do Modo História
 import { BUILDING } from '../src/story/street.js';
 import { INTERIOR_KINDS } from '../src/story/interiors.js';
-import { drawCollage, drawCollageBall } from '../src/art/collage.js';
+import { drawCollage, drawCollageBall, drawCollageHead } from '../src/art/collage.js';
 import { poseFor } from '../src/art/poses.js';
 import { dummy } from '../src/ui/portraits.js';
 import { clone, esc, saver, uploadImage, row, check, button, filePick } from './editores.js';
@@ -84,7 +84,7 @@ const S = saver({
   onUndo: () => { data = JSON.parse(original); sync(); render(); },
 });
 // o jogo lê o mesmo objeto: copia as mudanças para ele (a prévia muda na hora)
-function sync() { ARTES.fotoNasArtes = data.fotoNasArtes; ARTES.trocas = clone(data.trocas); }
+function sync() { ARTES.fotoNasArtes = data.fotoNasArtes; ARTES.trocas = clone(data.trocas); ARTES.iconeRosto = clone(data.iconeRosto || {}); }
 const changed = () => { sync(); S.dirty(); renderNav(); };
 
 // ---------- grupos (lista à esquerda) ----------
@@ -195,6 +195,32 @@ function livePreview(ids, withBall) {
   return box;
 }
 
+// ---------- 5.2: ícone do placar (rosto no centro do círculo) ----------
+// data.iconeRosto[id] = { x, y, escala }: move/aumenta a cabeça dentro do ícone redondo (x, y em px de 96)
+function iconeCard(id) {
+  const box = document.createElement('section'); box.className = 'card';
+  box.innerHTML = '<div class="title-row"><h2>Ícone do placar</h2></div>';
+  box.append(hint('O rosto do atleta no círculo do placar e dos efeitos (barra de especial, consumíveis). Ajuste para o rosto ficar no centro do círculo. O ícone é sempre o rosto de sempre (não muda com a cabeça triste).'));
+  const c = document.createElement('canvas'); c.width = c.height = 192;
+  c.style.cssText = 'width:160px;height:160px;border-radius:50%;background:#fff7e0;border:3px solid #1a1622;display:block;margin:6px auto';
+  const desenha = () => {
+    const t = document.createElement('canvas'); t.width = t.height = 96;
+    drawCollageHead(t.getContext('2d'), CHARACTERS[id], (data.iconeRosto || {})[id] || null);
+    const g = c.getContext('2d'); g.clearRect(0, 0, 192, 192); g.drawImage(t, 0, 0, 192, 192);
+    g.strokeStyle = 'rgba(255,60,60,0.5)'; g.beginPath(); g.moveTo(96, 0); g.lineTo(96, 192); g.moveTo(0, 96); g.lineTo(192, 96); g.stroke();
+  };
+  const ic = () => ((data.iconeRosto ||= {})[id] ||= { x: 0, y: 0, escala: 1 });
+  const cur0 = (data.iconeRosto || {})[id] || { x: 0, y: 0, escala: 1 };
+  const adj = document.createElement('div'); adj.className = 'adj';
+  adj.append(slider('X', cur0.x ?? 0, v => { ic().x = v; desenha(); }, { min: -40, max: 40, step: 0.5 }));
+  adj.append(slider('Y', cur0.y ?? 0, v => { ic().y = v; desenha(); }, { min: -60, max: 40, step: 0.5 }));
+  adj.append(slider('Escala', cur0.escala ?? 1, v => { ic().escala = v; desenha(); }, { min: 0.4, max: 2, step: 0.01 }));
+  box.append(c, adj);
+  quandoCabeca(id, desenha); desenha();
+  return box;
+}
+function quandoCabeca(id, cb) { const img = new Image(); const t = (data.trocas || {})[`personagens/pecas/${id}-cabeca`]; if (!t || !t.arquivo) return; img.onload = () => setTimeout(cb, 50); img.src = arteUrl(t.arquivo); }
+
 // ---------- tela ----------
 const ed = document.getElementById('editor');
 const hint = html => { const p = document.createElement('p'); p.className = 'hint'; p.innerHTML = html; return p; };
@@ -228,6 +254,7 @@ function render() {
       ? 'Peças que valem para todos os atletas que não tiverem a própria. Cada peça é colada no esqueleto do atleta e se mexe com ele (braços, pernas e cabeça seguem as poses do jogo). Só no estilo Colagem.'
       : 'Envie o atleta inteiro (fica parado) ou peça por peça (se mexe com as poses). Peças que este atleta não tiver usam as de “Todos os atletas”, e o que não tiver imagem continua desenhado pelo jogo. Só no estilo Colagem.'));
     ed.append(head, livePreview(todos ? ['tito', 'dada', 'rosa'].filter(k => CHARACTERS[k]) : [id], false));
+    if (!todos) ed.append(iconeCard(id));
   } else {
     const [t, d] = TITLES[cur];
     head.innerHTML = `<div class="title-row"><h2>${esc(t)}</h2></div>`;

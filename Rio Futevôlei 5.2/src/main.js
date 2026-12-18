@@ -7,9 +7,9 @@ import { buildCopacabana } from './scene/copacabana.js';
 import { Renderer } from './render.js';
 import { Hud } from './hud.js';
 import { Sfx } from './audio.js';
-import { Music } from './music.js';
+import { Music, Radio } from './music.js';
 import { CHARACTERS } from './art/characters.js';
-import { settings, saveSettings } from './ui/settings.js';
+import { settings, saveSettings, fundoPausaNivel } from './ui/settings.js';
 import { SelectScreen } from './ui/select.js';
 import { PenPost, brushFrag, collageFrag, collageUniforms } from './scene/penPost.js';
 import COLAGEM from './data/colagem.js';
@@ -35,7 +35,7 @@ import { Banco, bancoLigado, cenaVisivel } from './banco.js'; // 5.2: pausa téc
 instalaTextos(); // 5.0: textos editados no editor de textos (src/data/textos.js) trocam os originais na tela
 
 const canvas = document.getElementById('game');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true }); // 5.2: stencil para o filtro creme da pausa no guarda-sol
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -74,7 +74,9 @@ listenEditor(() => hud.toast('Golpes atualizados pelo editor'));
 const sfx = new Sfx();
 const music = new Music(); // 5.0: música dos menus (tema toda vez que o jogo abre), até a tela Versus / a partida começar
 // 5.2: masters do jogador (Configurações → Áudio)
-const aplicaAudio = () => { const m = Object.fromEntries(Object.entries(settings.audio).map(([k, v]) => [k, v / 10])); sfx.setMasters(m); music.setMasters(m); };
+const radio = new Radio(); // 5.2: rádio das partidas (músicas sorteadas uma depois da outra durante a partida)
+let pausaTec = false; // 5.2: a pausa técnica está aberta (ida ao banco, tela, tempo técnico)? — música dos menus na pausa técnica
+const aplicaAudio = () => { const m = Object.fromEntries(Object.entries(settings.audio).map(([k, v]) => [k, v / 10])); sfx.setMasters(m); music.setMasters(m); radio.setMasters(m); };
 aplicaAudio();
 music.boot();
 const select = new SelectScreen(document.getElementById('hud'));
@@ -120,7 +122,8 @@ function newMatch(matchMode, teamIds, levels = {}, opts = {}) {
   weatherFx.set(match.weather);
   sfx.clima(match.weather, !match.demo); // 5.2: som de cada clima em looping enquanto ele está ativo, e o ambiente/burburinho de toda partida (editor de sons → Clima)
   arena.setHood(opts.arena || 'copacabana'); // paisagem do bairro da partida
-  arenaAtual = opts.arena || 'copacabana'; banco.limpa(); hud.naPraia = false; // 5.2: banco da pausa técnica sai da areia
+  pausaTec = false; // 5.2
+  arenaAtual = opts.arena || 'copacabana'; banco.limpa(); hud.naPraia = false; view.cremePausa(0); // 5.2: banco da pausa técnica sai da areia
   CameraRig.ajuste = cameraEvento(opts.arena || 'copacabana'); // 5.0 Modo Evento: câmera própria da arena (Urca 2)
   Torcida.limiteEsq = arena.limiteEsq; // 5.0 Urca 2: quem anda no fundo volta antes da mureta do lado esquerdo
   beachLife.setArena(opts.arena || 'copacabana'); // 5.0: rotas dos seres da praia por arena (src/data/praia.js; Urca 2 tem as dela)
@@ -253,8 +256,9 @@ hud.actions = {
   again() { this.start(game.mode, game.teams, game.levels, game.variant, game.tiltSpecials, game.sides); },
   resume() {
     setupPorts();
+    pausaTec = false; // 5.2: fim da pausa técnica (Pronto!): a música dos menus some e a rádio volta
     // 5.2: pausa técnica no guarda-sol — no Pronto!, levantam e andam até o lado novo antes de o jogo seguir
-    if (banco.fase === 'sentado') { hud.naPraia = false; mode = 'banco'; banco.volta(() => { mode = 'play'; }); return; }
+    if (banco.fase === 'sentado') { hud.naPraia = false; view.cremePausa(0); mode = 'banco'; banco.volta(() => { mode = 'play'; }); return; }
     mode = 'play';
   },
   quit() {
@@ -348,6 +352,7 @@ hud.actions = {
     if (!match.camp || !match.useTempo(ti)) { hud.close(); this.resume(); return; }
     arena.ads.nextBoards(); // 5.0: as placas das marcas trocam na pausa técnica
     mode = 'paused';
+    pausaTec = true; // 5.2
     hud.techPause(match, [ti], [ti]);
   },
   // W.O.: a dupla do jogador perde no placar máximo do set
@@ -462,15 +467,21 @@ function openSwapSpecials() {
   mode = 'paused';
   hud.open('swap-sp');
 }
+// 5.2: filtro creme por cima da cena na pausa no guarda-sol (força do jogador: Configurações → Visual e câmera)
+function cremePausa() {
+  const F = (V5.pausaTecnica || {}).filtro || {};
+  view.cremePausa(hud.naPraia ? fundoPausaNivel() / 10 : 0, banco.grupos, F.cor || '#fbf6e8');
+}
 function openTechPause() {
   const humans = match.teams.filter(t => t.human).map(t => t.id);
   if (!humans.length) { const res = match.cpuConsume(); if (res.length) hud.toast('PAUSA TÉCNICA · ' + res.join(' · '), 4); return; }
+  pausaTec = true; // 5.2: música dos menus na pausa técnica (desde a ida ao banco até o Pronto!)
   // 5.2: pausa técnica no guarda-sol (src/banco.js; editor da Partida → Pausa técnica): cada dupla anda até o banco do
   // lado em que vai jogar, senta com um copo na mão e a tela abre por cima da cena (o jogo fica parado no modo 'banco')
   if (bancoLigado() && arena.fazBanco) {
     mode = 'banco';
     const m = match;
-    banco.ida(m, arenaAtual, () => { if (match !== m) return; hud.naPraia = cenaVisivel(); hud.techPause(m, humans); });
+    banco.ida(m, arenaAtual, () => { if (match !== m) return; hud.naPraia = cenaVisivel(); hud.techPause(m, humans); cremePausa(); });
     return;
   }
   mode = 'paused';
@@ -675,8 +686,18 @@ function frameStep(dt) {
   const vsScreen = mode === 'storyvs' || (mode === 'select' && select.phase === 'vs'); // 5.0: tela Versus (seleção ou história)
   if (vsScreen && !wasVs) { sfx.unlock(); sfx.onEvent({ type: 'versus' }); } // 5.0: som da tela Versus (src/data/musica.js → efeitos.versus)
   wasVs = vsScreen;
-  if (vsScreen || (match && !match.demo && (mode === 'play' || mode === 'paused'))) music.stop(); // 5.0: apareceu o Versus ou a partida começou: a música dos menus some num fade
+  if (music.naPausa) {
+    // 5.2: música dos menus na pausa técnica (musica.js → menusNaPausa): a dos menus só emudece na partida e volta
+    // num fade na pausa técnica (a rádio some sem parar) e de volta aos menus
+    const tec = pausaTec && match && !match.demo && (mode === 'banco' || mode === 'paused');
+    if (tec || (!vsScreen && (mode === 'menu' || mode === 'select' || mode === 'join' || mode === 'creator'))) music.unmute();
+    else if (vsScreen || (match && !match.demo && (mode === 'play' || mode === 'paused' || mode === 'banco'))) music.mute();
+    radio.duck(tec);
+  } else if (vsScreen || (match && !match.demo && (mode === 'play' || mode === 'paused'))) music.stop(); // 5.0: apareceu o Versus ou a partida começou: a música dos menus some num fade
   else if (music.stoppedByMatch && (mode === 'menu' || mode === 'select' || mode === 'join' || mode === 'creator')) music.afterMatch(); // 5.0: de volta aos menus depois da partida: outra música
+  // 5.2: rádio das partidas: toca durante a partida de verdade (jogo, pausa, pausa técnica, sorteio); nos menus some num fade
+  if (match && !match.demo && !vsScreen && !['menu', 'select', 'join', 'creator', 'story', 'storyvs'].includes(mode)) radio.start();
+  else radio.stop();
   menuPort.poll();
   for (const p of Object.values(ports)) p.poll();
   const escTapped = keyboard.tapped.has('Escape');
@@ -809,13 +830,16 @@ function frameStep(dt) {
   }
   if (campOverT > 0) { campOverT -= dt; if (campOverT <= 0 && match.camp && match.state === 'over') campFinishMatch(); }
   if (storyCb && storyOverT > 0) { storyOverT -= dt; if (storyOverT <= 0) finishStoryMatch(match.winner === 0); }
-  weatherFx.update(mode === 'paused' ? 0 : dt);
-  beachLife.update(mode === 'paused' || (match && match.tiltPause) ? 0 : dt);
+  // 5.2: câmera lenta da mira — enquanto o jogador mira, tudo anda na mesma velocidade reduzida: atletas
+  // (respiração, pulo, quem mira), público, seres da praia, clima e cenário. A seta e a câmera ficam normais.
+  const aimK = match && match.aimSlow ? match.aimSlow() : 1;
+  weatherFx.update(mode === 'paused' ? 0 : dt * aimK);
+  beachLife.update(mode === 'paused' ? 0 : dt * aimK);
 
-  const animDt = mode === 'play' ? dt * slowFactor() * tutFactor() : dt;
+  const animDt = (mode === 'play' ? dt * slowFactor() * tutFactor() : dt) * aimK;
   time += animDt;
   if (mode !== 'paused') {
-    view.update(animDt, time);
+    view.update(animDt, time, aimK < 1 ? dt : animDt); // 5.2: a seta e a câmera no tempo normal
     if (teaserCam) teaserCam(camera, animDt); // 5.0 Teaser: câmera de clipe
     arena.update(time, camera); // depois da câmera: céu e objetos que tapam a visão
   }

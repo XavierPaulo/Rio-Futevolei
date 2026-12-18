@@ -1,9 +1,11 @@
 import { descricaoDe } from './ui/descricoes.js';
 import { SPECIAL, POINTS_TO_WIN, TRAINING } from './config.js';
-import { settings, saveSettings, DEVICES, EXH_POINTS } from './ui/settings.js';
+import { settings, saveSettings, DEVICES, EXH_POINTS, fundoPausaNivel } from './ui/settings.js';
 import { itemIcon } from './items.js';
 import { formations, SLOTS as SP_SLOTS, SLOT_KEYS, specialsFor, choicesFor, storyOptions, storySlots } from './v5.js';
 import { CONSUMABLES, CONSUMABLE_IDS, WEATHER, WEATHER_PRESETS, WEATHER_ROLL, COND, FLAG_NAMES } from './condition.js';
+// 5.2: consumível que protege do Sol forte (o ícone dele fica fixo no placar)
+const SUNBLOCK_ID = Object.keys(CONSUMABLES).find(k => CONSUMABLES[k].sunblock) || 'protetor';
 import { SLOTS, slotLabel } from './story/save.js';
 import { DIFFICULTY, HOODS, HOOD_ORDER } from './story/data.js';
 import { TILT } from './tilt.js';
@@ -627,7 +629,7 @@ export class Hud {
       const styleChanged = () => { if (this.actions.styleChanged) this.actions.styleChanged(); };
       if (s === 'settings') return [
         { id: 'set-controls', html: 'Controles<small>o controle de cada jogador e a calibração</small>', target: 'set-controls' },
-        { id: 'set-visual', html: 'Visual e câmera<small>estilo artístico e movimento da câmera</small>', target: 'set-visual' },
+        { id: 'set-visual', html: 'Visual e câmera<small>movimento da câmera e fundo da pausa técnica</small>', target: 'set-visual' },
         { id: 'set-audio', html: 'Áudio<small>volume do ambiente, da música e dos efeitos</small>', target: 'set-audio' }, // 5.2
         { id: 'set-help', html: 'Ajudas<small>ajudas visuais, legenda, hitbox, sorteio automático e diagnóstico da CPU</small>', target: 'set-help' },
         { id: 'back', html: 'Voltar' },
@@ -652,8 +654,13 @@ export class Hud {
         { id: 'back', html: 'Voltar' },
       ];
       if (s === 'set-visual') return [
-        choice('art', 'Estilo artístico<small>arte do jogo inteiro</small>', EVENTO ? [['colagem', 'Colagem']] : [['pincel', 'Pincel'], ['cartoon', 'Cartoon'], ['colagem', 'Colagem']], styleChanged), // Modo Evento: só a Colagem
+        // 5.2: o Estilo artístico saiu daqui (pedido do Paulo, 18/12); o estilo guardado continua valendo
         choice('camera', 'Movimento da câmera', [['follow', 'Seguindo a bola'], ['fixed', 'Fixa']]),
+        // 5.2: filtro creme por cima da cena na pausa técnica no guarda-sol (0% a 100%, de 10 em 10; ◀▶ para nas pontas)
+        { type: 'choice', id: 'fundoPausa', label: 'Fundo da pausa técnica<small>filtro creme por cima da arena; o banco e os atletas ficam de fora</small>',
+          options: Array.from({ length: 11 }, (_, i) => ({ value: String(i), html: i * 10 + '%' })), value: String(fundoPausaNivel()),
+          change: step => { settings.fundoPausa = Math.max(0, Math.min(10, fundoPausaNivel() + step)); saveSettings(); },
+          pick: v => { settings.fundoPausa = Math.max(0, Math.min(10, Number(v))); saveSettings(); } },
         { id: 'back', html: 'Voltar' },
       ];
       // 5.2: os 3 masters de áudio (0% a 100%, de 10 em 10; ◀▶ para nas pontas)
@@ -851,8 +858,8 @@ export class Hud {
     const startIco = /^(full|kb1|kb2)$/.test(this.styles[1]) ? '<kbd class="key-cap">Enter</kbd>' : this.ico('start', 1, 18);
     const btn = (it, i) => {
       const focus = i === this.idx ? 'focus' : '';
-      const navIco = isNav(it) ? ((it.nav || 'back') === 'back' ? this.ico('B', 1, 18) + ' ' : '') : '';
-      const navIcoR = isNav(it) && it.nav === 'next' ? ' ' + startIco : '';
+      // 5.2: sem a etiqueta da tecla de atalho nos botões (Enter / Esc / ícone do controle); a tecla continua valendo
+      const navIco = '', navIcoR = '';
       return `<button type="button" class="menu-btn ${it.cls || ''} ${focus} ${it.tip ? 'has-tip' : ''} ${isNav(it) ? 'nav-' + (it.nav || 'back') : ''}" data-idx="${i}" ${it.tip ? `title="${it.tip}"` : ''}>${navIco}${it.html}${navIcoR}${it.tip ? `<span class="tip" role="tooltip">${it.tip}</span>` : ''}</button>`;
     };
     const navBack = items.map((it, i) => [it, i]).filter(([it]) => isNav(it) && (it.nav || 'back') === 'back');
@@ -1358,7 +1365,11 @@ export class Hud {
           chips.push(`<div class="bf" style="--p:${k.toFixed(3)};--c:${p.char.color}" title="+${b.v} ${b.stat} · ${Math.ceil(b.t)} s"><span class="bf-in"><img src="${faceIcon(p.char.id)}" alt=""><i>${ICON[b.stat] || '▲'}</i></span><b>+${b.v}</b><small>${Math.ceil(b.t)}s</small></div>`);
         }
       }
-      for (const c of this.fxChips.filter(c => c.pl.team === ti && !(c.pl.buffs || []).length)) {
+      // 5.2 (18/12): o protetor solar fica no placar enquanto a proteção durar (a partida toda, só no atleta que usou)
+      for (const p of m.players.filter(p => p.team === ti && p.cond && p.cond.sunblock)) {
+        chips.push(`<div class="bf fixo" style="--p:1;--c:${p.char.color}" title="${p.char.name}: protegido do Sol forte"><span class="bf-in"><img src="${faceIcon(p.char.id)}" alt=""><i>${itemIcon(SUNBLOCK_ID)}</i></span></div>`);
+      }
+      for (const c of this.fxChips.filter(c => c.pl.team === ti && !(c.pl.buffs || []).length && !(CONSUMABLES[c.item] && CONSUMABLES[c.item].sunblock && c.pl.cond && c.pl.cond.sunblock))) {
         chips.push(`<div class="bf once" style="--p:${(c.t / c.t0).toFixed(3)};--c:${c.pl.char.color}"><span class="bf-in"><img src="${faceIcon(c.pl.char.id)}" alt=""><i>${itemIcon(c.item)}</i></span></div>`);
       }
       const box = this.q('.buffs.b' + ti), html = chips.join('');

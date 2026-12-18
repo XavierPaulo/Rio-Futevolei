@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Rostos de agonia — Modo Evento (Colagem)</title>
+<style>
+@page { size: A4 landscape; margin: 11mm; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14.5px/1.42 "DejaVu Sans", "Segoe UI", sans-serif; color: #2a1d2e; }
+.pg { page-break-after: always; }
+.pg:last-child { page-break-after: auto; }
+h1 { font-size: 25px; margin: 0 0 2px; color: #3a1f3d; }
+h2 { font-size: 20px; margin: 0 0 6px; color: #3a1f3d; }
+.sub { color: #6b5a6e; margin: 0 0 8px; }
+.tag { display: inline-block; background: #ff6f59; color: #fff; font-weight: 700; border-radius: 6px; padding: 1px 8px; font-size: 13px; vertical-align: middle; }
+table.grade { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 5px; }
+.grade th { font-size: 14.5px; color: #fff; background: #3a1f3d; border-radius: 8px; padding: 4px; }
+.grade th.nome { background: #0e7c74; width: 92px; }
+.grade th.nome small { display: block; font-weight: 400; font-size: 12px; }
+.grade td { background: #efe2c4; border-radius: 10px; text-align: center; vertical-align: middle; }
+.cab td { height: 40mm; } .cab td img { max-height: 37mm; max-width: 100%; }
+.cab td.seta { background: none; font-size: 28px; color: #ff6f59; width: 34px; }
+.corpo td { height: 31mm; } .corpo td img { height: 29mm; }
+.corpo th { font-size: 13px; padding: 2px; }
+.cenas { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; width: 240mm; margin: 0 auto; }
+.cenas figure { margin: 0; }
+.cenas img { width: 100%; height: 72mm; object-fit: cover; border-radius: 8px; display: block; }
+.cenas figcaption { font-size: 13px; color: #6b5a6e; margin-top: 1px; }
+.momento { background: #3a1f3d; color: #fff; border-radius: 8px; padding: 3px 10px; font-weight: 700; grid-column: 1 / -1; font-size: 15px; }
+.momento span { font-weight: 400; color: #ffd9a8; }
+.cols { display: flex; gap: 20px; }
+.cols > div { flex: 1; }
+p { margin: 0 0 7px; }
+ol, ul { margin: 0 0 7px; padding-left: 20px; } li { margin-bottom: 3px; }
+code { background: #f3ead6; border-radius: 4px; padding: 0 4px; font-size: 13px; }
+pre { background: #2a1d2e; color: #ffe8c8; border-radius: 8px; padding: 7px 11px; font-size: 12px; margin: 3px 0 7px; white-space: pre-wrap; }
+table.mapa { border-collapse: collapse; width: 100%; margin-bottom: 7px; }
+.mapa td, .mapa th { border: 1px solid #d8c7a5; padding: 3px 7px; text-align: left; font-size: 13.5px; }
+.mapa th { background: #3a1f3d; color: #fff; }
+.nota { background: #fff6ea; border-left: 5px solid #ffb23e; padding: 6px 10px; border-radius: 4px; }
+.perg { background: #e6f4f2; border-left: 5px solid #0e7c74; padding: 6px 10px; border-radius: 4px; }
+.icones { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+.icones div { text-align: center; font-size: 12px; }
+.fontes { display: flex; gap: 16px; align-items: flex-end; margin: 4px 0 8px; }
+.fontes div { text-align: center; font-size: 12px; background: #efe2c4; border-radius: 8px; padding: 6px 10px; }
+.fontes img { height: 70px; image-rendering: pixelated; }
+</style></head>
+<body>
+
+<section class="pg">
+  <h1>Rostos de agonia dos atletas do Modo Evento <span class="tag">SIMULAÇÃO</span></h1>
+  <p class="sub">Rio Futevôlei 5.2 · estilo Colagem · 18/12/2026 · Nada no jogo foi alterado. Os rostos que você mandou foram colados nas cabeças atuais da 5.2 (as mesmas do editor de artes) e passados pelo mesmo desenho e acabamento Colagem do jogo.</p>
+  <div class="fontes">
+    <div><img src="img/rosto-p1_p2.png"><br>p1_p2_triste<br><b>Tom e Giulia</b></div>
+    <div><img src="img/rosto-p3.png"><br>p3_triste<br><b>Zefa</b></div>
+    <div><img src="img/rosto-p4.png"><br>p4_triste<br><b>Nando</b></div>
+    <div style="background:none;text-align:left;max-width:520px;font-size:13.5px">Os rostos já vieram no tamanho das cabeças do jogo (a distância entre os olhos bate quase pixel a pixel), então não foi preciso esticar nada. Olhos e sobrancelhas foram alinhados pelos olhos atuais, e a boca pelo centro da boca atual. O que passa da borda do rosto (a sobrancelha de trás, na vista de três quartos) fica escondido atrás do contorno.</div>
+  </div>
+  <table class="grade cab">
+    <tr><th></th><th>Tom (p1)</th><th>Giulia (p2)</th><th>Zefa (p3)</th><th>Nando (p4)</th></tr>
+    <tr><th class="nome">Hoje<small>cabeça atual</small></th>
+      <td><img src="img/tom-arte-antes.png"></td><td><img src="img/giulia-arte-antes.png"></td><td><img src="img/zefa-arte-antes.png"></td><td><img src="img/nando-arte-antes.png"></td></tr>
+    <tr><th class="nome">Agonia<small>arte nova</small></th>
+      <td><img src="img/tom-arte-depois.png"></td><td><img src="img/giulia-arte-depois.png"></td><td><img src="img/zefa-arte-depois.png"></td><td><img src="img/nando-arte-depois.png"></td></tr>
+  </table>
+</section>
+
+<section class="pg">
+  <h2>Os quatro momentos, no corpo inteiro (Colagem)</h2>
+  <p class="sub">Mesmas animações que o jogo já tem para cada momento; só a cabeça muda. Em cada coluna, o quadro do meio da animação.</p>
+  <table class="grade corpo">
+    <tr><th></th><th>Caiu<br><small>(no chão)</small></th><th>Levantando<br><small>(começo)</small></th><th>Empurrado<br><small>(cambaleio)</small></th><th>Ponto do adversário</th><th>Perdeu a partida</th><th style="background:#7d6a80">Hoje, para comparar</th></tr>
+    <tr><th class="nome">Tom</th><td><img src="img/tom-caido-depois.png"></td><td><img src="img/tom-levantando-depois.png"></td><td><img src="img/tom-empurrado-depois.png"></td><td><img src="img/tom-triste-depois.png"></td><td><img src="img/tom-triste2-depois.png"></td><td><img src="img/tom-triste-antes.png"></td></tr>
+    <tr><th class="nome">Giulia</th><td><img src="img/giulia-caido-depois.png"></td><td><img src="img/giulia-levantando-depois.png"></td><td><img src="img/giulia-empurrado-depois.png"></td><td><img src="img/giulia-triste-depois.png"></td><td><img src="img/giulia-triste2-depois.png"></td><td><img src="img/giulia-triste-antes.png"></td></tr>
+    <tr><th class="nome">Zefa</th><td><img src="img/zefa-caido-depois.png"></td><td><img src="img/zefa-levantando-depois.png"></td><td><img src="img/zefa-empurrado-depois.png"></td><td><img src="img/zefa-triste-depois.png"></td><td><img src="img/zefa-triste2-depois.png"></td><td><img src="img/zefa-triste-antes.png"></td></tr>
+    <tr><th class="nome">Nando</th><td><img src="img/nando-caido-depois.png"></td><td><img src="img/nando-levantando-depois.png"></td><td><img src="img/nando-empurrado-depois.png"></td><td><img src="img/nando-triste-depois.png"></td><td><img src="img/nando-triste2-depois.png"></td><td><img src="img/nando-triste-antes.png"></td></tr>
+  </table>
+  <p style="margin-top:4px"><b>Hoje</b> o atleta comemora com o rosto sorrindo mesmo caído, cambaleando ou de cabeça baixa depois de levar o ponto (última coluna), porque a cabeça enviada no editor de artes é uma imagem só.</p>
+</section>
+
+<section class="pg">
+  <h2>Na quadra: caiu e empurrado <small style="font-size:13px;font-weight:400;color:#6b5a6e">· montagem sobre a Urca do Modo Evento, no tamanho de jogo</small></h2>
+  <div class="cenas">
+    <div class="momento">Caiu <span>· Tom no chão depois do carrinho</span></div>
+    <figure><img src="img/caiu-antes.jpg"><figcaption>Hoje</figcaption></figure>
+    <figure><img src="img/caiu-depois.jpg"><figcaption>Com o rosto de agonia</figcaption></figure>
+    <div class="momento">Empurrado <span>· Zefa e Nando cambaleando com o especial sem defesa</span></div>
+    <figure><img src="img/empurrado-antes.jpg"><figcaption>Hoje</figcaption></figure>
+    <figure><img src="img/empurrado-depois.jpg"><figcaption>Com o rosto de agonia</figcaption></figure>
+  </div>
+</section>
+
+<section class="pg">
+  <h2>Na quadra: ponto do adversário e derrota</h2>
+  <div class="cenas">
+    <div class="momento">Adversário marcou ponto <span>· Tom e Giulia de cabeça baixa enquanto Zefa e Nando comemoram</span></div>
+    <figure><img src="img/ponto-antes.jpg"><figcaption>Hoje</figcaption></figure>
+    <figure><img src="img/ponto-depois.jpg"><figcaption>Com o rosto de agonia</figcaption></figure>
+    <div class="momento">Perdeu a partida <span>· Zefa e Nando no fim do jogo</span></div>
+    <figure><img src="img/perdeu-antes.jpg"><figcaption>Hoje</figcaption></figure>
+    <figure><img src="img/perdeu-depois.jpg"><figcaption>Com o rosto de agonia</figcaption></figure>
+  </div>
+</section>
+
+<section class="pg">
+  <h2>Como seria implementado</h2>
+  <div class="cols">
+  <div>
+    <p><b>O jogo já sabe a hora certa.</b> Cada quadro de animação carrega um "rosto": <code>dizzy</code> (tonto) nas animações <i>caído</i>, <i>cambaleio</i> e no começo do <i>levantando</i>, e <code>sad</code> na animação <i>triste</i>, que o atleta faz quando o adversário marca e que continua depois do último ponto, quando a partida acaba. Na Colagem esse rosto hoje é ignorado, porque a cabeça é uma imagem enviada (<code>drawHead</code> em <code>src/art/brush.js</code>).</p>
+    <p><b>1 · Artes (4 imagens novas).</b> As cabeças desta simulação, do mesmo tamanho e enquadramento das atuais, para valerem com a mesma escala e o mesmo deslocamento já ajustados:</p>
+    <pre>assets/artes/tom-cabeca-triste.png     assets/artes/giulia-cabeca-triste.png
+assets/artes/zefa-cabeca-triste.png    assets/artes/nando-cabeca-triste.png</pre>
+    <p><b>2 · Editor de artes.</b> Nova peça <b>"Cabeça triste"</b> no catálogo (<code>PECAS</code> em <code>src/art/artes.js</code>) e as 4 trocas em <code>src/data/artes.js</code>. Dá para trocar a imagem, ligar/desligar e ajustar como qualquer outra peça. Atleta sem cabeça triste continua com a cabeça de sempre.</p>
+    <p><b>3 · Código (poucas linhas em <code>drawHead</code>).</b></p>
+    <pre>const triste = ROSTO_TRISTE.has(face) &amp;&amp; PEC.cabecaTriste;
+const cab = triste ? PEC.cabecaTriste : PEC.cabeca;
+pointImg(ctx, cab.img ?? cab, sk.H, sk.headAng, …);  // resto igual</pre>
+  </div>
+  <div>
+    <p><b>4 · Quando aparece</b> (editável no editor de Visual, guardado em <code>src/data/colagem.js</code> → <code>rostoTriste</code>):</p>
+    <table class="mapa">
+      <tr><th>Momento</th><th>Animação (rosto)</th><th>Padrão</th></tr>
+      <tr><td>Caiu</td><td>caído de frente/costas (dizzy)</td><td>ligado</td></tr>
+      <tr><td>Levantando</td><td>levantando, 1ª metade (dizzy)</td><td>ligado</td></tr>
+      <tr><td>Empurrado</td><td>cambaleio (dizzy)</td><td>ligado</td></tr>
+      <tr><td>Ponto do adversário</td><td>triste (sad)</td><td>ligado</td></tr>
+      <tr><td>Perdeu a partida</td><td>triste, no fim do jogo (sad)</td><td>ligado</td></tr>
+    </table>
+    <p>Como o rosto vem dos keyframes, também dá para mudar no <b>editor de Movimentos</b> em que quadro a agonia começa e termina (por exemplo, o ponto em que o atleta "se recompõe" ao levantar).</p>
+    <p class="nota"><b>Fluidez intacta.</b> O corpo continua sendo desenhado a cada quadro com a pose exata; trocar a cabeça é só colar outra imagem já carregada desde o começo. Os quadros prontos da animação triste (quando o acabamento na placa está desligado) saem já com a cabeça nova.</p>
+    <p class="perg"><b>Para você decidir:</b> (a) o ícone do rosto no placar também fica triste por alguns segundos depois de levar ponto e na derrota? Ficaria assim:</p>
+    <div class="icones">
+      <div><img src="img/tom-icone-antes.png" width="52"><img src="img/tom-icone-depois.png" width="52"><br>Tom</div>
+      <div><img src="img/giulia-icone-antes.png" width="52"><img src="img/giulia-icone-depois.png" width="52"><br>Giulia</div>
+      <div><img src="img/zefa-icone-antes.png" width="52"><img src="img/zefa-icone-depois.png" width="52"><br>Zefa</div>
+      <div><img src="img/nando-icone-antes.png" width="52"><img src="img/nando-icone-depois.png" width="52"><br>Nando</div>
+    </div>
+    <p style="margin-top:6px">(b) Vale só para o Modo Evento ou para esses 4 atletas em todos os modos? Como a arte é do atleta, o natural é valer onde ele aparecer.</p>
+  </div>
+  </div>
+</section>
+</body></html>

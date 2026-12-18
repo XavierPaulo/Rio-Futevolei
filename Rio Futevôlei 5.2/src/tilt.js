@@ -86,6 +86,9 @@ Object.defineProperties(TILT, {
   growTime: { get: () => tiltArrowCfg('A').tempo },
   maxPause: { get: () => +(CTL().pausaMax ?? 3) },                 // s de pausa até sair sozinha
   holdMove: { get: () => +(CTL().andarSegurando ?? 0.75) },       // velocidade segurando o botão (×)
+  // 5.2: câmera lenta da mira — velocidade de tudo (bola, atletas, animações, público, seres da praia e cenário)
+  // enquanto o jogador mira (× normal; 0 = tudo parado). A seta e a câmera continuam na velocidade normal.
+  slowMo: { get: () => Math.max(0, Math.min(1, +(CTL().cameraLenta ?? 0.2))) },
   reach: { get: () => +CTL().alcance || 0 },                       // alcance da hitbox de X / B (m; 0 = o do golpe)
 });
 // 5.0: a seta estica durante a pausa: começa em inicio × a distância da bola e chega a fim × em tempo s,

@@ -1,0 +1,16 @@
+QR code do Instagram - Chapa Rio Futevôlei (18/12/2026)
+
+Link: https://www.instagram.com/chapa.rio.futevolei/
+
+qr-instagram-cartaz.png / .svg     cartaz 4:5 (2400 x 3000 px) com a logo 5.0, QR e @chapa.rio.futevolei
+qr-instagram-quadrado.png / .svg   só o QR, quadrado (2000 x 2000 px), moldura sol/laranja
+
+QR versão 6, correção de erro H (30%): a logo Chapa Rio Futevôlei (em azul #16337a) no centro não atrapalha a leitura.
+Cores da logo 5.0: módulos #16337a, olhos #1d4fa3, moldura #ffd21a / #ff7a2e.
+SVGs com letras já em curvas (Fredoka), abrem sem a fonte instalada.
+Testado com leitor ZXing (o mesmo motor de muitos celulares Android): lê em todos os tamanhos,
+inclusive inclinado, desfocado e com ruído.
+Para imprimir, mantenha o QR com pelo menos 2,5 cm de lado.
+
+qr-instagram-simples.pdf / .png / .svg   só o QR com a logo no centro, sem moldura e com cantos retos
+                                         (fundo branco quadrado; a margem branca é a "zona de silêncio" que o leitor precisa)

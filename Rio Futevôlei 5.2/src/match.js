@@ -342,9 +342,15 @@ export class Match {
   // ports = { 1: porta do jogador 1, 2: porta do jogador 2 }
   step(dt, ports) {
     this.ports = ports || {};
+    // 5.2: enquanto o jogador mira, a seta anda no tempo normal e a partida inteira (bola, atletas, CPU)
+    // segue em câmera lenta (TILT.slowMo; 0 = parada, como era antes)
+    if (this.tiltPause) {
+      this.stepTiltPause(dt);
+      if (!this.tiltPause) return; // soltou agora: o golpe já saiu
+      dt *= this.aimSlow();
+      if (!(dt > 0)) return;
+    }
     this.clock = (this.clock || 0) + dt; // relógio da partida (dois toques do Modo Tilt)
-    // Modo Tilt: tempo parado enquanto o jogador mira (só a seta se mexe)
-    if (this.tiltPause) { this.stepTiltPause(dt); return; }
     this.stepSeta(); // 5.0: a direção da seta segue o analógico (mira Padrão)
     for (const pl of this.players) if (tickBuffs(pl, dt)) { refreshMods(pl); this.emit('buffEnd', { player: pl }); }
     if (this.slowT > 0) {
@@ -357,6 +363,16 @@ export class Match {
   }
 
   portOf(n) { return this.ports[n] || IDLE; }
+  // 5.2: velocidade da partida e de todas as animações agora (1 = normal; mirando = câmera lenta da mira)
+  aimSlow() { return this.tiltPause ? TILT.slowMo : 1; }
+  // 5.2: a bola caiu (ou houve falta) durante a mira: a mira acaba sem golpe
+  cancelTilt() {
+    const tp = this.tiltPause;
+    if (!tp) return;
+    this.tiltPause = null;
+    tp.pl.hold = null; tp.pl.telegraph = null;
+    this.emit('tiltEnd', { player: tp.pl });
+  }
   // 5.0 mira Padrão: a direção da seta de cada atleta pilotado copia o analógico (sem direção: fica a última)
   stepSeta() {
     for (const { pl, n } of this.piloted()) {
@@ -503,11 +519,18 @@ export class Match {
     // humanos (e parceiros sem controle no modo 'switch'); os atletas da CPU ficam com cpuUpdate
     for (const pl of this.players) {
       if (pl.ai) continue;
+      // 5.2: quem está mirando não anda (o analógico aponta a seta); no ar, segue o embalo do pulo em câmera lenta
+      if (this.tiltPause && this.tiltPause.pl === pl) {
+        if (pl.state === 'ground') { pl.vx = 0; pl.vz = 0; }
+        pl.update(dt, null);
+        continue;
+      }
       const n = this.pilotOf(pl);
       if (n) this.humanInput(pl, this.portOf(n), dt);
       else pl.update(dt, pl.canAct() ? steer(pl, formationSpot(this, pl)) : null);
     }
     for (const ti of this.cpuTeams) cpuUpdate(this, dt, ti);
+    this.checkDiveClash(); // 5.2: dois parceiros de carrinho ao mesmo tempo se chocam
 
     // atleta deslizando até a bola (a bola espera; o toque sai no fim do deslize)
     if (this.glide) { this.stepGlide(dt); this.updateFacing(); return; }
@@ -517,12 +540,41 @@ export class Match {
     if (ev === 'land') { this.onLand(); return; }
 
     for (const pl of this.players) {
-      if (this.state !== 'rally') break;
+      if (this.state !== 'rally' || this.tiltPause) break; // 5.2: ninguém toca na bola enquanto alguém mira
       if (this.tilt && this.tryTiltCatch(pl)) break; // Modo Tilt: bola na hitbox de quem segura o botão
       if (this.tryContact(pl)) break;
     }
     if (this.state === 'rally' && !this.tiltPause) this.autoPartnerDomain();
     this.updateFacing();
+  }
+
+  // 5.2: choque de carrinhos entre parceiros (src/data/partida5.js → choqueCarrinho). Se os dois atletas da mesma
+  // dupla estão de carrinho ao mesmo tempo e as hitboxes do carrinho se tocam (as elipses de alcance × largura),
+  // os dois são atirados para lados opostos (um para longe do outro), "distancia" m em "tempo" s, e ficam
+  // deitados como no fim do carrinho. ativo = false desliga a regra.
+  checkDiveClash() {
+    const C = V5.choqueCarrinho || {};
+    if (C.ativo === false) return;
+    const dist = Math.max(0, +(C.distancia ?? 2)), T = Math.max(0.05, +(C.tempo ?? 0.35));
+    for (const t of this.teams) {
+      const ds = this.teamPlayers(t.id).filter(p => p.state === 'dive');
+      for (let i = 0; i < ds.length; i++) for (let j = i + 1; j < ds.length; j++) {
+        const a = ds[i], b = ds[j];
+        if (a.state !== 'dive' || b.state !== 'dive') continue;
+        const ca = a.reachCenter(), cb = b.reachCenter();
+        const rx = this.reachFor(a, this.moveFor(a)) + this.reachFor(b, this.moveFor(b));
+        const rz = this.sideReachFor(a) + this.sideReachFor(b);
+        const ex = (cb.x - ca.x) / rx, ez = (cb.z - ca.z) / rz;
+        if (ex * ex + ez * ez > 1) continue;
+        // direção: do centro de um para o do outro (corpos; empatados, as hitboxes; em cima um do outro, mar / orla)
+        let ux = b.x - a.x, uz = b.z - a.z;
+        if (Math.hypot(ux, uz) < 0.05) { ux = cb.x - ca.x; uz = cb.z - ca.z; }
+        if (Math.hypot(ux, uz) < 0.05) { ux = 0; uz = 1; }
+        a.throwAway(-ux, -uz, dist, T);
+        b.throwAway(ux, uz, dist, T);
+        this.emit('choqueCarrinho', { a, b, dist });
+      }
+    }
   }
 
   // ---------- Modo Tilt ----------
@@ -1377,6 +1429,7 @@ export class Match {
   fault(team, reason) { this.awardPoint(1 - team, reason); }
 
   awardPoint(w, reason) {
+    this.cancelTilt(); // 5.2: a bola caiu durante a mira em câmera lenta
     const t = this.teams[w];
     if (this.drain) {
       const sun = this.weather.includes('sol');

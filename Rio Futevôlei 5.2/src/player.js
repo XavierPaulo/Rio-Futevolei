@@ -86,8 +86,28 @@ export class Player {
     this.pushT = T;
     this.pushTotal = T; this.pushCause = cause; this.dazeAfter = Math.max(0, +daze || 0);
     this.pushV = dir * dist / T;
+    this.pushVz = 0;
     this.hold = null;
     this.telegraph = null;
+  }
+
+  // 5.2: choque de carrinhos entre parceiros (src/data/partida5.js → choqueCarrinho): o carrinho acaba na hora,
+  // o atleta fica deitado como no fim de um carrinho (mesma recuperação e animação) e é atirado na direção
+  // (ux, uz) por dist m em T s
+  throwAway(ux, uz, dist, T) {
+    const m = Math.hypot(ux, uz) || 1;
+    T = Math.max(0.05, T);
+    this.state = 'down';
+    this.timer = P.diveRecover * this.mods.recover;
+    this.downTotal = this.timer; this.downCause = 'dive';
+    this.downKind = 'back';
+    this.vx = this.vz = 0;
+    this.swing = null;
+    this.hold = null;
+    this.telegraph = null;
+    this.pushT = T; this.pushTotal = T; this.pushCause = 'choque'; this.dazeAfter = 0;
+    this.pushV = ux / m * dist / T;
+    this.pushVz = uz / m * dist / T;
   }
 
   // Direção para onde os pés alcançam a bola (à frente do corpo, ou à frente do carrinho).
@@ -119,6 +139,7 @@ export class Player {
       const st = Math.min(dt, this.pushT); // 5.0: não passa da distância do empurrão
       this.pushT -= dt;
       this.x += this.pushV * st;
+      this.z += (this.pushVz || 0) * st; // 5.2: choque de carrinhos (nos outros empurrões é 0)
       want = null;
       // 5.0: fim do empurrão do especial: fica parado (de joelhos se levantando); no ar, espera a aterrissagem
       if (this.pushT <= 0 && this.dazeAfter > 0 && this.state === 'ground') {

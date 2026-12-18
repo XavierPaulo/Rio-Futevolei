@@ -69,6 +69,7 @@ export const DESCRICOES = {
   'pst': 'Muda os ícones e os nomes dos botões mostrados no jogo para este jogador.',
   'set-visual:art': 'Muda a arte do jogo inteiro: Pincel, Cartoon ou Colagem.',
   camera: 'Seguindo a bola: a câmera acompanha o lance. Fixa: a quadra inteira, parada.',
+  fundoPausa: 'Na pausa técnica, um filtro creme levinho cobre a arena para destacar o menu. As duplas, as cadeiras e o guarda-sol ficam de fora. 0% = sem filtro.', // 5.2
   assists: 'Mostra o arco da trajetória e o alvo no chão. Também liga e desliga durante a partida.',
   legend: 'Mostra os golpes possíveis no toque atual.',
   hitbox: 'Mostra a área de contato do golpe: pé, tronco e cabeça.',

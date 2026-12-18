@@ -193,6 +193,54 @@ export class Renderer {
     this.torcida = new Torcida(this.root, match, spr, this.shadowTex);
   }
 
+  // ---------- 5.2: filtro creme da pausa técnica no guarda-sol ----------
+  // Um véu levinho colado na frente da câmera cobre a arena inteira, menos o banco de cada dupla (guarda-sol e
+  // cadeiras: uma cópia invisível deles marca o stencil e o véu não pinta ali) e os atletas (desenhados depois do véu).
+  // op = 0 desliga. grupos = os bancos (src/banco.js). Cor em src/data/partida5.js → pausaTecnica.filtro.
+  cremePausa(op, grupos = [], cor = '#fbf6e8') {
+    const on = op > 0;
+    if (this.cremeMasks) { for (const mk of this.cremeMasks) mk.removeFromParent(); this.cremeMasks = null; }
+    if (!on) {
+      if (this.creme) this.creme.visible = false;
+      if (this.cremeOn) for (const v of this.views) v.mesh.renderOrder = 0;
+      this.cremeOn = false;
+      return;
+    }
+    if (!this.creme) {
+      this.creme = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false,
+        stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp }));
+      this.creme.renderOrder = 500;
+      this.cremeMask = new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+        stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+    }
+    if (this.creme.parent !== this.root) this.root.add(this.creme);
+    this.creme.material.color.set(cor);
+    this.creme.material.opacity = Math.max(0, Math.min(1, op));
+    this.creme.visible = true;
+    this.cremeMasks = [];
+    for (const g of grupos) {
+      g.updateWorldMatrix(true, true);
+      g.traverse(o => {
+        if (!o.isMesh) return;
+        const mk = new THREE.Mesh(o.geometry, this.cremeMask);
+        mk.matrixAutoUpdate = false; mk.matrix.copy(o.matrixWorld); mk.renderOrder = 499;
+        this.root.add(mk); this.cremeMasks.push(mk);
+      });
+    }
+    this.cremeOn = true;
+    this.posCreme();
+  }
+  posCreme() {
+    if (!this.cremeOn) return;
+    if (this.creme.parent !== this.root) this.root.add(this.creme); // a partida nova limpa o root
+    for (const v of this.views) v.mesh.renderOrder = 600; // atletas por cima do véu
+    const cam = this.camera, near = 0.5;
+    const h = 2 * near * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * 1.1;
+    this.creme.position.copy(cam.position).addScaledVector(cam.getWorldDirection(new THREE.Vector3()), near);
+    this.creme.quaternion.copy(cam.quaternion);
+    this.creme.scale.set(h * cam.aspect, h, 1);
+  }
+
   // ---------- Modo Tilt: pausa para mirar ----------
   // Tela escura (70%) com destaque só para atletas, bola, rede e linhas da quadra (brilhando),
   // a seta (vermelha e comprida no □, azul e achatada no ○) e a área para onde a bola vai.
@@ -433,19 +481,21 @@ export class Renderer {
     });
   }
 
-  update(dt, time) {
+  update(dt, time, realDt = dt) {
     const m = this.match;
     const cam = this.camera;
 
     // estilo trocado nas configurações: recria os desenhos
     if (this.style !== settings.art) this.bind(m);
+    this.posCreme(); // 5.2: filtro creme da pausa no guarda-sol acompanha a câmera
 
     // câmera: ângulo escolhido (a "por trás" fica atrás da dupla 1 e troca de lado com ela),
     // fixa ou acompanhando a bola de leve, com tremida nos golpes fortes
-    this.shake = Math.max(0, this.shake - dt * 1.2);
+    // 5.2: a câmera e o tremor da seta andam no tempo normal (realDt), mesmo na câmera lenta da mira
+    this.shake = Math.max(0, this.shake - realDt * 1.2);
     const rig = this.rig;
-    const tShake = this.tiltShake(m, dt); // 5.0: tremor da seta esticando
-    rig.update(dt, {
+    const tShake = this.tiltShake(m, realDt); // 5.0: tremor da seta esticando
+    rig.update(realDt, {
       id: settings.view,
       homeSide: m.teams[0].side,
       ball: m.ball.pos,
@@ -470,7 +520,8 @@ export class Renderer {
         if (v.mesh.material.map !== v.tex) v.mesh.material.map = v.tex;
       }
       // hitbox do golpe (só no tempo ativo de colisão)
-      const hb = settings.hitbox || m.tilt ? m.activeHitbox(pl) : null; // no Tilt a hitbox sempre aparece
+      // 5.2: a hitbox (3 partes e a inteira dourada dos especiais) só aparece com Configurações → Hitbox dos golpes em Mostrar
+      const hb = settings.hitbox ? m.activeHitbox(pl) : null;
       v.hitbox.visible = !!hb && !hb.zones;
       v.zones.forEach((z, i) => {
         const zb = hb && hb.zones && hb.zones[i];
@@ -555,7 +606,7 @@ export class Renderer {
     });
 
     this.updateAimMarks(m, piloted);
-    this.updateTilt(m, dt);
+    this.updateTilt(m, realDt); // 5.2: a seta no tempo normal
 
     // bola
     const ball = m.ball;

@@ -6,11 +6,15 @@
 //   view     — ângulo da câmera: id de uma câmera de src/data/cameras.js ('lateral'; a 'fundo' — por trás — saiu)
 //   camera   — movimento da câmera: 'follow' (acompanha a bola de leve) | 'fixed'
 //   hitbox   — mostra a área de contato enquanto o golpe está ativo
+//   fundoPausa — 5.2: força do filtro creme da pausa técnica no guarda-sol, 0 a 10 (0% a 100%); null = o padrão de
+//              src/data/partida5.js → pausaTecnica.filtro.opacidade (Configurações → Visual e câmera)
+// 5.2: os padrões (sem nada guardado) vêm de src/data/padroes.js (editor de Padrões); ?padroes = só os padrões, sem gravar
 import { V5 } from '../v5.js';
 import CAMERAS from '../data/cameras.js';
 import { EVENTO, EV } from '../evento.js';
 import { MOBILE } from '../touch.js';
 import MUSICA from '../data/musica.js'; // 5.2: padrão dos masters de áudio (editor de sons → Volume geral → Padrão do jogador)
+import PADROES from '../data/padroes.js'; // 5.2: valores padrão das opções (editor de Padrões)
 // 5.0 Modo Evento: configurações guardadas à parte (as do jogo normal ficam intactas)
 const KEY = EVENTO ? 'rio-futevolei.settings.evento' : 'rio-futevolei.settings';
 export const DEVICES = ['ps', 'xbox', 'keyboard'];
@@ -23,7 +27,7 @@ const ART_VERSION = 3; // 2: o Pincel virou o padrão · 3 (5.0): a Colagem viro
 //                ou 'own' (só o seu atleta; os outros do time ficam com a CPU)
 // 5.0: só existe o modo de controle Padrão (o Clássico, de dois toques, foi removido; valor interno 'novo')
 const CTRL_DEFAULT = 'novo';
-const DEFAULTS = { p1: 'ps', p2: 'ps', assists: true, legend: true, art: 'colagem', view: 'lateral', camera: 'follow', hitbox: false, tossAuto: false, artVersion: ART_VERSION, difficulty: 5,
+const DEFAULTS = { p1: 'ps', p2: 'ps', assists: true, legend: true, art: 'colagem', view: 'lateral', camera: 'follow', hitbox: true, tossAuto: false, artVersion: ART_VERSION, difficulty: 5,
   teamSize: 2, control1: 'team', control2: 'team',
   // nível de cada atleta da CPU, por vaga (1º, 2º, 3º), lembrado entre partidas:
   //   oppLevels = adversários · mateLevels = parceiros da CPU no time de um jogador
@@ -39,13 +43,36 @@ const DEFAULTS = { p1: 'ps', p2: 'ps', assists: true, legend: true, art: 'colage
   sideChoice: {},
   // 5.2: audio = os 3 masters do jogador (Configurações → Áudio), de 0 a 10 (0% a 100%)
   audio: Object.fromEntries(['ambiente', 'musica', 'efeitos'].map(k => [k, Math.max(0, Math.min(10, Math.round((((MUSICA.masters || {})[k]) ?? 1) * 10)))])),
+  fundoPausa: null,
   exhPoints: 12, exhWeather: 'normal', exhArena: 'copacabana', exhItems: ['mate', 'suco', 'brownie', 'sanduiche', 'protetor', 'anestesico', 'tonico'] };
 
+// 5.2: os padrões do editor de Padrões (src/data/padroes.js) por cima dos de cima; valor inválido ou ausente fica o de cima
+function aplicaPadroes(d, P, celular) {
+  if (!P || P.ligado === false) return false;
+  const lvOk = v => Number.isInteger(v) && v >= 1 && v <= 12, dez = v => Number.isInteger(v) && v >= 0 && v <= 10;
+  const bool = v => typeof v === 'boolean', str = v => typeof v === 'string' && v.length > 0;
+  const regras = {
+    p1: v => DEVICES.includes(v), p2: v => DEVICES.includes(v),
+    camera: v => v === 'follow' || v === 'fixed', art: v => ART_STYLES.includes(v), fundoPausa: dez,
+    assists: bool, legend: bool, hitbox: bool, tossAuto: bool, cpuDebug: bool,
+    exhPoints: v => EXH_POINTS.includes(v), exhArena: str, exhWeather: str, teamSize: v => [1, 2, 3].includes(v),
+    control1: v => v === 'team' || v === 'own', cpuLevel: lvOk, cpuPerAthlete: bool, exhToss: v => v === 'auto' || v === 'completo',
+    exhItems: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
+  };
+  const usa = o => { for (const [k, v] of Object.entries(o || {})) if (regras[k] && regras[k](v)) d[k] = Array.isArray(v) ? [...v] : v; };
+  usa(P.controles); usa(P.visual); usa(P.ajudas); usa(P.exibicao);
+  if (P.audio && typeof P.audio === 'object') for (const k of ['ambiente', 'musica', 'efeitos']) if (dez(P.audio[k])) d.audio = { ...d.audio, [k]: P.audio[k] };
+  if (celular) usa(P.celular);
+  return true;
+}
 // 5.0 Celular: padrão da Exibição no celular — controlar só o meu atleta e clima aleatório (Mais opções)
-if (MOBILE) Object.assign(DEFAULTS, { control1: 'own', exhWeather: 'aleatorio' });
+// (5.2: com o editor de Padrões ligado, o do celular vem de padroes.js → celular)
+if (!aplicaPadroes(DEFAULTS, PADROES, MOBILE) && MOBILE) Object.assign(DEFAULTS, { control1: 'own', exhWeather: 'aleatorio' });
+// 5.2: jogo aberto com ?padroes (botão do editor de Padrões): só os padrões, sem ler nem gravar as configurações guardadas
+const SO_PADROES = (() => { try { return new URLSearchParams(location.search).has('padroes'); } catch { return false; } })();
 export const settings = { ...DEFAULTS };
 
-try {
+if (!SO_PADROES) try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
   if (DEVICES.includes(saved.pad)) settings.p1 = saved.pad; // formato antigo
   if (DEVICES.includes(saved.p1)) settings.p1 = saved.p1;
@@ -74,6 +101,7 @@ try {
   if (saved.exhToss === 'auto' || saved.exhToss === 'completo') settings.exhToss = saved.exhToss;
   if (saved.sideChoice && typeof saved.sideChoice === 'object') for (const n of [1, 2, 3, 4]) if ([-1, 0, 1].includes(saved.sideChoice[n])) settings.sideChoice = { ...settings.sideChoice, [n]: saved.sideChoice[n] };
   if (saved.audio && typeof saved.audio === 'object') for (const k of ['ambiente', 'musica', 'efeitos']) if (Number.isInteger(saved.audio[k]) && saved.audio[k] >= 0 && saved.audio[k] <= 10) settings.audio = { ...settings.audio, [k]: saved.audio[k] };
+  if (Number.isInteger(saved.fundoPausa) && saved.fundoPausa >= 0 && saved.fundoPausa <= 10) settings.fundoPausa = saved.fundoPausa;
   if (Array.isArray(saved.exhItems)) settings.exhItems = saved.exhItems.filter(x => typeof x === 'string');
 } catch { /* armazenamento indisponível: fica o padrão */ }
 // 5.0 Modo Evento: só a Colagem e sempre 2 contra 2
@@ -81,6 +109,12 @@ try {
 // a Urca 2, a Urca vista do mar com o Cassino), clima Aleatório e Controle "Só o meu atleta" (Mais opções)
 if (EVENTO) { settings.art = 'colagem'; settings.teamSize = 2; settings.exhArena = EV.arena || 'urca2'; settings.exhWeather = 'aleatorio'; settings.control1 = 'own'; }
 
+// 5.2: força do filtro creme da pausa técnica no guarda-sol: a do jogador (0–10) ou a de fábrica (partida5.js)
+export function fundoPausaNivel() {
+  if (Number.isInteger(settings.fundoPausa)) return settings.fundoPausa;
+  return Math.max(0, Math.min(10, Math.round((+(((V5.pausaTecnica || {}).filtro || {}).opacidade ?? 0.3)) * 10)));
+}
 export function saveSettings() {
+  if (SO_PADROES) return; // 5.2: teste dos padrões não mexe nas configurações guardadas
   try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* ignora */ }
 }

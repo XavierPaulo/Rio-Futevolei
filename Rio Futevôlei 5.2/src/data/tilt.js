@@ -47,7 +47,7 @@ export default {
       "radius": 1.7,
       "angle": 31,
       "model": "topspin",
-      "pace": "rapida",
+      "pace": "forte",
       "reach": 1.2
     },
     "B": {

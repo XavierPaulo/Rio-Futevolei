@@ -63,7 +63,9 @@ export function netCrossY(sc) {
 // necessário para passar a fita, como um jogador faz — menos na cravada, que pode bater na rede.
 export function solve(tr, p0, speed = 1, opts = {}) {
   const sc = solveNet(tr, p0, speed, opts);
-  sc.rate = paceRate(tr.pace);
+  // 5.2: speedRate = a força (bônus de passe, levantada perfeita, parte da hitbox, atributo Força) que a
+  // regra da fita apagou ao levantar a bola volta como bola mais rápida no mesmo caminho (ver solveNet)
+  sc.rate = paceRate(tr.pace) * (sc.speedRate || 1);
   return sc;
 }
 function solveNet(tr, p0, speed, { netClear = null } = {}) {
@@ -79,6 +81,13 @@ function solveNet(tr, p0, speed, { netClear = null } = {}) {
     const mid = (lo + hi) / 2;
     const s2 = solveRaw({ ...tr, apex: base + mid }, p0, 1);
     if ((netCrossY(s2) ?? netClear) >= netClear) { hi = mid; best = s2; } else lo = mid;
+  }
+  // 5.2: o arco levantado é o mais baixo que passa a fita, e ele é o mesmo com qualquer força — antes a
+  // força do golpe se perdia aqui. Agora ela vira velocidade: a bola percorre o arco levantado mais depressa
+  // na mesma proporção em que a força encurtaria o voo sem a regra da fita (força 1 = como antes)
+  if (speed !== 1) {
+    const sem = solveRaw(tr, p0, 1).T;
+    if (sem > 0 && sc.T > 0) best.speedRate = sem / sc.T;
   }
   return best;
 }

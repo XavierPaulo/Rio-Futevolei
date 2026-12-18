@@ -82,6 +82,7 @@ const GRUPOS = [
     ['rede', 'Bola na rede', 'Quando a bola bate na rede.', { type: 'net' }, true],
     ['bolaAreia', 'Bola na areia', 'Quando a bola cai na areia.', { type: 'land' }, true],
     ['carrinho', 'Carrinho / mergulho', 'Quando um atleta se joga na areia.', { type: 'dive' }, true],
+    ['choqueCarrinho', 'Choque de carrinhos entre parceiros', 'Quando os dois atletas da mesma dupla estão de carrinho ao mesmo tempo e se chocam (os dois são atirados para lados opostos).', { type: 'choqueCarrinho' }, true],
     ['trocaAtleta', 'Troca de atleta', 'Quando o controle passa para o outro atleta da dupla.', { type: 'switch' }, true],
     ['formacao', 'Formação', 'Quando a dupla troca de formação.', { type: 'formation' }, true],
     ['cargaEspecial', 'Carga do especial', 'Quando o atleta começa a carregar o especial.', { type: 'charge' }, true],
@@ -266,7 +267,7 @@ function render() {
   gm.append(
     Object.assign(document.createElement('b'), { textContent: 'Músicas' }),
     slider('Volume', data.volume ?? 0.7, { min: 0, max: 1, step: 0.05, fmt: pct }, v => { data.volume = v; changed(); ajustarMusica(); }),
-    row('Fade na tela Versus / ao começar a partida (s)', num(data.fade ?? 1.5, v => { data.fade = v; changed(); }, { min: 0, max: 10, step: 0.1 })),
+    row('Fade na tela Versus / ao começar a partida / na pausa técnica (s)', num(data.fade ?? 1.5, v => { data.fade = v; changed(); }, { min: 0, max: 10, step: 0.1 })),
     check('Repetir: volta ao início se a música acabar antes da partida', data.repetir !== false, v => { data.repetir = v; changed(); }),
   );
   const ge = document.createElement('div'); ge.className = 'canal';
@@ -296,6 +297,29 @@ function render() {
   const addM = button('+ Nova música dos menus', () => { data.menus.push({ arquivo: '', ligada: true, volume: 1, pan: 0, master: 'musica' }); changed(); render(); }, 'add');
   addM.style.marginTop = '10px';
   mu.append(addM, mu._hint);
+
+  // 5.2: rádio das partidas — músicas sorteadas uma depois da outra durante a partida
+  data.partida = data.partida || [];
+  data.radio = { ligada: true, intervalo: 1, fade: 1.5, ...(data.radio || {}) };
+  const rd = card('Rádio das partidas', 'Durante a partida (não na partida de fundo dos menus) toca uma das músicas ligadas, sorteada; quando ela acaba, espera o intervalo e sorteia outra, como uma rádio (não repete a que acabou de tocar quando há mais de uma). Quando a partida acaba, a música some no fade. Passa pelo volume geral das músicas e pelo master escolhido em cada uma. Lista vazia ou rádio desligada = partida sem música, como antes.');
+  const grd = document.createElement('div'); grd.className = 'grupo';
+  const cfg = document.createElement('div'); cfg.className = 'canal';
+  cfg.append(Object.assign(document.createElement('b'), { textContent: 'Rádio' }),
+    check('Rádio ligada nas partidas', data.radio.ligada !== false, v => { data.radio.ligada = v; changed(); }),
+    // 5.2: música dos menus na pausa técnica (desmarcado = jeito antigo)
+    check('Música dos menus na pausa técnica', data.menusNaPausa !== false, v => { data.menusNaPausa = v; changed(); }),
+    Object.assign(document.createElement('p'), { className: 'desc', textContent: 'Marcado: a música dos menus (não a tema) nunca para, só emudece quando a partida começa. Na pausa técnica a rádio some num fade (sem parar) e a dos menus volta num fade; no Pronto! inverte. Desmarcado: a rádio segue tocando na pausa técnica e a música dos menus para quando a partida começa.' }),
+    row('Intervalo entre as músicas (s)', num(data.radio.intervalo ?? 1, v => { data.radio.intervalo = v; changed(); }, { min: 0, max: 30, step: 0.5 })),
+    row('Fade quando a partida acaba e na pausa técnica (s)', num(data.radio.fade ?? 1.5, v => { data.radio.fade = v; changed(); }, { min: 0, max: 10, step: 0.1 })));
+  grd.append(cfg);
+  data.partida.forEach((m, i) => grd.append(canal({
+    nome: 'Rádio ' + (i + 1), desc: 'Durante a partida (sorteada entre as ligadas).', obj: m, pasta: 'musica', id: 'radio' + (i + 1), sint: false, master: 'musica',
+    ouvir: msg => ouvirMusica(m, msg), onDel: () => { parar(); data.partida.splice(i, 1); changed(); render(); },
+  })));
+  rd.append(grd);
+  const addR = button('+ Nova música da rádio', () => { data.partida.push({ arquivo: '', ligada: true, volume: 1, pan: 0, master: 'musica' }); changed(); render(); }, 'add');
+  addR.style.marginTop = '10px';
+  rd.append(addR, rd._hint);
 
   // efeitos
   const fx = card('Efeitos sonoros', 'Os marcados "sintetizado" são gerados pelo jogo; envie um arquivo para trocar (desmarque "Usar o arquivo" para voltar ao sintetizado sem perder o arquivo). Volume e pan valem para o arquivo e para o sintetizado. Os apitos de início e de fim não tocam na partida de fundo dos menus nem no treino do Tutorial.');
@@ -356,7 +380,7 @@ function render() {
   }
   cm.append(hc, gc, ha, ga, cm._hint);
 
-  ed.append(geral, mu, fx, cm);
+  ed.append(geral, mu, rd, fx, cm);
 }
 render();
 </script>

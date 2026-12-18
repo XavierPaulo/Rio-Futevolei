@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de Atributos 5.2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="editores.css">
+<style>
+/* 5.2 Editor de Atributos: força, agilidade, precisão e pique de cada atleta, com o total de pontos e se
+   está certo, faltando ou sobrando (total esperado = STAT_TOTAL de src/art/custom.js). Grava src/data/atributos.js. */
+.resumo { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; font-weight: 800; font-size: 15px; }
+.resumo b.n { font-family: var(--display); font-weight: 400; font-size: 24px; }
+.ajuda { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-weight: 700; font-size: 14px; }
+.tab { display: grid; grid-template-columns: minmax(150px, 1.4fr) repeat(4, minmax(118px, 1fr)) 70px minmax(130px, 1fr) auto; gap: 6px 10px; align-items: center; }
+.tab .cab { font: 900 12px var(--body); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.tab .lin { display: contents; }
+.tab .lin > * { padding: 6px 0; border-top: 1px solid var(--line); }
+.nome { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 15px; min-width: 0; }
+.nome i { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); }
+.nome small { display: block; color: var(--muted); font-weight: 700; font-size: 13px; }
+.passo { display: flex; align-items: center; gap: 4px; }
+.passo button { width: 32px; padding: 4px 0; }
+.passo input { width: 48px; text-align: center; padding: 5px 2px; }
+.passo .orig { font-size: 12px; color: var(--muted); font-weight: 800; min-width: 34px; }
+.passo .orig.mudou { color: var(--zone); }
+.total { font-family: var(--display); font-size: 24px; text-align: center; }
+.sit { font-weight: 900; font-size: 14px; border-radius: 999px; padding: 4px 10px !important; text-align: center; justify-self: start; border: 2px solid currentColor !important; }
+.sit.ok { color: var(--ok); } .sit.falta { color: #b9800a; } .sit.sobra { color: var(--warn); }
+@media (prefers-color-scheme: dark) { .sit.falta { color: var(--sun); } }
+@media (max-width: 980px) {
+  .tab { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tab .cab { display: none; }
+  .tab .lin { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; border-top: 2px solid var(--line); padding: 8px 0; }
+  .tab .lin > * { border-top: none; padding: 2px 0; }
+  .tab .lin .nome { grid-column: 1 / -1; }
+  .total { text-align: left; } .total::before { content: 'Total '; font: 800 13px var(--body); color: var(--muted); }
+  .passo::before { content: attr(data-rot); font-weight: 800; color: var(--muted); font-size: 13px; min-width: 74px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <a class="back" href="./">← Editores</a>
+      <h1>Atributos <span>5.2</span></h1>
+      <p class="kicker">Força, agilidade, precisão e pique de cada atleta (1 a 10). Cada linha mostra o total de pontos e se está certo, faltando ou sobrando.</p>
+    </div>
+    <div class="tools">
+      <span class="status" id="status"><i></i><span>verificando o servidor…</span></span>
+      <button id="undo" type="button" disabled>Desfazer</button>
+      <button id="save" class="primary" type="button" disabled>Gravar no jogo</button>
+    </div>
+  </header>
+  <div class="card">
+    <div class="resumo" id="resumo"></div>
+    <ul class="ajuda">
+      <li><b>Força</b>: velocidade com que a bola cumpre a trajetória.</li>
+      <li><b>Agilidade</b>: velocidade em quadra e recuperação depois de cada ação.</li>
+      <li><b>Precisão</b>: o quanto a bola vai para onde se mirou.</li>
+      <li><b>Pique</b>: velocidade com que a barra de especial enche e o quanto o atleta sofre (ou aproveita) a nota de cada ação.</li>
+      <li>O quanto cada ponto vale fica no editor da Partida (Atributos). Os atletas do Modo História ficam no editor de Atletas.</li>
+    </ul>
+  </div>
+  <div class="card"><div class="tab" id="tab"></div></div>
+</div>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js" } }</script>
+<script type="module">
+import ATRIB from '../src/data/atributos.js';
+import { CHARACTERS, ROSTER, STATS_ORIGINAIS } from '../src/art/characters.js';
+import { STAT_TOTAL } from '../src/art/custom.js';
+import { clone, esc, saver, check } from './editores.js';
+
+const STATS = [['forca', 'Força'], ['agilidade', 'Agilidade'], ['precisao', 'Precisão'], ['pique', 'Pique']];
+const KEYS = STATS.map(s => s[0]);
+// atletas do characters.js (sem os criados no jogo e sem os do Modo História): primeiro os da grade, na ordem dela
+const ids = Object.keys(STATS_ORIGINAIS).filter(id => CHARACTERS[id] && !CHARACTERS[id].custom);
+ids.sort((a, b) => { const ia = ROSTER.indexOf(a), ib = ROSTER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+
+const limpa = v => Math.max(1, Math.min(10, Math.round(+v) || 1));
+const original = JSON.stringify(ATRIB);
+let data;
+function carrega(d) {
+  data = clone(d);
+  data.atletas ||= {};
+  for (const id of ids) {
+    const s = data.atletas[id] || {};
+    data.atletas[id] = Object.fromEntries(KEYS.map(k => [k, Number.isFinite(+s[k]) && s[k] !== null ? limpa(s[k]) : STATS_ORIGINAIS[id][k]]));
+  }
+}
+carrega(ATRIB);
+const get = () => data;
+
+const soma = id => KEYS.reduce((t, k) => t + data.atletas[id][k], 0);
+function situacao(id) {
+  const d = soma(id) - STAT_TOTAL;
+  if (d === 0) return ['ok', '✓ Certo'];
+  if (d < 0) return ['falta', `Faltam ${-d}`];
+  return ['sobra', `Sobram ${d}`];
+}
+
+const tab = document.getElementById('tab'), resumo = document.getElementById('resumo');
+function desenhaResumo() {
+  const certos = ids.filter(id => soma(id) === STAT_TOTAL).length;
+  const faltando = ids.filter(id => soma(id) < STAT_TOTAL).length, sobrando = ids.length - certos - faltando;
+  resumo.innerHTML = `<span>Total esperado por atleta: <b class="n">${STAT_TOTAL}</b> pontos</span>
+    <span class="sit ok">${certos} certo${certos === 1 ? '' : 's'}</span>
+    ${faltando ? `<span class="sit falta">${faltando} faltando</span>` : ''}${sobrando ? `<span class="sit sobra">${sobrando} sobrando</span>` : ''}`;
+  const lig = check(' Usar estes atributos no jogo (desligado = os do código)', data.ligado !== false, v => { data.ligado = v; ui.dirty(); });
+  resumo.append(lig);
+}
+
+function linha(id) {
+  const c = CHARACTERS[id], lin = document.createElement('div'); lin.className = 'lin';
+  const fora = ROSTER.includes(id) ? '' : (c.npc ? 'não aparece na grade (treinador)' : 'fora da grade de seleção');
+  const nome = document.createElement('div'); nome.className = 'nome';
+  nome.innerHTML = `<i style="background:${esc(c.color || '#ccc')}"></i><span>${esc(c.name)}${fora ? `<small>${fora}</small>` : ''}</span>`;
+  lin.append(nome);
+  const tot = document.createElement('div'); tot.className = 'total';
+  const sit = document.createElement('div');
+  const atualiza = () => {
+    tot.textContent = soma(id);
+    const [k, t] = situacao(id); sit.className = 'sit ' + k; sit.textContent = t;
+  };
+  for (const [k, rot] of STATS) {
+    const p = document.createElement('div'); p.className = 'passo'; p.dataset.rot = rot;
+    const menos = document.createElement('button'); menos.type = 'button'; menos.textContent = '−'; menos.title = `${rot} −1`;
+    const mais = document.createElement('button'); mais.type = 'button'; mais.textContent = '+'; mais.title = `${rot} +1`;
+    const inp = document.createElement('input'); inp.type = 'number'; inp.min = 1; inp.max = 10; inp.step = 1;
+    inp.setAttribute('aria-label', `${rot} de ${c.name}`);
+    const orig = document.createElement('span'); orig.className = 'orig';
+    const mostra = () => {
+      const v = data.atletas[id][k], o = STATS_ORIGINAIS[id][k];
+      inp.value = v; menos.disabled = v <= 1; mais.disabled = v >= 10;
+      orig.textContent = v === o ? '' : `era ${o}`; orig.className = 'orig' + (v === o ? '' : ' mudou');
+      orig.title = v === o ? '' : `Valor do código: ${o}`;
+    };
+    const muda = v => { data.atletas[id][k] = limpa(v); mostra(); atualiza(); desenhaResumo(); ui.dirty(); };
+    menos.onclick = () => muda(data.atletas[id][k] - 1);
+    mais.onclick = () => muda(data.atletas[id][k] + 1);
+    inp.onchange = () => muda(inp.value);
+    mostra();
+    p.append(menos, inp, mais, orig);
+    lin.append(p);
+  }
+  const volta = document.createElement('button'); volta.type = 'button'; volta.textContent = '↺';
+  volta.title = 'Voltar este atleta aos atributos do código';
+  volta.onclick = () => { data.atletas[id] = { ...STATS_ORIGINAIS[id] }; desenha(); ui.dirty(); };
+  atualiza();
+  const vw = document.createElement('div'); vw.append(volta);
+  lin.append(tot, sit, vw);
+  return lin;
+}
+
+function desenha() {
+  tab.innerHTML = '<span class="cab">Atleta</span>' + STATS.map(s => `<span class="cab">${s[1]}</span>`).join('') +
+    '<span class="cab">Total</span><span class="cab">Situação</span><span class="cab"></span>';
+  for (const id of ids) tab.append(linha(id));
+  desenhaResumo();
+}
+
+const ui = saver({
+  kind: 'atributos', original, get,
+  statusEl: document.getElementById('status'), saveBtn: document.getElementById('save'), undoBtn: document.getElementById('undo'),
+  onUndo: () => { carrega(ATRIB); desenha(); },
+  onRestore: d => { carrega(d); desenha(); },
+});
+desenha();
+</script>
+</body>
+</html>

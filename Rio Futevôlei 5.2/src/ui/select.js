@@ -842,7 +842,7 @@ export class SelectScreen {
       if (pv) pv.set(curId && !done ? [{ id: curId, slot: cur.row, char: CHARACTERS[this.teams[cur.team][cur.k]] }] : []);
       const html = `<div class="spp-head">${ch ? `<img src="${portrait(ch.id)}" alt="">` : ''}<div><small>J${n} · ${f.p + 1} de ${pages.length}</small><h3>${title}</h3></div></div>${rows}
         <p class="spp-desc">${desc}</p>${pv ? '<div class="spp-prev-slot"></div>' : ''}${note}${hold}
-        <div class="spp-nav">${done ? '<span class="spp-wait">Pronto! Esperando…</span>' : `<span class="spp-nb back">${this.padPair(n, 'B', 1)} Voltar</span><span class="spp-nb next">${f.p < pages.length - 1 ? 'Avançar' : 'Pronto!'} ${this.startIco(n, 16)}</span>`}</div>`;
+        <div class="spp-nav">${done ? '<span class="spp-wait">Pronto! Esperando…</span>' : `<span class="spp-nb back">Voltar</span><span class="spp-nb next">${f.p < pages.length - 1 ? 'Avançar' : 'Pronto!'}</span>`}</div>`;
       // 5.0: nada de rolagem — se não couber, o conteúdo do painel encolhe
       if (this.panelKey[n] !== html) {
         this.panelKey[n] = html; d.innerHTML = `<div class="fit-in">${html}</div>`; d._fitSz = '';

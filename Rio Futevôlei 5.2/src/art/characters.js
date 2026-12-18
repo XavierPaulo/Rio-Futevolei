@@ -160,6 +160,21 @@ export const CHARACTERS = {
 // Grade da seleção: 12 vagas de atletas oficiais (as sem atleta ficam bloqueadas), embaixo as 6 vagas
 // dos jogadores criados (src/art/custom.js preenche CUSTOM_ROSTER) e a dupla de chefes.
 import { V5 } from '../v5.js';
+
+// 5.2: atributos editáveis (src/data/atributos.js, editor de Atributos) por cima dos de cima; os do código
+// ficam guardados em STATS_ORIGINAIS (o editor mostra como "original"). Valor fora de 1–10 é limitado.
+import ATRIB from '../data/atributos.js';
+export const STATS_ORIGINAIS = {};
+for (const [id, c] of Object.entries(CHARACTERS)) STATS_ORIGINAIS[id] = { ...c.stats };
+if (ATRIB && ATRIB.ligado !== false) {
+  for (const [id, s] of Object.entries(ATRIB.atletas || {})) {
+    const c = CHARACTERS[id];
+    if (!c || !s) continue;
+    for (const k of ['forca', 'agilidade', 'precisao', 'pique']) {
+      if (Number.isFinite(+s[k]) && s[k] !== null) c.stats[k] = Math.max(1, Math.min(10, Math.round(+s[k])));
+    }
+  }
+}
 export const ROSTER = ['giulia', 'zefa', 'tubarao', 'nando', 'drauzio', 'varella', 'tito', 'tom', 'arcano', 'rosa', 'carneiro', 'pePato'];
 export const CUSTOM_ROSTER = [null, null, null, null, null, null];
 export const BOSSES = [null, null];

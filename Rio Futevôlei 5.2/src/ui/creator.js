@@ -282,7 +282,7 @@ export class CreatorScreen {
     } else {
       const steps = this.steps(), step = Math.min(this.step || 0, steps.length - 1);
       const ic = a => padIcon(a, styleOf(1, settings.p1 === 'xbox' ? 'xbox' : 'ps'), 18); // 5.0: dispositivo do J1
-      const navBtn = (row, i) => `<button type="button" class="cr-btn cr-${row.nav} ${i === this.idx ? 'focus' : ''}" data-act="row" data-row="${i}">${row.nav === 'back' ? ic('B') + ' ' : ''}${row.label}${row.nav === 'next' ? ' ' + (/^(full|kb1|kb2)$/.test(styleOf(1, 'ps')) ? '<kbd class="key-cap">Enter</kbd>' : ic('start')) : ''}</button>`;
+      const navBtn = (row, i) => `<button type="button" class="cr-btn cr-${row.nav} ${i === this.idx ? 'focus' : ''}" data-act="row" data-row="${i}">${row.label}</button>`; // 5.2: sem a etiqueta da tecla de atalho no botão
       const navs = rows.map((row, i) => [row, i]).filter(([row]) => row.nav);
       // 5.0: Voltar e Avançar / Pronto! no topo, antes das opções
       form.innerHTML = `<div class="fit-in"><p class="cr-step">Etapa ${step + 1} de ${steps.length} · <b>${steps[step].name}</b></p>

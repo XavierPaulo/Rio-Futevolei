@@ -25,6 +25,9 @@
 //                  ativo = false desliga a regra (volta a ser como antes). tonto = s parado depois do empurrão
 //                  (de joelhos se levantando; 0 = sem tempo parado). cambaleio = false tira a animação de
 //                  cambalear para trás com cara de tonto durante o empurrão
+//   choqueCarrinho 5.2: os dois parceiros da mesma dupla de carrinho ao mesmo tempo e as hitboxes do carrinho se tocam:
+//                  os dois são atirados para lados opostos (um para longe do outro) por distancia m em tempo s e ficam
+//                  deitados como no fim do carrinho (mesma recuperação). ativo = false desliga a regra
 //   incapacitado   5.0: animação de quem não pode se mover depois de um especial pulando ou de um carrinho: deitado
 //                  (fração do tempo no chão), depois de joelhos se levantando. ativo = false = deitado o tempo todo.
 //                  pulo = true: também no tempo parado depois de qualquer pulo (aterrissagem)
@@ -37,7 +40,9 @@
 //                  tela como era, mesmo com o banco), distancia (m da rede até o meio do banco), frente (m: z do banco;
 //                  a linha de fora da quadra é 4,5), espaco (m entre as cadeiras), escalaCadeira, escalaGuardaSol,
 //                  velocidade (m/s andando até o banco e de volta), guardaSol [esquerda, direita] (cor do guarda-sol,
-//                  0–5), cadeira [esquerda, direita] (cor da lona, 0–5: as 6 cores do editor de Arena), porArena (frente
+//                  0–5), filtro (cor e opacidade padrão do filtro levinho que cobre a cena na tela da pausa, menos o
+//                  banco e os atletas; o jogador ajusta a opacidade em Configurações → Visual e câmera → Fundo da pausa
+//                  técnica), cadeira [esquerda, direita] (cor da lona, 0–5: as 6 cores do editor de Arena), porArena (frente
 //                  própria de uma arena, ex. urca2), copo (ligado, tamanho, cor do mate e do suco; cada atleta pega um)
 //   publico        5.0: público no fundo da quadra (lado do mar) durante a partida: andando (quantos passam
 //                  andando), assistindo (quantos ficam parados olhando a bola; vibram a cada ponto por vibrar s),
@@ -54,6 +59,8 @@
 //                  0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT · 8 View · 9 Menu · 10 LS · 11 RS),
 //                  andar (velocidade m/s, aceleracao), pulo (forca = velocidade de subida m/s),
 //                  carrinho (velocidade m/s, duracao s, recuperacao s) e mira (segurar X/B: pausaMax s, andarSegurando ×,
+//                  cameraLenta × (5.2: velocidade de tudo enquanto mira — bola, atletas, animações, público, praia e
+//                  cenário; a seta e a câmera ficam normais; 0 = tudo parado),
 //                  alcance m; a mira Padrão (a antiga Seta Oculta): a seta parte da direção do analógico, só aparece
 //                  quando o direcional aponta e gira dali)
 //                  mira.seta.A / .B / .S (aba "Setas de ataque" do editor): cada seta (A ataque, B defesa, S especial)
@@ -128,6 +135,11 @@
 //                  cai: 0 = no centro, 1 = na borda) · pique.barraEspecial (× no que a barra enche) e .notaRuim
 //                  (× no empurrão / queda das notas ruins)
 export default {
+  "choqueCarrinho": {
+    "ativo": true,
+    "distancia": 2,
+    "tempo": 0.35
+  },
   "atributos": {
     "forca": {
       "velocidadeBola": {
@@ -406,11 +418,11 @@ export default {
   },
   "defesaEspecial": {
     "50": {
-      "bonus": 0.25,
+      "bonus": 0.3,
       "hitbox": 1.15
     },
     "100": {
-      "bonus": 0.5,
+      "bonus": 0.6,
       "hitbox": 1.3
     }
   },
@@ -519,7 +531,7 @@ export default {
     "forte": {
       "profundidade": 3.2,
       "lateral": 3.8,
-      "forca": 0.5,
+      "forca": 0.3,
       "banana": 0.05
     },
     "viagem": {
@@ -591,8 +603,8 @@ export default {
       }
     ]
   },
-  "bonusPasse": 0.35,
-  "bonusPassePulo": 0.25,
+  "bonusPasse": 0.2,
+  "bonusPassePulo": 0.3,
   "bananaCurva": 1.4,
   "bananaAlvos": {
     "min": 0.8,
@@ -690,6 +702,7 @@ export default {
     },
     "mira": {
       "pausaMax": 3,
+      "cameraLenta": 0.04,
       "andarSegurando": 0.75,
       "alcance": 1.35,
       "seta": {
@@ -698,7 +711,7 @@ export default {
           "giro": 104,
           "inicio": 0.5,
           "fim": 1.3,
-          "tempo": 1.2,
+          "tempo": 0.8,
           "curva": 2.4,
           "areaInicio": 0.8,
           "areaFim": 1.3,
@@ -793,8 +806,8 @@ export default {
     "opacidade": 0.85
   },
   "hitboxVisual": {
-    "opacidade": 0.6,
-    "telaEscura": 0.45
+    "opacidade": 0.7,
+    "telaEscura": 0.6
   },
   "pausaTecnica": {
     "ligado": true,
@@ -805,9 +818,19 @@ export default {
     "escalaCadeira": 1.3,
     "escalaGuardaSol": 1.12,
     "velocidade": 3.4,
-    "guardaSol": [0, 2],
-    "cadeira": [0, 1],
+    "guardaSol": [
+      0,
+      2
+    ],
+    "cadeira": [
+      0,
+      1
+    ],
     "porArena": {},
+    "filtro": {
+      "cor": "#fbf6e8",
+      "opacidade": 0.3
+    },
     "copo": {
       "ligado": true,
       "tamanho": 1,
@@ -944,7 +967,7 @@ export default {
         "repeticoes": 1
       }
     ],
-    "freio": 1.8,
+    "freio": 2.2,
     "fim": {
       "titulo": "Tutorial concluído!",
       "texto": "Em dupla, {sel} troca a formação. Agora é treinar e jogar!"

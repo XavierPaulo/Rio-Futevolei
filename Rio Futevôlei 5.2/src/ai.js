@@ -216,6 +216,7 @@ function candidates(m, pl, plan, touchNo, air) {
 
 function cpuTryHit(m, pl, plan) {
   if (pl.swing || !pl.canAct()) return;
+  if (m.tiltPause) return; // 5.2: enquanto o jogador mira (câmera lenta), a CPU não toca na bola
   const touchNo = m.touchNoFor(pl);
   if (touchNo > 3) return;
   const air = pl.state === 'air';

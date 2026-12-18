@@ -5,6 +5,14 @@
 // Partida → Pausa técnica); pose "sentado" em src/data/golpes-poses.js (editor de Movimentos); copo em src/art/brush.js.
 // Usado em src/main.js (openTechPause / resume, modo 'banco').
 import { V5 } from './v5.js';
+import ARENAS from './data/arenas.js';
+
+// 5.2: spot da equipe na saída da quadra (src/data/arenas.js → pausaSaida; editor de Arena → Pausa técnica)
+export const SAIDA_PADRAO = { esquerda: { x: -3.2, z: 6.6, raio: 1.2 }, direita: { x: 3.2, z: 6.6, raio: 1.2 } };
+function spotSaida(arenaId, lado) {
+  const S = ARENAS.pausaSaida || {}, k = lado < 0 ? 'esquerda' : 'direita';
+  return { ...SAIDA_PADRAO[k], ...((S.padrao || {})[k] || {}), ...((S[arenaId] || {})[k] || {}) };
+}
 
 const cfg = () => V5.pausaTecnica || {};
 export const bancoLigado = () => cfg().ligado !== false;
@@ -40,6 +48,12 @@ export class Banco {
       });
       g.position.set(cx, 0, frente);
       this.grupos.push(g);
+      // 5.2: primeiro saem da quadra pela frente até o spot da equipe (sem atravessar a rede): dois pontos bem
+      // separados dentro do spot, em lados opostos de um diâmetro sorteado; cada um vai para o ponto mais perto dele
+      const sp = spotSaida(arenaId, t.side), r = Math.max(0, num(sp.raio, 1.2)) * 0.75, ang = Math.random() * Math.PI * 2;
+      const pts = [[num(sp.x, 0) + Math.cos(ang) * r, num(sp.z, 6.6) + Math.sin(ang) * r], [num(sp.x, 0) - Math.cos(ang) * r, num(sp.z, 6.6) - Math.sin(ang) * r]];
+      const d2 = (pl, q) => (pl.x - q[0]) ** 2 + (pl.z - q[1]) ** 2;
+      const via = jogadores.length === 2 && d2(jogadores[0], pts[1]) + d2(jogadores[1], pts[0]) < d2(jogadores[0], pts[0]) + d2(jogadores[1], pts[1]) ? [pts[1], pts[0]] : pts;
       // o mais perto da rede senta na cadeira de dentro
       jogadores.forEach((pl, i) => {
         const x = cx + (i - (n - 1) / 2) * esp * lado;
@@ -47,7 +61,8 @@ export class Banco {
         pl.copo = copo.ligado === false ? null : { tipo, cor: copo[tipo] || (tipo === 'mate' ? '#b8742a' : '#ff8a1a'), tamanho: num(copo.tamanho, 1), limao: tipo === 'mate' };
         this.prepara(pl);
         pl.banco = 'indo';
-        this.lista.push({ pl, x, z: frente, facing: olha });
+        const v = via[i] || [num(sp.x, 0), num(sp.z, 6.6)];
+        this.lista.push({ pl, x, z: frente, facing: olha, via: [{ x: v[0], z: v[1] }] });
       });
     }
     match.ball.kill && match.ball.kill();
@@ -86,8 +101,15 @@ export class Banco {
     for (const a of this.lista) {
       const pl = a.pl;
       if (pl.banco === 'sentado' || pl.banco === 'pronto') continue;
-      const dx = a.x - pl.x, dz = a.z - pl.z, d = Math.hypot(dx, dz), passo = vel * dt;
-      if (d <= passo || this.t > 6) {
+      const passo = vel * dt;
+      // 5.2: passa antes pelo spot da saída da quadra (a.via), depois segue para a cadeira
+      if (a.via && a.via.length) {
+        const w = a.via[0], wd = Math.hypot(w.x - pl.x, w.z - pl.z);
+        if (wd <= passo || this.t > 8) { pl.x = w.x; pl.z = w.z; a.via.shift(); todos = false; continue; }
+      }
+      const alvo = a.via && a.via.length ? a.via[0] : a;
+      const dx = alvo.x - pl.x, dz = alvo.z - pl.z, d = Math.hypot(dx, dz);
+      if (alvo === a && (d <= passo || this.t > 14)) {
         pl.x = a.x; pl.z = a.z; pl.vx = pl.vz = pl.speed = 0; pl.facing = a.facing;
         pl.banco = this.fase === 'indo' ? 'sentado' : 'pronto';
         continue;

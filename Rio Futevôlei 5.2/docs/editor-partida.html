@@ -170,6 +170,7 @@ data.rede = { limiteBola: 0.1, ...(data.rede || {}) };
 data.aposToque = { opacidade: 0.5, ...(data.aposToque || {}) };
 // 5.2: pausa técnica no guarda-sol
 data.pausaTecnica = { ligado: true, cenaVisivel: true, distancia: 6.2, frente: 6.6, espaco: 1.2, escalaCadeira: 1.3, escalaGuardaSol: 1.12, velocidade: 3.4, guardaSol: [0, 2], cadeira: [0, 1], porArena: {}, ...(data.pausaTecnica || {}) };
+data.pausaTecnica.filtro = { cor: '#fbf6e8', opacidade: 0.3, ...(data.pausaTecnica.filtro || {}) };
 data.pausaTecnica.copo = { ligado: true, tamanho: 1, mate: '#b8742a', suco: '#ff8a1a', ...(data.pausaTecnica.copo || {}) };
 data.publico = { ligado: true, celular: false, andando: 3, assistindo: 4, vibrar: 2.5, distancia: 7.6, largura: 18, velocidade: 1.2, quadros: 12, ...(data.publico || {}) }; // 5.0: público no fundo
 data.campeonato = { nome: 'Campeonato Rio Futevôlei', grupos: { pontos: 18, trocaLado: 6 }, quartas: { pontos: 18, trocaLado: 6 }, semifinal: { pontos: 18, trocaLado: 6 }, terceiro: { pontos: 18, trocaLado: 6 },
@@ -190,7 +191,7 @@ if (!data.controle) data.controle = {};
   C.andar = { velocidade: 5.4, aceleracao: 38, ...(C.andar || {}) };
   C.pulo = { forca: 5.4, ...(C.pulo || {}) };
   C.carrinho = { velocidade: 7.4, duracao: 0.42, recuperacao: 0.6, ...(C.carrinho || {}) };
-  C.mira = { pausaMax: 3, andarSegurando: 0.75, alcance: 1.35, ...(TILT.controle || {}), ...(C.mira || {}) }; delete C.mira.setaOpacidade; delete C.mira.setaTransicao; // 5.0: o Modo Seta foi removido
+  C.mira = { pausaMax: 3, cameraLenta: 0.2, andarSegurando: 0.75, alcance: 1.35, ...(TILT.controle || {}), ...(C.mira || {}) }; delete C.mira.setaOpacidade; delete C.mira.setaTransicao; // 5.0: o Modo Seta foi removido
   // 5.0: aba Setas de ataque — cada seta com os seus valores (o formato antigo, com os valores juntos, vira o de cada seta)
   { const seta = {}; for (const k of SETA_KINDS) seta[k] = setaCfgFrom(C.mira, k); C.mira.seta = seta;
     for (const k of ['giro', 'setaInicio', 'setaFim', 'setaCurva', 'setaTempo', 'areaInicio', 'areaFim', 'tremorMax', 'tremorSome']) delete C.mira[k]; } }
@@ -770,8 +771,9 @@ function secControle(ed) {
   ed.append(actCard('B', 'Defesa', 'Segure: igual ao ataque, mas a bola sai alta, curta e precisa (no ar também é mirado e dá o bônus do passe no ar). No saque: saque viagem. Nos menus: leva o cursor ao Voltar.'));
   ed.append(card('Segurar ataque / defesa e mirar', fields(
     col(row('Andar segurando', slider(+C.mira.andarSegurando, v => { C.mira.andarSegurando = v; changed(); }, { min: 0, max: 1, step: 0.05, unit: '× normal' }))),
-    col(row('Pausa máxima mirando', slider(+C.mira.pausaMax, v => { C.mira.pausaMax = v; changed(); }, { min: 0.5, max: 8, step: 0.1, unit: 's' })))),
-    hint('Mira Padrão (a única do jogo): a seta só aparece quando o direcional aponta, parte daquela direção e gira a partir dali; soltando sem apontar, a bola vai reta para a rede. O alcance da hitbox de cada golpe fica no editor de golpes (aba "Golpes do jogo"). Andar segurando: velocidade enquanto segura o botão. Pausa máxima: depois disso o golpe sai sozinho. Giro, cores, crescimento e origem da seta ficam na aba "Setas de ataque". As alturas das 3 partes ficam na aba Hitbox; a trajetória de cada bola, no editor de Golpes.')));
+    col(row('Pausa máxima mirando', slider(+C.mira.pausaMax, v => { C.mira.pausaMax = v; changed(); }, { min: 0.5, max: 8, step: 0.1, unit: 's' }))),
+    col(row('Câmera lenta mirando', slider(+C.mira.cameraLenta, v => { C.mira.cameraLenta = v; changed(); }, { min: 0, max: 1, step: 0.05, unit: '× normal' })))),
+    hint('Câmera lenta mirando: enquanto você mira, tudo anda nesta velocidade (bola, atletas, parceiro, adversários, público, seres da praia, clima e cenário); a seta e a câmera continuam normais. 0 = tudo parado. Mira Padrão (a única do jogo): a seta só aparece quando o direcional aponta, parte daquela direção e gira a partir dali; soltando sem apontar, a bola vai reta para a rede. O alcance da hitbox de cada golpe fica no editor de golpes (aba "Golpes do jogo"). Andar segurando: velocidade enquanto segura o botão. Pausa máxima: depois disso o golpe sai sozinho. Giro, cores, crescimento e origem da seta ficam na aba "Setas de ataque". As alturas das 3 partes ficam na aba Hitbox; a trajetória de cada bola, no editor de Golpes.')));
 
 
   // pulo
@@ -800,6 +802,14 @@ function secControle(ed) {
     fields(col(row('Velocidade', slider(+C.carrinho.velocidade, v => { C.carrinho.velocidade = v; changed(); diveUpd(); }, { min: 3, max: 14, step: 0.1, unit: 'm/s' })),
       row('Duração', slider(+C.carrinho.duracao, v => { C.carrinho.duracao = v; changed(); diveUpd(); }, { min: 0.15, max: 1, step: 0.01, unit: 's' }))),
       col(row('Recuperação', slider(+C.carrinho.recuperacao, v => { C.carrinho.recuperacao = v; changed(); }, { min: 0, max: 2, step: 0.05, unit: 's' })))), diveHint));
+  // 5.2: choque de carrinhos entre parceiros
+  data.choqueCarrinho = { ativo: true, distancia: 2, tempo: 0.35, ...(data.choqueCarrinho || {}) };
+  const CQ = data.choqueCarrinho;
+  ed.append(card('Choque de carrinhos entre parceiros', fields(
+    col(row('Regra', check('ligada: os dois parceiros de carrinho ao mesmo tempo se chocam', CQ.ativo !== false, v => { CQ.ativo = v; changed(); }))),
+    col(row('Distância', slider(+CQ.distancia, v => { CQ.distancia = v; changed(); }, { min: 0, max: 8, step: 0.1, unit: 'm' })),
+      row('Tempo', slider(+CQ.tempo, v => { CQ.tempo = v; changed(); }, { min: 0.05, max: 1.5, step: 0.05, unit: 's' })))),
+    hint('Se os dois atletas da mesma dupla estão de carrinho ao mesmo tempo e as hitboxes do carrinho se tocam, os dois são atirados para lados opostos (um para longe do outro): cada um anda a Distância em Tempo e fica deitado como no fim do carrinho (mesma Recuperação). Vale para jogadores e CPU. Desligada = os carrinhos se cruzam como antes.')));
   // 5.0: animação de incapacitado (de joelhos se levantando) depois de um especial pulando ou de um carrinho
   data.incapacitado = { ativo: true, deitado: 0.3, pulo: true, ...(data.incapacitado || {}) };
   const IC = data.incapacitado;
@@ -1075,6 +1085,11 @@ function secPausa(ed) {
       row('Linha do banco na Urca', check('própria', U.frente !== undefined, v => { if (v) U.frente = PT.frente; else delete U.frente; changed(); render(); })),
       ...(U.frente !== undefined ? [row('Linha na Urca', slider(+U.frente, v => { U.frente = v; changed(); }, { min: -12, max: 12, step: 0.1, unit: 'm' }))] : []))),
     hint('Distância = da rede até o meio do banco, igual dos dois lados. Linha do banco = onde os atletas sentam, na profundidade: a quadra vai de −4,5 (fundo, lado do mar nas arenas comuns) a +4,5 (perto da câmera); 6,6 = fora da quadra, na frente. A Urca pode ter a linha própria (lá a câmera fica do lado do mar).')));
+  { const F = PT.filtro;
+    ed.append(card('Filtro por cima da cena', fields(
+      col(row('Cor do filtro', colorIn(F.cor, v => { F.cor = v; changed(); }))),
+      col(row('Opacidade padrão', slider(Math.round(+F.opacidade * 100), v => { F.opacidade = v / 100; changed(); }, { min: 0, max: 100, step: 10, unit: '%' })))),
+      hint('Com a tela da pausa aberta, um filtro levinho desta cor cobre a arena inteira, menos o guarda-sol e as cadeiras das duplas e os próprios atletas. A opacidade aqui é a de fábrica: o jogador muda a dele em Configurações → Visual e câmera → Fundo da pausa técnica (0% = sem filtro).'))); }
   ed.append(card('Copo na mão', fields(
     col(row('Copo', check('cada atleta segura um copo', CP.ligado !== false, v => { CP.ligado = v; changed(); })),
       row('Tamanho do copo', slider(+CP.tamanho, v => { CP.tamanho = v; changed(); }, { min: 0.5, max: 2, step: 0.05, unit: '×' }))),

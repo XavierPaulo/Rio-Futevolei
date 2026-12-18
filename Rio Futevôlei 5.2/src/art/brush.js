@@ -373,7 +373,11 @@ function drawNeck(ctx, ch, sk) {
 
 function drawHead(ctx, ch, sk, face, time) {
   const CB = PT('cabeca'); // 5.0 Personagens
-  if (PEC && PEC.cabeca) { pointImg(ctx, PEC.cabeca, sk.H, sk.headAng, 46 * HEAD * 2.6, false, CB.largura, CB.altura); return; } // cabeça enviada (cabelo, rosto e chapéu)
+  if (PEC && PEC.cabeca) { // cabeça enviada (cabelo, rosto e chapéu)
+    // 5.2: rosto de agonia — na pose de rosto triste ou tonto usa a "Cabeça triste" enviada (mesmo lugar e tamanho)
+    const cab = (face === 'sad' || face === 'dizzy') && PEC.cabecaTriste ? PEC.cabecaTriste : PEC.cabeca;
+    pointImg(ctx, cab, sk.H, sk.headAng, 46 * HEAD * 2.6, false, CB.largura, CB.altura); return;
+  }
   // altura/largura da cabeça: esticada ao longo do eixo da cabeça (ângulo + π: a cabeça "aponta" para cima)
   scaledAt(ctx, sk.H, sk.headAng + Math.PI, CB.largura, CB.altura, () => {
     ctx.save();

@@ -36,6 +36,9 @@ export const PECAS = {
   // X e Y do editor deslocam o ombro/quadril (em px do desenho de 256 px, no sentido do tronco).
   bracoInteiro: { nome: 'Braço inteiro (rubber hose)', desc: 'Braço inteiro, do ombro ao pulso, sem cotovelo: dobra em curva como mangueira, nas mesmas poses dos outros atletas. Substitui braço e antebraço. X e Y mudam a posição do ombro.', tamanho: '64 × 256 px', encaixe: 'em pé: topo = ombro, base = pulso' },
   pernaInteira: { nome: 'Perna inteira (rubber hose)', desc: 'Perna inteira, do quadril ao tornozelo (com a perna da bermuda), sem joelho: dobra em curva como mangueira. Substitui coxa e canela. X e Y mudam a posição do quadril.', tamanho: '64 × 288 px', encaixe: 'em pé: topo = quadril, base = tornozelo' },
+  // 5.2: rosto de agonia — a mesma cabeça com o rosto triste, usada só quando a pose pede rosto triste ou tonto
+  // (sad, dizzy: caído, empurrado/cambaleio, começo do levantando, ponto do adversário e derrota). Sem ela, vale a Cabeça.
+  cabecaTriste: { nome: 'Cabeça triste (agonia)', desc: 'A mesma cabeça com o rosto de tristeza/agonia, mesmo tamanho e enquadramento da Cabeça. Aparece quando o atleta cai, é empurrado, leva ponto ou perde (rostos "sad" e "dizzy" das animações). Sem ela, fica a Cabeça de sempre.', tamanho: '256 × 256 px', encaixe: 'igual à Cabeça: centro da imagem = centro da cabeça' },
 };
 export const PECA_IDS = Object.keys(PECAS);
 

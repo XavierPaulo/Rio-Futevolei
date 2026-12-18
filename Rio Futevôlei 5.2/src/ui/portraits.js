@@ -5,7 +5,7 @@ import { settings } from './settings.js';
 import { drawChibiHead } from '../art/chibi.js';
 import COL from '../data/colagem.js';
 import { drawCollageHead } from '../art/collage.js';
-import { troca, arte, quandoArte } from '../art/artes.js';
+import { troca, arte, quandoArte, ARTES } from '../art/artes.js';
 
 export const PLAYER_COLORS = { 1: '#ff4d6d', 2: '#3d8bff', 3: '#2fd36b', 4: '#ffb21a' }; // 5.0: J3 e J4
 
@@ -48,7 +48,7 @@ export function faceIcon(id) {
       esperando.add(cod);
       quandoArte(cod, () => { esperando.delete(cod); for (const k of Object.keys(faceCache)) delete faceCache[k]; faceVer++; });
     }
-    drawCollageHead(g, ch);
+    drawCollageHead(g, ch, (ARTES.iconeRosto || {})[id] || null); // 5.2: rosto no centro do círculo
     return (faceCache[key] = c.toDataURL());
   }
   const V = COL.visualAtletas || {}, per = (V.atletas || {})[id] || {};

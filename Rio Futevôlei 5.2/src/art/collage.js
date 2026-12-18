@@ -197,7 +197,9 @@ export function texturasAcabamento(W = 256) {
 // acabamento do atleta na quadra: cabeça enviada no editor de artes (ou a desenhada, com o rosto "de gente"),
 // foto de revista, estampa gasta, pontinhos de impressão e a borda de papel recortado. Canvas quadrado
 // (pensado para 96 px; o centro da cabeça fica em 44, 56 de 96, como o ícone antigo).
-export function drawCollageHead(ctx, ch) {
+// 5.2: ic = { x, y, escala } (opcional, src/data/artes.js → iconeRosto): move/aumenta a cabeça no ícone para o rosto
+// ficar no centro do círculo do placar (x, y em px de 96; sem ic, fica como sempre)
+export function drawCollageHead(ctx, ch, ic = null) {
   pasteCutout(ctx, f => {
     const W = f.canvas.width, k = W / 96, S = 0.62 * k; // S: escala da cabeça desenhada (raio 46 → ~28 px de 96)
     f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, W, W);
@@ -205,7 +207,8 @@ export function drawCollageHead(ctx, ch) {
     const per = (C.atletas || {})[ch.id] || {};
     const CB = rigDe(ch.id).partes.cabeca; // largura/altura da cabeça (aba Personagens)
     const pc = (ch.id && (pecasDoAtleta(ch.id) || {}).cabeca) || null;
-    f.translate(44 * k, 56 * k);
+    f.translate((44 + ((ic && ic.x) || 0)) * k, (56 + ((ic && ic.y) || 0)) * k);
+    if (ic && ic.escala && ic.escala !== 1) f.scale(ic.escala, ic.escala);
     if (pc) { // cabeça enviada: mesmo tamanho, deslocamento e giro que na quadra (lá, 46 × cabeça × 2,6 px do desenho de 256)
       const HEAD = on ? (C.cabeca ?? 0.43) : 0.43, { img, t } = pc, s = t.escala ?? 1;
       f.scale(S / HEAD, S / HEAD);

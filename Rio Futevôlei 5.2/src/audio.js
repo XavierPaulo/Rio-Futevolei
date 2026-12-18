@@ -215,6 +215,14 @@ export class Sfx {
       }
       case 'net': if (!this.playFile('rede')) this.noiseBurst(0.25, 500, 'lowpass', 0.4, null, out('rede')); break;
       case 'land': if (!this.playFile('bolaAreia')) this.noiseBurst(0.18, 700, 'lowpass', 0.5, null, out('bolaAreia')); break;
+      case 'choqueCarrinho': { // 5.2: os dois parceiros de carrinho se chocam
+        if (this.playFile('choqueCarrinho')) break;
+        const o = out('choqueCarrinho');
+        this.tone(140, 0.22, 'sine', 0.7, 45, 0, o);
+        this.noiseBurst(0.12, 1800, 'lowpass', 0.45, 400, o);
+        this.noiseBurst(0.35, 700, 'lowpass', 0.3, 200, o);
+        break;
+      }
       case 'dive': if (!this.playFile('carrinho')) this.noiseBurst(0.3, 900, 'lowpass', 0.3, 300, out('carrinho')); break;
       case 'point': {
         // 5.0: apito de ponto (src/data/musica.js → efeitos.apitoPonto); no ponto final o 'over' troca pelo de fim

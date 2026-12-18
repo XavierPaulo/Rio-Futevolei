@@ -22,15 +22,87 @@
 //   (Configurações → Áudio) por onde o som passa. masters = o volume padrão de cada master (0 a 1) para quem nunca mexeu.
 //   5.2: ambiente — geral (Ambiente geral) e burburinho (Burburinho): em looping em toda partida (não na de fundo dos
 //   menus); volume final = volume × porClima.<normal|chuva|vento|sol> (normal = sem clima; dois climas = média).
+//   5.2: partida — a rádio das partidas: lista de músicas que tocam durante a partida de verdade (não na de fundo dos menus),
+//   sorteadas uma depois da outra (acabou uma, começa outra, sem repetir a que acabou de tocar quando há mais de uma).
+//   Cada uma com arquivo, ligada, volume, pan e master como as outras músicas. radio = { ligada (false = sem rádio),
+//   intervalo (s de silêncio entre uma música e outra), fade (s para sumir quando a partida acaba) }. Lista vazia = sem rádio.
+//   5.2: efeitos.choqueCarrinho — quando os dois parceiros de carrinho se chocam (sem arquivo = som sintetizado).
+//   5.2: menusNaPausa — música dos menus na pausa técnica. true: a música dos menus (não a tema) nunca para, só emudece
+//   (fade) quando a partida começa e volta num fade na pausa técnica, enquanto a rádio some num fade sem parar (radio.fade);
+//   no Pronto! inverte. false = o jeito antigo (a rádio segue na pausa e a música dos menus para quando a partida começa).
 export default {
   "abertura": {
     "arquivo": "assets/musica/abertura.mp3",
     "ligada": true,
-    "volume": 0.6,
+    "volume": 0.5,
     "pan": 0,
     "master": "musica"
   },
-  "menus": [],
+  "menus": [
+    {
+      "arquivo": "assets/musica/menus1-1797619892885.mp3",
+      "ligada": true,
+      "volume": 0.8,
+      "pan": 0,
+      "master": "musica"
+    }
+  ],
+  "partida": [
+    {
+      "arquivo": "assets/musica/radio1-1797619942976.mp3",
+      "ligada": true,
+      "volume": 0.3,
+      "pan": -0.3,
+      "master": "musica"
+    },
+    {
+      "arquivo": "assets/musica/radio2-1797619945872.mp3",
+      "ligada": true,
+      "volume": 0.3,
+      "pan": 0.3,
+      "master": "musica"
+    },
+    {
+      "arquivo": "assets/musica/radio3-1797625478150.mp3",
+      "ligada": true,
+      "volume": 0.3,
+      "pan": -0.2,
+      "master": "musica"
+    },
+    {
+      "arquivo": "assets/musica/radio4-1797625603101.mp3",
+      "ligada": true,
+      "volume": 0.3,
+      "pan": 0.2,
+      "master": "musica"
+    },
+    {
+      "arquivo": "assets/musica/radio5-1797625746685.mp3",
+      "ligada": true,
+      "volume": 0.4,
+      "pan": -0.1,
+      "master": "musica"
+    },
+    {
+      "arquivo": "assets/musica/radio6-1797626049377.mp3",
+      "ligada": true,
+      "volume": 0.4,
+      "pan": 0.1,
+      "master": "musica"
+    },
+    {
+      "arquivo": "assets/musica/radio7-1797626106686.mp3",
+      "ligada": true,
+      "volume": 0.4,
+      "pan": 0,
+      "master": "musica"
+    }
+  ],
+  "radio": {
+    "ligada": true,
+    "intervalo": 1,
+    "fade": 1.5
+  },
   "volume": 0.7,
   "volumeEfeitos": 0.6,
   "fade": 1.5,
@@ -161,6 +233,13 @@ export default {
       "volume": 0.6,
       "pan": 0,
       "variacaoTom": 0.5,
+      "master": "efeitos"
+    },
+    "choqueCarrinho": {
+      "arquivo": "",
+      "ligada": false,
+      "volume": 1,
+      "pan": 0,
       "master": "efeitos"
     },
     "trocaLado": {

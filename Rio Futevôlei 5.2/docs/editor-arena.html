@@ -36,6 +36,10 @@ header .kicker { margin: 2px 0 0; font-size: 14px; }
 .cores6 input, .cad2 input[type=color] { width: 100%; height: 30px; padding: 0; border: 2px solid #10233d33; border-radius: 6px; cursor: pointer; }
 .cad2 { display: grid; grid-template-columns: auto 1fr auto 1fr auto 56px; gap: 6px; align-items: center; margin-top: 6px; font-size: 14px; font-weight: 800; }
 .cad2 input[type=number] { width: 100%; box-sizing: border-box; padding: 4px; }
+/* 5.2: spots de saída da quadra na pausa técnica */
+.saida { display: grid; grid-template-columns: 72px repeat(3, 1fr); gap: 4px 6px; align-items: center; margin-top: 6px; font-size: 14px; font-weight: 800; }
+.saida input { width: 100%; box-sizing: border-box; padding: 3px 4px; }
+.saida small { font-size: 14px; text-align: center; }
 </style>
 </head>
 <body>
@@ -71,14 +75,17 @@ header .kicker { margin: 2px 0 0; font-size: 14px; }
         <div class="botoes"><button id="cadVer" type="button">Mostrar uma cadeira</button><button id="cadPadrao" type="button">Cores de sempre</button></div>
       </section>
       <section class="card">
-        <p class="hint" id="ajuda">Clique numa peça para escolher e arraste para mover (nas duas vistas). Vista de cima: arraste o chão vazio para andar e use a roda do mouse para aproximar. Setas do teclado: move 0,5 m (com Shift, 5 m). A câmera é a do Modo Evento na Urca 2.</p>
+        <h4>Pausa técnica · spot de saída da quadra</h4>
+        <select id="saidaArena" aria-label="Arena do spot"><option value="padrao">Todas as arenas (padrão)</option><option value="urca2">Só a Urca 2</option></select>
+        <div class="saida" id="saida"></div>
+        <p class="hint">Na pausa, cada dupla sai da quadra pela frente até o spot (círculo amarelo; arraste) e só depois vai para as cadeiras. Cada atleta vai para um ponto separado dentro dele.</p>
       </section>
     </div>
     <div class="vistas">
       <canvas id="cena"></canvas>
       <span class="rot" id="rotCima">Vista de cima (o mar e a câmera do jogo embaixo)</span>
       <span class="rot" id="rotCam">Vista da câmera do jogo</span>
-      <div id="sob"><p class="hint" id="info"></p></div>
+      <div id="sob"><p class="hint" id="info"></p><p class="hint" id="ajuda">Clique numa peça para escolher e arraste para mover (nas duas vistas). Vista de cima: arraste o chão vazio para andar e use a roda do mouse para aproximar. Setas do teclado: move 0,5 m (com Shift, 5 m). A câmera é a do Modo Evento na Urca 2.</p></div>
     </div>
   </div>
 </div>
@@ -188,12 +195,43 @@ function muda(id, campos) {
   S.dirty();
 }
 
+// ---------- 5.2: spots de saída da quadra na pausa técnica no guarda-sol (arenas.js → pausaSaida) ----------
+const SAIDA_PADRAO = { esquerda: { x: -3.2, z: 6.6, raio: 1.2 }, direita: { x: 3.2, z: 6.6, raio: 1.2 } };
+const saidaSel = document.getElementById('saidaArena');
+const SA = () => { const k = saidaSel.value; data.pausaSaida ||= {}; const a = data.pausaSaida[k] ||= {};
+  for (const l of ['esquerda', 'direita']) a[l] = { ...SAIDA_PADRAO[l], ...((data.pausaSaida.padrao || {})[l] || {}), ...(a[l] || {}) }; return a; };
+const spotMesh = {};
+for (const l of ['esquerda', 'direita']) {
+  const g = new THREE.Group();
+  const fill = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: '#ffd21a', transparent: true, opacity: 0.35, depthTest: false }));
+  const aro = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 48), new THREE.MeshBasicMaterial({ color: '#ff5a3c', depthTest: false }));
+  for (const m of [fill, aro]) { m.rotation.x = -Math.PI / 2; m.renderOrder = 998; g.add(m); }
+  g.position.y = 0.06; scene.add(g); spotMesh[l] = g;
+}
+function posSpots() { const a = SA(); for (const l of ['esquerda', 'direita']) { const s = a[l]; spotMesh[l].position.set(+s.x, 0.06, +s.z); spotMesh[l].scale.set(+s.raio, 1, +s.raio); } }
+function renderSaida() {
+  const a = SA(), box = document.getElementById('saida');
+  box.innerHTML = '<span></span><small>x (m)</small><small>z (m)</small><small>tamanho</small>' + ['esquerda', 'direita'].map(l =>
+    `<span>${l === 'esquerda' ? 'Esquerda' : 'Direita'}</span>` + [['x', -14, 14, 0.1], ['z', -10, 12, 0.1], ['raio', 0.5, 4, 0.1]].map(([k, mn, mx, st]) =>
+      `<input type="number" data-l="${l}" data-k="${k}" min="${mn}" max="${mx}" step="${st}" value="${+(+a[l][k]).toFixed(2)}" aria-label="${l} ${k}" title="${k === 'raio' ? 'raio do spot (m); os 2 pontos ficam a 75% dele, um de cada lado' : k === 'x' ? 'de um lado ao outro (rede em x = 0)' : 'profundidade: a quadra vai até 4,5; a rede até 5,3 (postes); mais = mais perto da câmera'}">`).join('')).join('');
+  posSpots();
+}
+document.getElementById('saida').onchange = e => {
+  const { l, k } = e.target.dataset; if (!l) return;
+  const mn = +e.target.min, mx = +e.target.max;
+  SA()[l][k] = Math.round(Math.max(mn, Math.min(mx, +e.target.value || 0)) * 10) / 10; S.dirty(); renderSaida();
+};
+saidaSel.onchange = renderSaida;
+const spotEm = g => { const a = SA(); return ['esquerda', 'direita'].find(l => Math.hypot(g.x - a[l].x, g.z - a[l].z) <= a[l].raio) || null; };
+
 // ---------- arrastar ----------
 let drag = null;
 canvas.addEventListener('pointerdown', e => {
   const v = vistaDe(e); if (v < 0) return;
   const id = pega(e, v), g = noChao(e, v);
-  if (id && g) {
+  const sl = g && spotEm(g);
+  if (sl) { const s = SA()[sl]; drag = { tipo: 'spot', v, l: sl, dx: s.x - g.x, dz: s.z - g.z }; }
+  else if (id && g) {
     const a = atual(id);
     sel = id; drag = { tipo: 'peca', v, id, dx: a.x - g.x, dz: a.z - g.z };
     render();
@@ -208,10 +246,11 @@ canvas.addEventListener('pointermove', e => {
     return;
   }
   const g = noChao(e, drag.v); if (!g) return;
+  if (drag.tipo === 'spot') { const s = SA()[drag.l]; s.x = arred(g.x + drag.dx); s.z = arred(g.z + drag.dz); S.dirty(); posSpots(); return; }
   muda(drag.id, { x: arred(g.x + drag.dx), z: arred(g.z + drag.dz) });
   atualizaCampos();
 });
-const solta = () => { const era = drag && drag.tipo === 'peca'; drag = null; if (era) render(); };
+const solta = () => { const era = drag && (drag.tipo === 'peca' || drag.tipo === 'spot'); drag = null; if (era) render(); };
 canvas.addEventListener('pointerup', solta);
 canvas.addEventListener('pointercancel', solta);
 canvas.addEventListener('wheel', e => {
@@ -344,7 +383,7 @@ function renderCadeiras() {
   document.getElementById('cadListras').value = c.listras;
 }
 const renderPecas = render;
-render = () => { renderPecas(); renderCadeiras(); };
+render = () => { renderPecas(); renderCadeiras(); renderSaida(); };
 render();
 </script>
 </body>
