@@ -423,6 +423,9 @@ body.art-caneta .sw.on { border-color: var(--pen-red); box-shadow: none; }
 .st:nth-child(2) .segs i.on { background: linear-gradient(180deg, #7dffb0, #19c26b); box-shadow: 0 0 6px rgba(40, 220, 120, 0.5); }
 .st:nth-child(3) .segs i.on { background: linear-gradient(180deg, #8fd0ff, #2d6ee0); box-shadow: 0 0 6px rgba(60, 140, 255, 0.5); }
 .st:nth-child(4) .segs i.on { background: linear-gradient(180deg, #ff9ad0, #e2236f); box-shadow: 0 0 6px rgba(255, 60, 140, 0.5); }
+/* 5.2 (18/12): a coluna dos nomes acompanha o nome mais comprido (AGILIDADE) e as barras ficam do mesmo tamanho, alinhadas à direita */
+.side:not([data-n="3"]) .stats { display: grid; grid-template-columns: max-content minmax(0, 1fr) 18px; column-gap: 8px; row-gap: 3px; align-items: center; }
+.side:not([data-n="3"]) .st { display: contents; }
 
 /* grade de retratos */
 .grid-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -715,7 +718,8 @@ body.art-colagem .menu-btn .tip::before { border-right-color: var(--c-neon); }
 .menu-list.grid2 .menu-btn { min-height: 44px; padding: 6px 12px; font-size: 18px; }
 .menu-list.grid2 .menu-btn small { font-size: 11px; }
 .overlay .sub.tw-who { display: inline-flex; align-items: center; gap: 8px; }
-.overlay .sub.tw-who img { width: 42px; height: 42px; object-fit: none; object-position: 50% 22%; border-radius: 50%; background: rgba(255,255,255,.15); }
+/* 5.2 (18/12): rosto do placar (faceIcon, já centralizado no círculo pelo iconeRosto), recortado no círculo */
+.overlay .sub.tw-who img { width: 42px; height: 42px; object-fit: cover; object-position: center; border-radius: 50%; background: rgba(255, 255, 255, 0.85); border: 2px solid rgba(26, 22, 34, 0.7); box-sizing: border-box; }
 body.art-colagem .menu-nav { border-top-color: rgba(26, 22, 34, 0.35); }
 body.art-colagem .menu-nav .nav-next { background: var(--c-red); color: var(--c-cut); }
 body.art-colagem .menu-nav .nav-next.focus { background: var(--c-neon); color: var(--c-ink); }

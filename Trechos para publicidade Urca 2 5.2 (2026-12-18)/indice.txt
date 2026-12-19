@@ -1,0 +1,78 @@
+TRECHOS PARA PUBLICIDADE - ARENA URCA 2 - VERSÃO 5.2 (gravados em 18/12/2026)
+
+Todos os arquivos: 1920x1080, 60 quadros por segundo, só a imagem do jogo
+(sem placar, sem menus, sem som). Dupla Giulia & Zefa x Tom & Nando, skins e
+rostos atuais (comemoração / agonia). Clima normal, exceto 09, 10 e 11.
+"Segundo" = tempo dentro do arquivo. Posição na tela: esquerda / centro / direita.
+Obs.: a barra de especial foi mantida cheia durante a gravação para provocar os
+especiais; nenhum arquivo do jogo foi alterado.
+
+00-quadro-de-prova-urca2-rostos-atuais.jpg  - prova: Urca 2 + rostos (Tom e Nando em agonia após perder o ponto)
+00-quadro-de-prova-zoom-rostos.jpg          - zoom nos rostos
+
+01-nando-bicicleta.mp4 (8,2 s)
+   2,15 s  Nando - BICICLETA (centro)
+
+02-zefa-meia-bicicleta.mp4 (7,4 s)
+   2,38 s  Zefa - MEIA BICICLETA (centro, puxando para a direita)
+
+03-tom-bicicleta.mp4 (7,1 s)
+   2,03 s  Tom - BICICLETA (centro)
+
+03b-tom-zefa-tom-bicicletas-no-mesmo-rali.mp4 (13,8 s)  [extra]
+   2,03 s  Tom - BICICLETA (centro)
+   4,88 s  Zefa - MEIA BICICLETA (centro-direita)
+   7,82 s  Tom - BICICLETA (centro)
+   9,75 s  ponto
+
+04-nando-bico-fecha-o-ponto.mp4 (7,1 s)
+   2,10 s  Nando - BICO (centro-direita)
+   3,05 s  bola cai: ponto
+
+05-giulia-na-fita-ponto-1.mp4 (7,1 s)
+   2,28 s  Giulia - NA FITA (centro)
+   3,05 s  ponto
+
+05b-giulia-na-fita-ponto-2.mp4 (7,2 s)
+   2,47 s  Giulia - NA FITA (centro-esquerda)
+   3,18 s  ponto
+
+06-tom-carrinho-salva-a-bola.mp4 (8,1 s)
+   2,03 s  Tom se joga (direita)
+   2,43 s  toque de carrinho salva a bola (direita) - o rali continua
+
+07-ponto-final-comemoracao-e-agonia.mp4 (10,3 s)
+   2,30 s  bola cai: ponto final (centro-esquerda)
+   depois: Giulia & Zefa comemoram (lado direito), Tom & Nando em agonia (lado esquerdo) por ~8 s
+
+08-pausa-tecnica-urca2.mp4 (6,4 s)
+   0-2,2 s atletas caminham para as cadeiras no guarda-sol
+   2,20 s  tela PAUSA TÉCNICA aparece (consumíveis)
+   3,62 s  Giulia escolhe Suco
+   5,03 s  Zefa escolhe Brownie - tela fecha, volta para a partida
+
+09-clima-chuva.mp4 (10,0 s)  - rali começa no início do arquivo
+   3,22 s  Nando - BICICLETA
+   5,88 s  Giulia - BICICLETA
+   7,72 s  ponto
+
+10-clima-chuva-e-vento.mp4 (10,0 s)
+   1,33 s  saque
+   3,60 s  Giulia - BICICLETA
+   6,33 s  Tom - BICICLETA
+   8,67 s  ponto
+
+11-clima-sol-forte.mp4 (11,5 s)
+   1,38 s  saque
+   4,13 s  Nando - BICICLETA
+   9,30 s  Zefa - NA FITA
+   10,07 s ponto
+
+extra-rali-longo-bicicletas-carrinho-e-bico.mp4 (28,6 s)  [extra]
+   2,20 s  Zefa - especial de defesa
+   5,15 s  Nando - BICICLETA
+   10,03 s Tom - carrinho
+   15,43 s Nando - BICICLETA
+   18,27 s Zefa - especial de defesa
+   23,60 s Nando - BICO
+   24,55 s ponto

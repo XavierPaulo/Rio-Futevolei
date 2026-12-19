@@ -17,14 +17,43 @@
 //                 raio), um para cada atleta da dupla. padrao = todas as arenas; <arena> (ex.: urca2) = só nela
 export default {
   "pausaSaida": {
-    "padrao": { "esquerda": { "x": -3.2, "z": 6.6, "raio": 1.2 }, "direita": { "x": 3.2, "z": 6.6, "raio": 1.2 } },
-    "urca2": { "esquerda": { "x": -3.2, "z": 6.6, "raio": 1.2 }, "direita": { "x": 3.2, "z": 6.6, "raio": 1.2 } }
+    "padrao": {
+      "esquerda": {
+        "x": -3.2,
+        "z": 6.6,
+        "raio": 1.2
+      },
+      "direita": {
+        "x": 3.2,
+        "z": 6.6,
+        "raio": 1.2
+      }
+    },
+    "urca2": {
+      "esquerda": {
+        "x": -3.2,
+        "z": 6.6,
+        "raio": 1.2
+      },
+      "direita": {
+        "x": 3.2,
+        "z": 6.6,
+        "raio": 1.2
+      }
+    }
   },
   "cadeiras": {
     "madeira": "#d9a066",
     "creme": "#fbf6e8",
     "listras": 7,
-    "cores": ["#ff5a3c", "#1d5cff", "#19c26b", "#ff5fa2", "#ffd21a", "#3dd5ff"]
+    "cores": [
+      "#ff5a3c",
+      "#1d5cff",
+      "#19c26b",
+      "#ff5fa2",
+      "#ffd21a",
+      "#3dd5ff"
+    ]
   },
   "urca2": {
     "pecas": {
@@ -219,10 +248,52 @@ export default {
         "escala": 1
       },
       "lixeira-1": {
-        "x": -3.1,
-        "z": -21.9,
+        "x": -15.9,
+        "z": -50.7,
         "y": 0,
         "giro": 62,
+        "escala": 1
+      },
+      "cadeira-6": {
+        "x": 15.1,
+        "z": -11.4,
+        "y": 0,
+        "giro": -159,
+        "escala": 1
+      },
+      "cadeira-2": {
+        "x": -10.5,
+        "z": -12.4,
+        "y": 0,
+        "giro": -59,
+        "escala": 1
+      },
+      "guarda-sol-17": {
+        "x": -6,
+        "z": -17.4,
+        "y": 0,
+        "giro": 0,
+        "escala": 1
+      },
+      "cadeira-9": {
+        "x": -5.3,
+        "z": -18.7,
+        "y": 0,
+        "giro": -47,
+        "escala": 1
+      },
+      "guarda-sol-3": {
+        "x": -9.4,
+        "z": -11.7,
+        "y": 0,
+        "giro": 0,
+        "escala": 1
+      },
+      "lixeira-2": {
+        "x": -16.2,
+        "z": -72.1,
+        "y": 0,
+        "giro": 0,
         "escala": 1
       }
     },
@@ -243,6 +314,36 @@ export default {
         "nome": "Guarda-sol — nova peça 2",
         "x": 0,
         "z": -42,
+        "y": 0,
+        "giro": 0,
+        "escala": 1
+      },
+      {
+        "id": "novo-cadeiraDePraia",
+        "tipo": "cadeira",
+        "nome": "Cadeira de praia — nova peça 1",
+        "x": 5.2,
+        "z": -14.7,
+        "y": 0,
+        "giro": 0,
+        "escala": 1
+      },
+      {
+        "id": "novo-cadeiraDePraia",
+        "tipo": "cadeira",
+        "nome": "Cadeira de praia — nova peça 2",
+        "x": 11.6,
+        "z": -15.6,
+        "y": 0,
+        "giro": 0,
+        "escala": 1
+      },
+      {
+        "id": "novo-cadeiraDePraia",
+        "tipo": "cadeira",
+        "nome": "Cadeira de praia — nova peça 2",
+        "x": 21.8,
+        "z": -21.7,
         "y": 0,
         "giro": 0,
         "escala": 1

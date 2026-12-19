@@ -8,6 +8,13 @@
 import MUSICA from './data/musica.js';
 import { decodeAudio } from './midi.js';
 
+// 5.2: o jogo dentro de um quadro de uma página do próprio jogo (teaser, teste de telas, editores) fica sem música;
+// num quadro de outro site (o itch.io mostra o jogo num iframe de outro domínio) a música toca normalmente.
+function quadroInterno() {
+  if (window.top === window) return false;
+  try { return window.top.location.origin === location.origin; } catch (_) { return false; } // outro domínio: o navegador bloqueia a leitura
+}
+
 export class Music {
   constructor() { this.ctx = null; this.state = 'idle'; this.kind = null; this.serial = 0; this.masters = { ambiente: 1, musica: 1, efeitos: 1 }; this.level = 1; } // idle | loading | playing | done
 
@@ -24,7 +31,7 @@ export class Music {
   boot() {
     // não toca dentro de páginas que mostram o jogo num quadro (teaser, teste de telas) nem na gravação do teaser
     const q = new URLSearchParams(location.search);
-    if (window.top !== window || q.has('teaser') || q.has('demo')) { this.state = 'off'; return; }
+    if (quadroInterno() || q.has('teaser') || q.has('demo')) { this.state = 'off'; return; }
     const ab = MUSICA.abertura || {};
     this.play(ab.ligada !== false && ab.arquivo ? ab : null, 'tema');
   }
@@ -159,7 +166,7 @@ export class Radio {
   start() {
     if (this.on) return;
     const q = new URLSearchParams(location.search);
-    if (window.top !== window || q.has('teaser') || q.has('demo')) return;
+    if (quadroInterno() || q.has('teaser') || q.has('demo')) return;
     if (!this.lista().length) return;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;

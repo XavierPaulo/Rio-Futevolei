@@ -103,7 +103,7 @@ export default {
     "intervalo": 1,
     "fade": 1.5
   },
-  "volume": 0.7,
+  "volume": 0.5,
   "volumeEfeitos": 0.6,
   "fade": 1.5,
   "repetir": true,

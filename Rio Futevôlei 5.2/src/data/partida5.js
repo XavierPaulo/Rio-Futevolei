@@ -418,11 +418,11 @@ export default {
   },
   "defesaEspecial": {
     "50": {
-      "bonus": 0.3,
+      "bonus": 0.35,
       "hitbox": 1.15
     },
     "100": {
-      "bonus": 0.6,
+      "bonus": 0.7,
       "hitbox": 1.3
     }
   },
@@ -531,7 +531,7 @@ export default {
     "forte": {
       "profundidade": 3.2,
       "lateral": 3.8,
-      "forca": 0.3,
+      "forca": 0.2,
       "banana": 0.05
     },
     "viagem": {
@@ -603,8 +603,8 @@ export default {
       }
     ]
   },
-  "bonusPasse": 0.2,
-  "bonusPassePulo": 0.3,
+  "bonusPasse": 0.12,
+  "bonusPassePulo": 0.25,
   "bananaCurva": 1.4,
   "bananaAlvos": {
     "min": 0.8,
@@ -702,7 +702,7 @@ export default {
     },
     "mira": {
       "pausaMax": 3,
-      "cameraLenta": 0.04,
+      "cameraLenta": 0.02,
       "andarSegurando": 0.75,
       "alcance": 1.35,
       "seta": {

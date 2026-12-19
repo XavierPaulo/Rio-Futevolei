@@ -16,9 +16,9 @@ export default {
     },
     "zefa": {
       "forca": 5,
-      "agilidade": 8,
+      "agilidade": 9,
       "precisao": 6,
-      "pique": 5
+      "pique": 4
     },
     "tubarao": {
       "forca": 9,
@@ -64,8 +64,8 @@ export default {
     },
     "tom": {
       "forca": 10,
-      "agilidade": 6,
-      "precisao": 5,
+      "agilidade": 4,
+      "precisao": 7,
       "pique": 3
     },
     "arcano": {

@@ -1,0 +1,12 @@
+{
+  "name": "chapa-rio-futevolei-evento",
+  "productName": "Chapa Rio Futevolei Evento",
+  "version": "5.2.0",
+  "description": "Chapa Rio Futevolei - Modo Evento (offline, tela cheia)",
+  "main": "main.js",
+  "private": true,
+  "devDependencies": {
+    "electron": "45.8.2",
+    "@electron/packager": "20.3.1"
+  }
+}

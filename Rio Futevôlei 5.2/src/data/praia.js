@@ -23,18 +23,18 @@
 export default {
   "intervalo": {
     "primeiro": [
-      5,
-      10
+      10,
+      20
     ],
     "depois": [
-      5,
-      10
+      30,
+      60
     ]
   },
   "aviao": {
     "ligado": true,
     "primeiro": 12,
-    "intervalo": 10,
+    "intervalo": 12,
     "velocidade": 8.9,
     "tamanho": 1.3,
     "rotas": {

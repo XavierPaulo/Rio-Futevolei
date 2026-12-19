@@ -19,7 +19,7 @@ import { connectedPads, padProfile, rawPressed, saveCalibration, clearCalibratio
 import COLAGEM from './data/colagem.js';
 import { heightOf, actionsAt, ACTION_NAMES, V5 } from './v5.js';
 import { LEVEL_NAMES } from './difficulty.js';
-import { SpecialPreview, previewOn } from './ui/spPreview.js';
+import { SpecialPreview, previewOn, previewCfg } from './ui/spPreview.js';
 import { EVENTO, EV } from './evento.js';
 import { MOBILE } from './touch.js'; // 5.0 Celular
 // aviso no meio da tela durante a pausa da mira (nome da bola + "solte … para bater"): desligado
@@ -518,14 +518,13 @@ export class Hud {
       ];
     }
     if (s === 'timeout-pick') {
-      // 5.2: escolha imediata — sem marcação (✔); escolher já vale e passa ao próximo atleta. O Avançar / Pronto!
-      // continua (sem escolha = Nada)
+      // 5.2: escolha imediata — sem marcação (✔) e sem Avançar / Pronto!: escolher já vale e passa ao próximo
+      // atleta (no último, fecha a pausa); o cursor abre no 1º consumível
       const tw = this.tw, m = this.match;
       return [
         ...m.consumables.map(k => ({ id: 'tpick:' + k, html: `${itemIcon(k)}${CONSUMABLES[k].name}<small>${CONSUMABLES[k].info}</small>` })),
         { id: 'tpick:none', html: 'Nada<small>guarda para a próxima pausa</small>' },
         ...(tw.i > 0 ? [{ id: 'back', html: 'Voltar' }] : []),
-        { id: 'tw-next', html: tw.i < tw.list.length - 1 ? 'Avançar' : 'Pronto!', nav: 'next' },
       ];
     }
     if (s === 'timeout') {
@@ -827,7 +826,7 @@ export class Hud {
       'story-load': '<h2>CONTINUAR</h2><p class="sub">Jogos salvos</p>',
       'swap-sp': this.swapSp ? (() => {
         const w = this.swapSp, pl = w.list[w.i], own = w.m.ownerOf(pl);
-        return `<h2>TROCA DE LADO</h2><p class="sub">Troque os especiais</p><p class="sub tw-who"><img src="${pic(pl.char.id)}" alt=""> ${pl.char.name} ${own ? tag(own) : '<span>parceiro da CPU</span>'} <span>atleta ${w.i + 1} de ${w.list.length}</span></p>`;
+        return `<h2>TROCA DE LADO</h2><p class="sub">Troque os especiais</p><p class="sub tw-who"><img src="${faceIcon(pl.char.id)}" alt=""> ${pl.char.name} ${own ? tag(own) : '<span>parceiro da CPU</span>'} <span>atleta ${w.i + 1} de ${w.list.length}</span></p>`;
       })() : '',
       items: '<h2>CONSUMÍVEIS</h2><p class="sub list1-sub">O que pode ser usado na pausa técnica de cada troca de lado</p>',
       timeout: '<h2>PAUSA TÉCNICA</h2><p class="sub">Escolha um consumível</p>',
@@ -848,7 +847,7 @@ export class Hud {
       tips: '<h2>DICAS</h2>',
       'setup-match': '<h2>A PARTIDA</h2><p class="sub">Pontos, arena e clima</p>',
       'visual-cast': '<h2 class="vis-title"><span>ATLETAS</span> DA COLAGEM</h2>',
-      'timeout-pick': this.tw ? `<h2>${this.twCpu ? 'TEMPO TÉCNICO' : 'PAUSA TÉCNICA'}</h2><p class="sub list1-sub">${this.twCpu ? '1 por dupla na partida' : 'Troca de lado'}${this.match && this.match.mode === 'versus' ? ' · ' + this.match.teamPilots(this.tw.team).map(tag).join('') : ''}</p><p class="sub tw-who"><img src="${pic(this.tw.list[this.tw.i].char.id)}" alt=""> ${this.tw.list[this.tw.i].char.name} escolhe 1 consumível · atleta ${this.tw.i + 1} de ${this.tw.list.length}${this.twOwner() ? ' · só ' + tag(this.twOwner()) + ' escolhe' : ''}</p>` : '',
+      'timeout-pick': this.tw ? `<h2>${this.twCpu ? 'TEMPO TÉCNICO' : 'PAUSA TÉCNICA'}</h2><p class="sub list1-sub">${this.twCpu ? '1 por dupla na partida' : 'Troca de lado'}${this.match && this.match.mode === 'versus' ? ' · ' + this.match.teamPilots(this.tw.team).map(tag).join('') : ''}</p><p class="sub tw-who"><img src="${faceIcon(this.tw.list[this.tw.i].char.id)}" alt=""> ${this.tw.list[this.tw.i].char.name} escolhe 1 consumível · atleta ${this.tw.i + 1} de ${this.tw.list.length}${this.twOwner() ? ' · só ' + tag(this.twOwner()) + ' escolhe' : ''}</p>` : '',
       pause: '<h2>PAUSA</h2>',
       over: this.overHead || '<h2>FIM DE JOGO</h2>',
     }[s];
@@ -926,6 +925,8 @@ export class Hud {
       const r = it && it.id.slice(4), novo = pl && this.swapSp.m.isNovo(pl); // modo Padrão: o nível vem da barra
       return it && pl ? [{ id: it.value, slot: r, char: pl.char, label: novo ? 'Especial de ' + SP_SLOTS[r].tipo : null }] : [];
     }
+    // 5.2: na pausa técnica a prévia não aparece mais (só volta com previaEspeciais.pausaTecnica = true em partida5.js)
+    if (s === 'timeout-pick' && previewCfg().pausaTecnica !== true) return [];
     if (s === 'timeout-pick' && this.tw && this.match) {
       const pl = this.tw.list[this.tw.i], sp = (pl && pl.tiltSp) || {}, m = this.match;
       const novo = !!(m.isNovo && m.isNovo(pl)), rows = novo ? ['a1', 'd1'] : SLOT_KEYS;
