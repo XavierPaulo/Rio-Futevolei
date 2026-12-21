@@ -12,14 +12,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; pointer-events: none; }
 #sem-celular h1, #sem-celular p { text-wrap: balance; }
 #sem-celular h1 { margin: 0; max-width: 18em; font: 900 clamp(24px, 7vmin, 44px)/1.15 'Nunito', sans-serif; }
-#sem-celular p { margin: 0; max-width: 26em; font: 700 clamp(17px, 4.6vmin, 26px)/1.35 'Nunito', sans-serif; }`;
+#sem-celular p { margin: 0; max-width: 26em; font: 700 clamp(17px, 4.6vmin, 26px)/1.35 'Nunito', sans-serif; }
+#sem-celular h2 { margin: clamp(10px, 4vmin, 26px) 0 0; max-width: 22em; font: 900 clamp(18px, 5.2vmin, 32px)/1.2 'Nunito', sans-serif; text-wrap: balance; }
+#sem-celular h2 + p { font-size: clamp(15px, 4vmin, 22px); }`;
 
 function barra() {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const c = EV.celular || {}, tela = document.createElement('div'); tela.id = 'sem-celular'; tela.setAttribute('role', 'alert');
-  const h = document.createElement('h1'); h.textContent = c.titulo || 'Este jogo não roda no celular';
-  const p = document.createElement('p'); p.textContent = c.texto || 'Abra no computador para jogar.';
-  tela.append(h, p);
+  const linha = (tag, txt, lang) => { if (!txt) return; const e = document.createElement(tag); e.textContent = txt; if (lang) e.lang = lang; tela.append(e); };
+  linha('h1', c.titulo || 'Este jogo não funciona no celular ainda.');
+  linha('p', c.texto || 'Para jogar, abra no computador.');
+  linha('h2', c.tituloIngles, 'en'); linha('p', c.textoIngles, 'en'); // o mesmo aviso em inglês, embaixo
   document.body.replaceChildren(tela);
   const nada = e => { if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation(); };
   for (const t of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup',

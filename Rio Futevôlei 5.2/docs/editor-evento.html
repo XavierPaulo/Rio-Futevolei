@@ -147,6 +147,8 @@ function render() {
     p('Em celular ou tablet o Modo Evento não abre: aparece só este aviso, e nenhum toque, tecla ou controle funciona.'),
     campo('Título', 'titulo', text(data.celular.titulo || '', v => { data.celular.titulo = v; S.dirty(); }, { max: 60 })),
     campo('Texto', 'texto', text(data.celular.texto || '', v => { data.celular.texto = v; S.dirty(); }, { max: 160, area: true })),
+    campo('Título em inglês', 'tituloIngles', text(data.celular.tituloIngles || '', v => { data.celular.tituloIngles = v; S.dirty(); }, { max: 60 })),
+    campo('Texto em inglês', 'textoIngles', text(data.celular.textoIngles || '', v => { data.celular.textoIngles = v; S.dirty(); }, { max: 160, area: true })),
     verCel, p('Grave antes de abrir para ver as mudanças.')));
   // consumíveis
   const its = document.createElement('div');

@@ -14,7 +14,8 @@
 //   cameras  — 5.0: câmera própria de cada arena no evento (por id da arena): altura da câmera e altura para onde ela
 //              olha (m). Na Urca 2 a câmera fica mais baixa e olha mais para cima, para caber o Morro da Urca e o
 //              Pão de Açúcar. Arena sem entrada aqui usa a câmera de sempre (src/data/cameras.js).
-//   celular  — 5.2: aviso de quem abre o Modo Evento no celular ou tablet (o jogo não abre ali): titulo e texto
+//   celular  — 5.2: aviso de quem abre o Modo Evento no celular ou tablet (o jogo não abre ali): titulo e texto,
+//              e embaixo o mesmo em inglês (tituloIngles e textoIngles; vazio = sem a parte em inglês)
 // No Modo Evento: Jogar abre direto o Modo Exibição (sem Campeonato nem História), o menu principal fica sem Atletas,
 // o visual é só a Colagem e o formato é sempre 2 contra 2.
 export default {
@@ -24,5 +25,8 @@ export default {
   "semConsumiveis": ["anestesico", "tonico"],
   "arena": "urca2",
   "cameras": { "urca2": { "altura": 4.5, "olhar": 3.2 } },
-  "celular": { "titulo": "Este jogo não funciona no celular", "texto": "Para jogar, abra no computador, com teclado ou controle." }
+  "celular": {
+    "titulo": "Este jogo não funciona no celular ainda.", "texto": "Para jogar, abra no computador.",
+    "tituloIngles": "This game does not yet work on mobile.", "textoIngles": "To play, open it on a computer."
+  }
 };
