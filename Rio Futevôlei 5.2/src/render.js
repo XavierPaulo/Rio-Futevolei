@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { heightScale, V5 } from './v5.js';
 import { PLAYER_COLORS as PCOL } from './ui/portraits.js';
 import { BALL_R, P, COURT } from './config.js';
-import { TILT, tiltBall, tiltAimAt, tiltSpecial, tiltStretchCfg, tiltArrowCfg } from './tilt.js';
+import { TILT, tiltBall, tiltAimAt, tiltSpecial, tiltStretchCfg, tiltArrowCfg, hitboxMaster } from './tilt.js';
 import { drawAthlete, drawBallArt, isPen } from './art/draw.js';
 import { poseFor } from './art/poses.js';
 import { quadroDaFolha } from './art/folhas.js'; // 5.0 desempenho: poses de base já desenhadas
@@ -513,7 +513,7 @@ export class Renderer {
       const pose = poseFor(pl, time);
       const pronto = v.naPlaca ? null : quadroDaFolha(pl.char, pose, time); // 5.0: com o acabamento na placa, sempre na hora
       if (pronto) { if (v.mesh.material.map !== pronto) v.mesh.material.map = pronto; }
-      else {
+      else if (!this.testeCongela) { // 5.2: testeCongela = só no teste de desempenho do executável (atletas sem redesenhar)
         if (v.naPlaca) atualizaAcabamento(v.mesh.material, pintaCorpo(v.ctx, pl.char, pose, time, false), CANVAS);
         else drawAthlete(v.ctx, pl.char, pose, time);
         v.tex.needsUpdate = true;
@@ -597,7 +597,7 @@ export class Renderer {
       const rc = ctrl.reachCenter();
       p.ring.position.set(rc.x, 0.025, rc.z);
       const b = m.ball.pos;
-      const inReach = m.ball.live && Math.hypot((b.x - rc.x) / P.reach, (b.z - rc.z) / m.sideReachFor(ctrl)) < 1 && b.y - ctrl.y < 3.2;
+      const inReach = m.ball.live && Math.hypot((b.x - rc.x) / (P.reach * hitboxMaster()), (b.z - rc.z) / m.sideReachFor(ctrl)) < 1 && b.y - ctrl.y < 3.2;
       const hold = !!ctrl.hold;
       p.ring.material.color.set(inReach ? '#7CFF6B' : hold ? ctrl.char.color : '#ffffff');
       p.ring.material.opacity = inReach ? 0.9 : hold ? 0.8 : 0.35;

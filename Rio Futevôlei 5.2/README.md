@@ -352,7 +352,8 @@ Teclado dividido (dois jogadores no teclado): J1 = WASD + J K L U I; J2 = setas 
 | Pausa | Esc / P | Start |
 
 **Troca de lado:** como na regra oficial, a cada 6 pontos disputados (somando as duas duplas) as
-duplas trocam de lado; o placar acompanha o lado de cada dupla (`SIDE_SWAP_EVERY` em `src/config.js`).
+duplas trocam de lado; o placar acompanha o lado de cada dupla (`pausaTecnica.trocaLado` em `src/data/partida5.js`, editor da Partida → Pausa técnica; sem
+valor, `SIDE_SWAP_EVERY` de `src/config.js`; o Campeonato usa os da aba Campeonato).
 
 **Pausa:** Continuar e Configurações. Em Configurações escolhe-se o padrão de ícones do controle
 (PlayStation ou Xbox, só com os símbolos); a escolha fica salva no navegador.

@@ -1523,6 +1523,7 @@ document.getElementById('sim-run').addEventListener('click', async e => {
 // ---------- Modo Tilt (src/data/tilt.js; lido por src/tilt.js) ----------
 // padrão igual a src/data/tilt.js; no modo local é lido do código
 const TILTD = {
+  hitboxMaster: 1, // 5.2: master das hitboxes (× alcance e largura de todos os golpes)
   ground: { A: { name: 'Bola rápida', dist: 9, radius: 1.7, apex: 2.8, model: 'arrasto', pace: 'rapida', reach: 1.35 }, B: { name: 'Bola precisa', dist: 3.6, radius: 0.6, apex: 4.8, model: 'backspin', pace: 'lenta', reach: 1.35 } },
   air: { A: { name: 'Cortada', dist: 9, radius: 1.7, angle: 45, model: 'balistica', pace: 'rapida', reach: 1.35 }, B: { name: 'Passe no ar', dist: 3.6, radius: 1, apex: 4.2, model: 'backspin', pace: 'normal', reach: 1.35 } },
   specialDefs: {},
@@ -1602,6 +1603,18 @@ function tiltGhostTop(base, p) {
   const X = x => CM + (x + 9) * CS, Z = z => CM + (z + 4.5) * CS;
   return `<circle cx="${X(p[0] + (+o0.dist || 0))}" cy="${Z(p[1])}" r="${Math.max(0.05, +o0.radius || 1) * CS}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/>`;
 }
+// 5.2: master das hitboxes (src/data/tilt.js → hitboxMaster): × alcance e largura de todos os golpes
+const hbMaster = () => { const v = +TILTD.hitboxMaster; return v > 0 ? v : 1; };
+// 5.2: hitbox na vista de cima (como no jogo): elipse alcance (frente/trás) × largura (lados), já com o master,
+// em volta do centro do alcance (0,15 m à frente do atleta; no carrinho, 0,55 m na direção do mergulho)
+function tiltHitboxTop(base, b, kind, p) {
+  const k = hbMaster();
+  let reach = +b.reach || (kind === 'D' ? 1.35 : holdReach());
+  if (kind === 'S') reach = (+b.reach || 1.75) * (+((P5 && P5.niveis && P5.niveis['100']) || {}).hitbox || 1); // especial no 100%
+  const rx = reach * k, rz = HB.side * k, cx = X(p[0] + (kind === 'D' ? 0.55 : 0.15)), cz = Z(p[1]);
+  return `<ellipse cx="${cx}" cy="${cz}" rx="${rx * CS}" ry="${rz * CS}" fill="#39ff88" fill-opacity=".16" stroke="#1fbf6a" stroke-width="2"><title>Hitbox: alcance ${fmt(rx)} m × largura ${fmt(rz)} m</title></ellipse>
+    <text x="${cx}" y="${cz + rz * CS + 16}" text-anchor="middle" class="tlp-lb">hitbox · alcance ${fmt(rx)} m · largura ${fmt(rz)} m${k !== 1 ? ` (master × ${fmt(k)})` : ''}</text>`;
+}
 function tiltPreview(base) {
   const b = getPath(base) || {}, kind = tiltKind(base), col = tiltColor(kind);
   const W = 18 * CS + 2 * CM, Hh = 9 * CS + 2 * CM, p = [-4.5, -1.2];
@@ -1619,12 +1632,13 @@ function tiltPreview(base) {
   const ang = Math.atan2(tz - p[1], tx - p[0]), len = Math.hypot(tx - p[0], tz - p[1]) * CS;
   const w = kind === 'S' || kind === 'D' ? 5 : kind === 'A' ? 3 : 8, head = 12, ex = X(p[0]) + Math.cos(ang) * Math.max(0, len - head), ez = Z(p[1]) + Math.sin(ang) * Math.max(0, len - head);
   const hx = X(tx), hz = Z(tz), nx = -Math.sin(ang) * (w + 5), nz = Math.cos(ang) * (w + 5);
-  return `<svg viewBox="0 0 ${W} ${Hh}" class="tlp" role="img" aria-label="Prévia vista de cima: seta e área">
+  return `<svg viewBox="0 0 ${W} ${Hh}" class="tlp" role="img" aria-label="Prévia vista de cima: seta, área e hitbox">
     <rect x="4" y="4" width="${W - 8}" height="${Hh - 8}" rx="10" fill="var(--sand)"/>
     <rect x="${X(-9)}" y="${Z(-4.5)}" width="${18 * CS}" height="${9 * CS}" fill="none" stroke="var(--sand-line)" stroke-width="2.5"/>
     <line x1="${X(0)}" y1="${Z(-4.5) - 6}" x2="${X(0)}" y2="${Z(4.5) + 6}" stroke="var(--net)" stroke-width="5" stroke-linecap="round"/>
     ${ring}
     ${tiltGhostTop(base, p)}
+    ${tiltHitboxTop(base, b, kind, p)}
     <circle cx="${hx}" cy="${hz}" r="${r * CS}" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="2"/>
     <line x1="${X(p[0])}" y1="${Z(p[1])}" x2="${ex}" y2="${ez}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>
     <polygon points="${hx},${hz} ${ex + nx},${ez + nz} ${ex - nx},${ez - nz}" fill="${col}"/>
@@ -1735,7 +1749,7 @@ function drawTiltSide(canvas, G0) {
 // as duas vistas de um golpe (de cima e de lado)
 function tiltViews(base, hb) {
   return `<div class="tsp-views previa-fixa-card">
-      <div><h4 class="sub-h">Vista de cima · seta e área</h4><div data-tlprev="${base}">${tiltPreview(base)}</div></div>
+      <div><h4 class="sub-h">Vista de cima · seta, área e hitbox</h4><div data-tlprev="${base}">${tiltPreview(base)}</div></div>
       <div><h4 class="sub-h">Vista de lado · trajetória até o destino${hb ? ' e hitbox' : ''}</h4><canvas data-tside="${base}" class="tsp-side" aria-label="Trajetória da bola até o destino"></canvas>
         <p class="hint" data-tsinfo></p><p class="hint">Arraste o ponto do destino (distância) e o do pico (${base === 'air.A' ? 'ângulo de saída' : 'altura máxima'})${hb ? (base.startsWith('specialDefs.') ? '; a bolinha verde muda o alcance' : '; as bolinhas verdes mudam a hitbox (altura mínima, máxima e alcance)') : ''}.</p></div>
     </div>`;
@@ -1829,7 +1843,11 @@ function renderTiltTab() {
   const physCard = `<div class="card" style="grid-column: 1 / -1"><h4>Física da bola</h4>
     <p class="hint">Gravidade e efeito de cada modelo. Vale para todas as bolas do jogo que usam o modelo (bolas de ${PB('A')} e ${PB('B')}, carrinho, especiais e saques).</p>
     <div class="row"><label>Modelo</label><div class="ctl"><select data-tlphys>${models.map(([k, n]) => `<option value="${k}" ${k === tiltPhysModel ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div></div>` + fnCardHTML(tiltPhysModel, tiltUsersOf(tiltPhysModel));
-  box.innerHTML = ctl + hbCard + ball('ground', 'A') + ball('ground', 'B') + ball('air', 'A') + ball('air', 'B') + carCard +
+  // 5.2: master das hitboxes, no topo da aba
+  const masterCard = `<div class="card tsp-edit" style="grid-column: 1 / -1"><h4>Master das hitboxes</h4>
+    ${numF('hitboxMaster', 'Tamanho de todas as hitboxes', '× o alcance (frente/trás) e a largura (lados) da hitbox de todos os golpes: bolas, carrinho e especiais, jogadores e CPU · 1 = normal · as alturas não mudam', 0.25, 3, 0.05, 1)}
+    <p class="hint">A área verde nas vistas de cima já mostra a hitbox com o master.</p></div>`;
+  box.innerHTML = masterCard + ctl + hbCard + ball('ground', 'A') + ball('ground', 'B') + ball('air', 'A') + ball('air', 'B') + carCard +
     `<div class="card"><h4>Especiais da 5.0</h4><p class="hint">${PB('L')} solta o especial de ataque e ${PB('R')} o de defesa, com um toque; o nível (50% ou 100%) vem da barra e LT / RT trocam o especial na partida. Quais especiais existem, o tipo de cada um, os níveis e a regra do especial de ataque ficam no <a href="editor-partida.html">editor da Partida 5.0</a>, aba Especiais. Aqui se edita a trajetória de cada um.</p></div>` + spEdit;
   box.innerHTML += physCard;
   box.querySelectorAll('canvas[data-tside]').forEach(c => drawTiltSide(c));
@@ -1867,6 +1885,7 @@ tiltBox.addEventListener('input', e => {
     HB.side = v;
     syncPair(e.target);
     queueHitboxSave();
+    tiltBox.querySelectorAll('[data-tlprev]').forEach(p => { p.innerHTML = tiltPreview(p.dataset.tlprev); }); // 5.2: a hitbox da vista de cima usa a largura
     if (document.getElementById('side')) redrawCourt();
     return;
   }
@@ -1890,6 +1909,7 @@ tiltBox.addEventListener('input', e => {
 // redesenha as vistas do golpe que mudou
 function refreshTiltViews(path) {
   // 5.0: o alcance da hitbox aparece em todas as vistas de lado
+  if (path === 'hitboxMaster') { tiltBox.querySelectorAll('[data-tlprev]').forEach(p => { p.innerHTML = tiltPreview(p.dataset.tlprev); }); return; }
   if (path.startsWith('controle')) { tiltBox.querySelectorAll('canvas[data-tside]').forEach(c => drawTiltSide(c)); return; }
   const base = tiltBase(path), prev = tiltBox.querySelector(`[data-tlprev="${base}"]`);
   if (prev) prev.innerHTML = tiltPreview(base);

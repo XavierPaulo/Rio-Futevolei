@@ -11,7 +11,7 @@ import { drawAthlete, drawBallArt } from '../art/draw.js';
 import { poseFor } from '../art/poses.js';
 import { MOVES } from '../moves.js';
 import { P, COURT } from '../config.js';
-import { TILT, tiltSpecial, tiltBall } from '../tilt.js';
+import { TILT, tiltSpecial, tiltBall, hitboxMaster } from '../tilt.js';
 import { V5, SLOTS, levelFx, specialBand, heightOf, heightScale, typeOfSpecial } from '../v5.js';
 import { solve, pointAt } from '../engine/trajectory.js';
 import { settings } from './settings.js';
@@ -74,7 +74,7 @@ export class SpecialPreview {
     const mv = MOVES[id], sp = tiltSpecial(id) || {}, fx = levelFx(slot);
     const defesa = (typeOfSpecial(id) || (mv.defense ? 'defesa' : 'ataque')) === 'defesa';
     const h = heightOf(ch), band = specialBand(h);
-    const hb = { lo: band[0] - P.bandPad, hi: band[1] * fx.hitbox + P.bandPad, reach: num(sp.reach, mv.reach || 1.75) * fx.hitbox };
+    const hb = { lo: band[0] - P.bandPad, hi: band[1] * fx.hitbox + P.bandPad, reach: num(sp.reach, mv.reach || 1.75) * fx.hitbox * hitboxMaster() }; // 5.2: × o master das hitboxes
     const air = AIR_ANIMS.includes(mv.anim);
     const jump = air ? clamp((CONTACT[mv.anim] || 1.6) - 1.5, 0.2, 0.9) : 0;
     const yc = clamp(CONTACT[mv.anim] || 1.2, hb.lo + 0.15, hb.hi - 0.15);

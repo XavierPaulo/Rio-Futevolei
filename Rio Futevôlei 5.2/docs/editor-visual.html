@@ -388,6 +388,7 @@ function partDesempenho() {
   const D = data.desempenho = data.desempenho || {};
   const C = D.celular = D.celular || {};
   const S = D.sprites = D.sprites || {};
+  const E = D.executavel = D.executavel || {};
   return [
     card('Celular e tablet', hint('Só no celular e no tablet. O efeito do cenário (Colagem, Caneta e Pincel) é calculado nesta resolução e ampliado na tela; os atletas, a bola e os marcadores continuam nítidos, na resolução da tela. 1 = o mesmo de um computador comum (a tela do celular costuma ter 2 a 3 vezes mais pontos). Recarregue o jogo depois de gravar.'), fields(
       row('Resolução do efeito', slider(C.resolucaoEfeito ?? 1, v => { C.resolucaoEfeito = v; }, { min: 0.5, max: 2, step: 0.25, unit: '× (pontos por pixel)' })),
@@ -399,6 +400,13 @@ function partDesempenho() {
     card('Atletas já desenhados (sprites)', hint('As poses de base (parado, correndo, correndo de costas, no ar, comemorando e triste) são desenhadas uma vez e reaproveitadas, em vez de redesenhadas a cada quadro. Golpes, preparação, quedas e carrinho continuam desenhados na hora. Vale nos estilos Colagem, Pincel e Cartoon (a Caneta é sempre na hora, porque o traço "ferve"). Mais quadros = movimento mais suave e mais memória (cada quadro ≈ 0,25 MB; 12 quadros ≈ 18 MB por atleta). Recarregue o jogo depois de gravar.'), fields(
       row('Ligado', check('poses de base já desenhadas', S.ligado !== false, v => { S.ligado = v; changed(); })),
       row('Quadros por volta', slider(S.quadros ?? 12, v => { S.quadros = Math.round(v); }, { min: 6, max: 24, step: 1, unit: 'quadros' })),
+    )),
+    // 5.2: modo leve do executável Windows do Modo Evento (computador fraco); o navegador não muda
+    card('Executável do Evento (modo leve)', hint('Só no executável Windows do Modo Evento, com o modo leve ligado (F8 no executável liga e desliga e mostra o aviso na tela). O navegador não muda. Para valer, gere de novo o pacote do Evento e o executável.'), fields(
+      row('Abre com o modo leve', check('ligado da primeira vez que abre', E.padraoLigado !== false, v => { E.padraoLigado = v; changed(); })),
+      row('Resolução da tela', slider(E.resolucaoTela ?? 1, v => { E.resolucaoTela = v; }, { min: 0.5, max: 2, step: 0.25, unit: '× (pontos por pixel; 1 = sem ampliar)' })),
+      row('Resolução do efeito', slider(E.resolucaoEfeito ?? 0.75, v => { E.resolucaoEfeito = v; }, { min: 0.5, max: 2, step: 0.25, unit: '× (pontos por pixel)' })),
+      row('Recorte do cenário: direções', slider(E.direcoesRecorte ?? 6, v => { E.direcoesRecorte = Math.round(v); }, { min: 4, max: 12, step: 1, unit: 'direções' })),
     )),
   ];
 }

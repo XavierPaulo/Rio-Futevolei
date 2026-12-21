@@ -33,7 +33,8 @@
 //                  pulo = true: também no tempo parado depois de qualquer pulo (aterrissagem)
 //   aterrissagem   depois de um pulo, o atleta fica parado ao tocar o chão: max (s, agilidade 1) − porPonto
 //                  por ponto de agilidade acima de 1, nunca menos que min (s); arredonda em 0,00 s
-//   pausaTecnica   5.2: pausa técnica da Exibição no guarda-sol: na troca de lado cada dupla anda até um banco (guarda-sol +
+//   pausaTecnica   5.2: trocaLado = pontos corridos (somando as duas duplas) para a troca de lado fora do Campeonato
+//                  (padrão 6; o Campeonato usa os da aba Campeonato). Pausa técnica da Exibição no guarda-sol: na troca de lado cada dupla anda até um banco (guarda-sol +
 //                  cadeiras de praia) do lado em que vai jogar o próximo período, senta com um copo de mate ou suco na mão
 //                  e a tela da pausa fica por cima da cena; no Pronto!, levantam e vão para o lado novo.
 //                  ligado (false = como era: tela cobrindo a quadra e atletas parados), cenaVisivel (false = fundo da
@@ -143,8 +144,8 @@ export default {
   "atributos": {
     "forca": {
       "velocidadeBola": {
-        "base": 1,
-        "porPonto": 0.1
+        "base": 0.77,
+        "porPonto": 0.09
       }
     },
     "agilidade": {
@@ -709,10 +710,10 @@ export default {
         "A": {
           "cor": "#ff8a1f",
           "giro": 104,
-          "inicio": 0.5,
+          "inicio": 0.4,
           "fim": 1.3,
           "tempo": 0.8,
-          "curva": 2.4,
+          "curva": 1,
           "areaInicio": 0.8,
           "areaFim": 1.3,
           "tremorMax": 0.05,
@@ -807,9 +808,10 @@ export default {
   },
   "hitboxVisual": {
     "opacidade": 0.7,
-    "telaEscura": 0.6
+    "telaEscura": 0.8
   },
   "pausaTecnica": {
+    "trocaLado": 9,
     "ligado": true,
     "cenaVisivel": true,
     "distancia": 6.2,
@@ -826,7 +828,9 @@ export default {
       0,
       1
     ],
-    "porArena": {},
+    "porArena": {
+      "urca2": {}
+    },
     "filtro": {
       "cor": "#fbf6e8",
       "opacidade": 0.3

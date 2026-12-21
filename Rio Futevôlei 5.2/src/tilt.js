@@ -19,6 +19,9 @@ export const TILT = {
   band: [0, 2.4],          // altura da bola (m dos pés) que a hitbox pega — golpes normais dos dois botões
   doubleTap: 0.3,          // s entre dois toques para valer como especial
 };
+// 5.2: master das hitboxes (src/data/tilt.js → hitboxMaster; editor de golpes → Golpes do jogo): multiplica
+// o alcance e a largura da hitbox de todos os golpes. Sem valor = 1 (como antes).
+export const hitboxMaster = () => { const v = +TILT.data.hitboxMaster; return v > 0 ? v : 1; };
 // 5.0: cada seta da mira (A = ataque, B = defesa, S = especial) tem os seus valores, editáveis no editor
 // da Partida → aba "Setas de ataque" (partida5 controle.mira.seta.A / .B / .S). Sem valor = os de sempre.
 export const SETA_KINDS = ['A', 'B', 'S'];

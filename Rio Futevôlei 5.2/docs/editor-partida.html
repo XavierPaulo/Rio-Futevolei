@@ -169,7 +169,7 @@ delete data.parOuImpar;
 data.rede = { limiteBola: 0.1, ...(data.rede || {}) };
 data.aposToque = { opacidade: 0.5, ...(data.aposToque || {}) };
 // 5.2: pausa técnica no guarda-sol
-data.pausaTecnica = { ligado: true, cenaVisivel: true, distancia: 6.2, frente: 6.6, espaco: 1.2, escalaCadeira: 1.3, escalaGuardaSol: 1.12, velocidade: 3.4, guardaSol: [0, 2], cadeira: [0, 1], porArena: {}, ...(data.pausaTecnica || {}) };
+data.pausaTecnica = { trocaLado: 6, ligado: true, cenaVisivel: true, distancia: 6.2, frente: 6.6, espaco: 1.2, escalaCadeira: 1.3, escalaGuardaSol: 1.12, velocidade: 3.4, guardaSol: [0, 2], cadeira: [0, 1], porArena: {}, ...(data.pausaTecnica || {}) };
 data.pausaTecnica.filtro = { cor: '#fbf6e8', opacidade: 0.3, ...(data.pausaTecnica.filtro || {}) };
 data.pausaTecnica.copo = { ligado: true, tamanho: 1, mate: '#b8742a', suco: '#ff8a1a', ...(data.pausaTecnica.copo || {}) };
 data.publico = { ligado: true, celular: false, andando: 3, assistindo: 4, vibrar: 2.5, distancia: 7.6, largura: 18, velocidade: 1.2, quadros: 12, ...(data.publico || {}) }; // 5.0: público no fundo
@@ -1072,10 +1072,11 @@ function secPausa(ed) {
   ed.append(card('', el('div', 'title-row', '<h2>⛱️ Pausa técnica no guarda-sol</h2>'), fields(
     col(row('Pausa no guarda-sol', check('ligada', PT.ligado !== false, v => { PT.ligado = v; changed(); })),
       row('Cena à vista atrás da tela', check('a tela da pausa só tem papel no alto', PT.cenaVisivel !== false, v => { PT.cenaVisivel = v; changed(); })),
-      row('Velocidade andando', slider(+PT.velocidade, v => { PT.velocidade = v; changed(); }, { min: 1, max: 8, step: 0.1, unit: 'm/s' }))),
+      row('Velocidade andando', slider(+PT.velocidade, v => { PT.velocidade = v; changed(); }, { min: 1, max: 8, step: 0.1, unit: 'm/s' })),
+      row('Troca de lado a cada', slider(+PT.trocaLado || 6, v => { PT.trocaLado = v; changed(); }, { min: 2, max: 12, step: 1, unit: 'pts' }))),
     col(row('Guarda-sol da esquerda', lado('guardaSol', 0, GS)), row('Guarda-sol da direita', lado('guardaSol', 1, GS)),
       row('Cadeiras da esquerda', lado('cadeira', 0, CD)), row('Cadeiras da direita', lado('cadeira', 1, CD)))),
-    hint('Na pausa técnica da Exibição (troca de lado), cada dupla anda até um guarda-sol com cadeiras de praia do lado da quadra em que vai jogar o próximo período, senta com um copo de mate ou suco na mão e a tela da pausa abre por cima da cena. No Pronto!, levantam e vão para o lado novo. Desligada, volta a ser como era (tela cobrindo a quadra). As cores das cadeiras são as 6 do editor de Arena → Cadeiras de praia; a pose sentada fica no editor de Movimentos → Sentado na cadeira.')));
+    hint('Na pausa técnica da Exibição (troca de lado), cada dupla anda até um guarda-sol com cadeiras de praia do lado da quadra em que vai jogar o próximo período, senta com um copo de mate ou suco na mão e a tela da pausa abre por cima da cena. No Pronto!, levantam e vão para o lado novo. Desligada, volta a ser como era (tela cobrindo a quadra). Troca de lado a cada = pontos corridos, somando as duas duplas, até as duplas trocarem de lado (e a pausa técnica acontecer) na Exibição e na História; o Campeonato usa os valores da aba Campeonato. As cores das cadeiras são as 6 do editor de Arena → Cadeiras de praia; a pose sentada fica no editor de Movimentos → Sentado na cadeira.')));
   ed.append(card('Onde fica o banco', fields(
     col(row('Distância da rede', slider(+PT.distancia, v => { PT.distancia = v; changed(); }, { min: 2, max: 14, step: 0.1, unit: 'm' })),
       row('Linha do banco (frente)', slider(+PT.frente, v => { PT.frente = v; changed(); }, { min: -12, max: 12, step: 0.1, unit: 'm' })),

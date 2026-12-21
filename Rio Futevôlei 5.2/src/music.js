@@ -15,6 +15,45 @@ function quadroInterno() {
   try { return window.top.location.origin === location.origin; } catch (_) { return false; } // outro domínio: o navegador bloqueia a leitura
 }
 
+// 5.2: no executável do Evento (endereço com ?exe) a música dos menus e a rádio tocam em fluxo, como um player
+// (elemento <audio> ligado no Web Audio), em vez de abrir a faixa inteira na memória (~80 MB por música de 3,5 min);
+// volume, pan, fades e masters continuam iguais. MIDI, ou arquivo que não abrir assim, volta ao jeito de sempre.
+const FLUXO = typeof location !== 'undefined' && new URLSearchParams(location.search).has('exe');
+
+// fonte pronta para tocar: AudioBufferSourceNode (jeito de sempre) ou um objeto com a mesma cara (loop, connect,
+// start, stop(t), onended) por cima de um <audio>; liberar() solta o que não chegou a tocar
+function abreFonte(ctx, url) {
+  const buffer = () => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(b => decodeAudio(ctx, b))
+    .then(buf => { const s = ctx.createBufferSource(); s.buffer = buf; s.liberar = () => {}; return s; });
+  if (!FLUXO || /\.midi?$/i.test(url)) return buffer();
+  return new Promise((ok, falha) => {
+    const el = new Audio();
+    el.preload = 'auto';
+    const fim = () => { el.oncanplay = el.onerror = null; };
+    el.oncanplay = () => { fim(); ok(el); };
+    el.onerror = () => { fim(); falha(new Error('audio')); };
+    el.src = url;
+  }).then(el => {
+    const node = ctx.createMediaElementSource(el);
+    let parado = false, timer = 0;
+    const solta = () => { parado = true; clearTimeout(timer); el.pause(); el.removeAttribute('src'); el.load(); try { node.disconnect(); } catch (_) {} };
+    const fonte = {
+      get loop() { return el.loop; }, set loop(v) { el.loop = !!v; },
+      set onended(f) { el.onended = f ? () => { if (!parado) f(); } : null; },
+      connect(d) { node.connect(d); return d; },
+      start() { // com o som ainda bloqueado, espera liberar (como a fonte de sempre, que fica parada no início)
+        const vai = () => { if (!parado) el.play().catch(() => {}); };
+        if (ctx.state === 'running') vai();
+        else ctx.addEventListener('statechange', function h() { if (ctx.state === 'running') { ctx.removeEventListener('statechange', h); vai(); } });
+      },
+      stop(t) { clearTimeout(timer); timer = setTimeout(solta, Math.max(0, ((t ?? ctx.currentTime) - ctx.currentTime) * 1000)); },
+      liberar: solta,
+    };
+    return fonte;
+  }, () => buffer());
+}
+
 export class Music {
   constructor() { this.ctx = null; this.state = 'idle'; this.kind = null; this.serial = 0; this.masters = { ambiente: 1, musica: 1, efeitos: 1 }; this.level = 1; } // idle | loading | playing | done
 
@@ -66,12 +105,10 @@ export class Music {
       addEventListener('keydown', this.kick, true);
     }
     const ctx = this.ctx;
-    fetch(file).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-      .then(b => decodeAudio(ctx, b)) // 5.0: MP3, WAV, OGG ou MIDI
-      .then(buf => {
-        if (id !== this.serial || this.state !== 'loading') return; // a partida já começou
-        this.src = ctx.createBufferSource();
-        this.src.buffer = buf;
+    abreFonte(ctx, file) // 5.0: MP3, WAV, OGG ou MIDI (5.2: em fluxo no executável)
+      .then(src => {
+        if (id !== this.serial || this.state !== 'loading') { src.liberar(); return; } // a partida já começou
+        this.src = src;
         this.src.loop = MUSICA.repetir !== false;
         this.src.connect(this.gain);
         this.src.start(); // com o som ainda bloqueado, fica parada no início até o primeiro clique/tecla
@@ -183,18 +220,18 @@ export class Radio {
     this.last = song;
     const id = ++this.serial, ctx = this.ctx;
     const cl = (v, a, b) => Math.max(a, Math.min(b, v));
-    fetch(song.arquivo).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-      .then(b => decodeAudio(ctx, b))
-      .then(buf => {
-        if (id !== this.serial || !this.on || this.ctx !== ctx) return;
+    abreFonte(ctx, song.arquivo) // 5.2: em fluxo no executável
+      .then(src => {
+        if (id !== this.serial || !this.on || this.ctx !== ctx) { src.liberar(); return; }
         const gain = ctx.createGain(); gain.gain.value = this.ducked ? 0 : this.volumeOf(song);
         let out = gain;
         if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = cl(song.pan ?? 0, -1, 1); gain.connect(p); out = p; }
         out.connect(ctx.destination);
-        const src = ctx.createBufferSource(); src.buffer = buf; src.connect(gain);
+        src.connect(gain);
         src.onended = () => {
           if (id !== this.serial || !this.on) return;
           try { out.disconnect(); } catch (_) {}
+          src.liberar(); // 5.2: solta o <audio> da música que acabou (em fluxo)
           this.timer = setTimeout(() => this.next(), Math.max(0, +((MUSICA.radio || {}).intervalo ?? 1)) * 1000);
         };
         this.gain = gain; this.src = src; this.song = song;

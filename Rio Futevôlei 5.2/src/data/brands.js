@@ -216,7 +216,7 @@ export default {
     "nameImage": "assets/marcas/marcaNova3-nome-1797432650172.png"
   },
   "marcaNova4": {
-    "enabled": true,
+    "enabled": false,
     "name": "Piracanjuba",
     "product": "",
     "logo": "",

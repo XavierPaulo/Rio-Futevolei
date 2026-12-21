@@ -5,5 +5,5 @@
 //   side        = largura para os lados (m, de cada lado do centro), igual para todos os golpes
 // 5.0: a CPU tem a mesma hitbox do jogador em todos os níveis.
 export default {
-  side: 1.69,
+  side: 1.7,
 };

@@ -105,25 +105,40 @@ function part(ctx, outer, inner, color, { light = V(2.6, -2.4), shadow = 0.8 } =
 // 5.0 Artes: peça trocada por imagem (src/art/artes.js). A imagem fica em pé ao longo do osso a→b:
 // topo = a, base = b, cobrindo também a ponta arredondada (wa antes de a, wb depois de b).
 // t = { escala, x, y, giro } do editor de artes; back = membro de trás (um pouco mais escuro).
+// 5.2 desempenho: a peça de trás (um pouco mais escura) era desenhada com ctx.filter = 'brightness(0.82)' a cada
+// quadro — e na perna/braço "rubber hose" isso valia para cada uma das 32 fatias: centenas de filtros por quadro, o
+// que travava placa de vídeo integrada. Agora a versão escura de cada imagem é feita uma vez (o mesmo filtro, numa
+// cópia guardada) e desenhada sem filtro: a mesma imagem na tela, sem o custo a cada quadro.
+const ESCURAS = new WeakMap();
+function escura(ctx, img) {
+  if (!('filter' in ctx)) return img; // navegador sem filtro: como antes (sem escurecer)
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  if (!w || !h) return img;
+  let c = ESCURAS.get(img);
+  if (!c || c.width !== w || c.height !== h) {
+    c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.filter = 'brightness(0.82)'; g.drawImage(img, 0, 0, w, h);
+    ESCURAS.set(img, c);
+  }
+  return c;
+}
 function boneImg(ctx, pc, a, b, wa, wb, back, wk = 1) { // wk: largura da parte (aba Personagens)
-  const { img, t } = pc, s = t.escala ?? 1;
+  const { t } = pc, img = back ? escura(ctx, pc.img) : pc.img, s = t.escala ?? 1;
   const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
   const h = (L + wa + wb) * s, w = h * img.width / (img.height || 1) * wk;
   ctx.save();
   ctx.translate(a.x, a.y);
   ctx.rotate(Math.atan2(dy, dx) - Math.PI / 2 + (t.giro || 0) * Math.PI / 180);
-  if (back && 'filter' in ctx) ctx.filter = 'brightness(0.82)';
   ctx.drawImage(img, -w / 2 + (t.x || 0), (L + wb - wa) / 2 - h / 2 + (t.y || 0), w, h); // escala a partir do meio da peça
   ctx.restore();
 }
 // imagem centrada num ponto (cabeça, mão), girada pelo ângulo ang; size = lado da imagem com escala 1
 function pointImg(ctx, pc, c, ang, size, back, sx = 1, sy = 1) { // sx/sy: largura/altura da parte (aba Personagens)
-  const { img, t } = pc, s = t.escala ?? 1;
+  const { t } = pc, img = back ? escura(ctx, pc.img) : pc.img, s = t.escala ?? 1; // 5.2: escura = cópia já escurecida
   const h = size * s * sy, w = size * s * img.width / (img.height || 1) * sx;
   ctx.save();
   ctx.translate(c.x, c.y);
   ctx.rotate(ang + (t.giro || 0) * Math.PI / 180);
-  if (back && 'filter' in ctx) ctx.filter = 'brightness(0.82)';
   ctx.drawImage(img, -w / 2 + (t.x || 0), -h / 2 + (t.y || 0), w, h);
   ctx.restore();
 }
@@ -133,7 +148,7 @@ function pointImg(ctx, pc, c, ang, size, back, sx = 1, sy = 1) { // sx/sy: largu
 // e chega em b — dobra como mangueira em vez de quebrar no cotovelo/joelho. wa/wb = pontas
 // arredondadas além de a e de b. Devolve a direção final da curva (para a mão).
 function hoseImg(ctx, pc, a, m, b, wa, wb, back, wk = 1) {
-  const { img, t } = pc, s = t.escala ?? 1;
+  const { t } = pc, img = back ? escura(ctx, pc.img) : pc.img, s = t.escala ?? 1; // 5.2: escura = cópia já escurecida
   const c = V(2 * m.x - (a.x + b.x) / 2, 2 * m.y - (a.y + b.y) / 2); // controle: a curva passa por m no meio
   const N = 28, pts = [a];
   for (let i = 1; i <= N; i++) { const u = i / N, v = 1 - u; pts.push(V(v * v * a.x + 2 * v * u * c.x + u * u * b.x, v * v * a.y + 2 * v * u * c.y + u * u * b.y)); }
@@ -154,7 +169,6 @@ function hoseImg(ctx, pc, a, m, b, wa, wb, back, wk = 1) {
   const w = Lref * img.width / (img.height || 1) * wk, total = Lc + wa + wb, start = (Lc + wb - wa) / 2 - total * s / 2; // escala a partir do meio
   const S = 32, sh = img.height / S, seg = total * s / S;
   ctx.save();
-  if (back && 'filter' in ctx) ctx.filter = 'brightness(0.82)';
   for (let i = 0; i < S; i++) {
     const { p, ang } = at(start + (i + 0.5) * seg);
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(ang - Math.PI / 2);
@@ -196,9 +210,9 @@ function drawLeg(ctx, L, ch, back) {
     // pé: deitado, calcanhar à esquerda e ponta à direita, ao longo de tornozelo→ponta
     const r = 5 * Math.sqrt(FOOTK), toe = FOOTK === 1 ? L.toe : lerp(L.ank, L.toe, FOOTK);
     ctx.save(); ctx.translate(L.ank.x, L.ank.y); ctx.rotate(Math.atan2(toe.y - L.ank.y, toe.x - L.ank.x));
-    const { img, t } = P.pe, s = t.escala ?? 1, len = (Math.hypot(toe.x - L.ank.x, toe.y - L.ank.y) + r * 2.2) * s, hh = len * img.height / (img.width || 1) * wp;
+    const { t } = P.pe, img = back ? escura(ctx, P.pe.img) : P.pe.img; // 5.2: escura = cópia já escurecida
+    const s = t.escala ?? 1, len = (Math.hypot(toe.x - L.ank.x, toe.y - L.ank.y) + r * 2.2) * s, hh = len * img.height / (img.width || 1) * wp;
     ctx.rotate((t.giro || 0) * Math.PI / 180);
-    if (back && 'filter' in ctx) ctx.filter = 'brightness(0.82)';
     ctx.drawImage(img, -r * s + (t.x || 0), -hh / 2 + (t.y || 0), len, hh);
     ctx.restore();
   } else {

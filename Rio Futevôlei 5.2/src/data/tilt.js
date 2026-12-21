@@ -19,7 +19,10 @@
 //   banana true = pode sair em Banana Shot com bananaChance % (0 a 100) de chance em cada toque, no lugar
 //   da chance da parte da hitbox · false = nunca · sem valor = como antes (X pela parte da hitbox; B,
 //   especiais e carrinho nunca). A curva é a bananaCurva do editor da Partida.
+// hitboxMaster (5.2): master das hitboxes — multiplica o tamanho da hitbox de todos os golpes (alcance
+//   para a frente/trás e largura para os lados; as alturas não mudam), dos jogadores e da CPU. 1 = como antes.
 export default {
+  "hitboxMaster": 1.3,
   "ground": {
     "A": {
       "name": "Bola rápida",
@@ -52,7 +55,7 @@ export default {
     },
     "B": {
       "name": "Passe no ar",
-      "dist": 3.6,
+      "dist": 5.2,
       "radius": 1,
       "apex": 4.5,
       "model": "backspin",

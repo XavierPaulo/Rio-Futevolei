@@ -36,7 +36,11 @@ instalaTextos(); // 5.0: textos editados no editor de textos (src/data/textos.js
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true }); // 5.2: stencil para o filtro creme da pausa no guarda-sol
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// 5.2: modo leve do executável do Evento (endereço com ?leve, ligado pelo executável; F8 lá liga e desliga):
+// resolução da tela, do efeito e direções do recorte em src/data/colagem.js → desempenho.executavel
+const LEVE = new URLSearchParams(location.search).has('leve');
+const LEVE_CFG = (COLAGEM.desempenho || {}).executavel || {};
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2, LEVE ? Math.max(0.5, Math.min(2, +(LEVE_CFG.resolucaoTela ?? 1) || 1)) : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
@@ -54,8 +58,8 @@ const collagePost = new PenPost(renderer, collageFrag, collageUniforms(COLAGEM))
 collagePost.mat.uniforms.tDepth = { value: collagePost.target.depthTexture }; // céu = fundo da profundidade (mosaico)
 // 5.0 desempenho (celular / tablet): efeito do cenário numa resolução menor (ampliado na tela; atletas nítidos) e o
 // recorte de papel da Colagem procurando menos direções (src/data/colagem.js → desempenho.celular; editor de visual)
-if (MOBILE) {
-  const C = (COLAGEM.desempenho || {}).celular || {};
+if (MOBILE || LEVE) {
+  const C = LEVE ? { resolucaoEfeito: 0.75, direcoesRecorte: 6, ...LEVE_CFG } : (COLAGEM.desempenho || {}).celular || {}; // 5.2: modo leve do executável
   const res = Math.max(0.5, Math.min(2, +(C.resolucaoEfeito ?? 1) || 1));
   for (const p of [penPost, brushPost, collagePost]) p.efeito = res;
   collagePost.mat.uniforms.uCutN.value = Math.max(4, Math.min(12, Math.round(C.direcoesRecorte ?? 6)));
@@ -112,11 +116,15 @@ const tutFactor = () => (tutorial ? tutorial.timeFactor : 1); // 5.0 Tutorial: f
 // levels: nível de cada atleta da CPU, escolhido no cartão dele na seleção ({ time: [nível por atleta] })
 // opts: regras da 4.0 passadas à Match (tiltSpecials, pointsToWin, weather, drain, timeouts,
 //   consumables, practice). Toda partida usa as mecânicas do antigo Modo Tilt (src/tilt.js).
+// 5.2 (20/12): o "Controle" das Configurações (A dupla toda / Só o meu atleta) vale para todos os jogadores (J1 a J4)
+// e todos os controles. Antes só o J1 seguia a opção: o J2 lia settings.control2 (sem opção no menu, sempre "a dupla
+// toda") e o J3/J4 sozinho num lado não tinha valor nenhum (também "a dupla toda") — o controle dele pegava a dupla.
+const controlTodos = (v = settings.control1) => ({ 1: v, 2: v, 3: v, 4: v });
 function newMatch(matchMode, teamIds, levels = {}, opts = {}) {
   // a partida de fundo do menu usa o nível 6 para todos
   const level = 6;
   // o que cada jogador controla (time inteiro ou só o 1º atleta escolhido), escolhido antes da seleção
-  const control = { 1: settings.control1, 2: settings.control2 };
+  const control = controlTodos();
   match = new Match(teamIds.map(t => t.map(id => CHARACTERS[id])), { mode: matchMode, level, control, levels, tilt: true, ctrl: { ...settings.ctrlModes }, ...opts, tiltSpecials: opts.tiltSpecials || {} });
   hud.match = match;
   weatherFx.set(match.weather);
@@ -207,7 +215,7 @@ hud.actions = {
     const styles = setupPorts(matchMode);
     mode = 'select';
     select.open({
-      mode: matchMode, size: settings.teamSize, control: { 1: settings.control1, 2: settings.control2 }, ports, styles, sfx,
+      mode: matchMode, size: settings.teamSize, control: controlTodos(), ports, styles, sfx,
       tilt: true, // cada atleta escolhe o especial de ataque e o de defesa
       // 5.0 Exibição: nível único da CPU (tela Partida) ou um por atleta (Mais opções)
       cpuLevel: variant === 'exh' && !settings.cpuPerAthlete ? settings.cpuLevel : null,
@@ -241,7 +249,7 @@ hud.actions = {
     const mate = who.startsWith('zefa') ? 'giulia' : 'zefa';
     const makeMatch = duo => {
       game = duo ? { mode: 'solo', teams: [[who, mate], ['treinador', 'pipoca']], levels: { 1: [3, 3] } } : { mode: 'solo', teams: [[who], ['treinador']], levels: { 1: [3] } };
-      newMatch('solo', game.teams, game.levels, { practice: true, control: { 1: 'own', 2: 'own' } });
+      newMatch('solo', game.teams, game.levels, { practice: true, control: controlTodos('own') });
       return match;
     };
     setupPorts();
@@ -285,7 +293,7 @@ hud.actions = {
     hud.close();
     mode = 'select';
     select.open({
-      mode: 'camp', size: 2, control: { 1: settings.control1, 2: settings.control2 }, ports, styles, sfx, tilt: true,
+      mode: 'camp', size: 2, control: controlTodos(), ports, styles, sfx, tilt: true,
       camp: { players: ps, allowed: campAthletes(), taken: cfg.ids.filter((_, i) => i < d).flat(),
         label: `Campeonato · ${cfg.nd > 1 ? `Dupla ${d + 1} de ${cfg.nd} · ` : ''}${ps.map(n => 'J' + n).join(' e ')}` },
       onDone: ids => {
@@ -680,7 +688,63 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  if (!exportMode) frameStep(dt);
+  if (!exportMode) {
+    const t0 = performance.now();
+    frameStep(dt);
+    cpuMs = cpuMs * 0.9 + (performance.now() - t0) * 0.1; // 5.2: tempo do processador por quadro (diagnóstico do executável)
+  }
+}
+let cpuMs = 0, testeSemPost = false; // testeSemPost: só no teste de desempenho (Colagem sem o efeito do cenário)
+
+// 5.2: teste de desempenho do executável do Evento (Ctrl+Shift+T no executável; __rf.testeDesempenho()):
+// mede quadros/s e o tempo do processador por quadro em cada configuração, 5 s cada, e volta tudo como estava.
+// Só mede: nada é gravado nas configurações do jogador.
+async function testeDesempenho(aviso = () => {}) {
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const mede = async () => {
+    await espera(1200); // assenta
+    let n = 0, pior = 0, ant = performance.now(), cpu = 0; const t0 = ant;
+    await new Promise(ok => { const f = () => { const a = performance.now(); pior = Math.max(pior, a - ant); ant = a; n++; cpu += cpuMs;
+      if (a - t0 < 4000) requestAnimationFrame(f); else ok(); }; requestAnimationFrame(f); });
+    return { fps: Math.round(n * 1000 / (performance.now() - t0) * 10) / 10, pior: Math.round(pior), cpu: Math.round(cpu / n * 10) / 10 };
+  };
+  const dpr0 = renderer.getPixelRatio(), art0 = settings.art;
+  const chuva = scene.children.filter(o => o.isLineSegments && o.frustumCulled === false);
+  const chuvaVis = chuva.map(o => o.visible), wUpd = weatherFx.update;
+  const praiaVis = beachLife.root ? beachLife.root.visible : true, pUpd = beachLife.update;
+  const semPublico = on => { // o público é refeito quando o estilo muda: pega o de agora
+    const t = view.torcida; if (!t) return;
+    if (on) { if (!t._updTeste) { t._updTeste = t.update; t.update = () => {}; } }
+    else if (t._updTeste) { t.update = t._updTeste; delete t._updTeste; }
+    for (const p of t.people) { p.mesh.visible = p.shadow.visible = on ? false : p.feito >= p.F; }
+  };
+  const semPraia = on => { if (beachLife.root) beachLife.root.visible = on ? false : praiaVis; beachLife.update = on ? () => {} : pUpd; };
+  const semChuva = on => { chuva.forEach((o, i) => { o.visible = on ? false : chuvaVis[i]; }); weatherFx.update = on ? () => {} : wUpd; };
+  const res = v => { renderer.setPixelRatio(v); resize(); };
+  const passos = [
+    ['Normal', () => {}],
+    ['Resolução 50%', () => res(dpr0 * 0.5)],
+    ['Resolução 75%', () => res(dpr0 * 0.75)],
+    ['Colagem sem o efeito do cenário', () => { res(dpr0); testeSemPost = true; }],
+    ['Colagem com os atletas parados no desenho', () => { testeSemPost = false; view.testeCongela = true; }],
+    ['Estilo Cartoon (sem Colagem)', () => { view.testeCongela = false; settings.art = 'cartoon'; }],
+    ['Sem público', () => { settings.art = art0; semPublico(true); }],
+    ['Sem seres da praia', () => { semPublico(false); semPraia(true); }],
+    ['Sem chuva', () => { semPraia(false); semChuva(true); }],
+    ['Sem público, praia e chuva', () => { semPublico(true); semPraia(true); }],
+  ];
+  const out = [];
+  try {
+    for (let i = 0; i < passos.length; i++) {
+      const [nome, faz] = passos[i];
+      aviso(`Teste de desempenho ${i + 1}/${passos.length}: ${nome}`);
+      faz();
+      out.push({ nome, ...(await mede()) });
+    }
+  } finally {
+    semPublico(false); semPraia(false); semChuva(false); settings.art = art0; res(dpr0); testeSemPost = false; view.testeCongela = false;
+  }
+  return out;
 }
 function frameStep(dt) {
   const vsScreen = mode === 'storyvs' || (mode === 'select' && select.phase === 'vs'); // 5.0: tela Versus (seleção ou história)
@@ -847,11 +911,12 @@ function frameStep(dt) {
   cpuDebug(dt);
   if (settings.art === 'caneta') penPost.render(scene, camera, arena.root, view.root, time);
   else if (settings.art === 'pincel') brushPost.render(scene, camera, arena.root, view.root, time);
-  else if (settings.art === 'colagem') collagePost.render(scene, camera, arena.root, view.root, time);
+  else if (settings.art === 'colagem' && !testeSemPost) collagePost.render(scene, camera, arena.root, view.root, time);
   else renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
 
 // ganchos de depuração
 window.__rf = { touch, touchEd, get match() { return match; }, get mode() { return mode; }, hud, music, scene, camera, view, select, arena, story, finishStoryMatch: won => finishStoryMatch(won), newMatch: (...a) => newMatch(...a), renderer,
-  setExportMode: on => { exportMode = !!on; }, frameStep: dt => frameStep(dt) };
+  setExportMode: on => { exportMode = !!on; }, frameStep: dt => frameStep(dt),
+  testeDesempenho, get cpuMs() { return cpuMs; } }; // 5.2: diagnóstico do executável do Evento

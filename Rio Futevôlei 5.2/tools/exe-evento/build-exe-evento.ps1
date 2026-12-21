@@ -35,6 +35,9 @@ if (Test-Path $logo) {
   $bw.Write([UInt32]$png.Length); $bw.Write([UInt32]22); $bw.Write($png); $bw.Dispose()
 }
 
+# 5.2: data em que o executável foi gerado (aparece na abertura e no painel do diagnóstico, F9)
+Set-Content (Join-Path $here 'build.json') -Encoding ascii -Value ('{"gerado":"' + (Get-Date -Format 'dd/MM/yyyy HH:mm') + '"}')
+
 # 4. empacota (Windows 64 bits)
 $nome = 'Chapa Rio Futevolei Evento'
 $saida = Join-Path $dist "$nome"
@@ -55,6 +58,10 @@ CHAPA RIO FUTEVÔLEI — MODO EVENTO (offline)
 
 Abra "$nome.exe". O jogo abre em tela cheia, sem internet.
 F5 recarrega o jogo. Alt+F4 fecha.
+Ctrl+Shift+L liga e desliga o modo leve (para computador fraco; ele já abre ligado).
+Ctrl+Shift+D abre e fecha o painel do diagnóstico na tela: quadros por segundo ao vivo, placa de vídeo, memória e onde o diagnostico.txt foi gravado.
+Ctrl+Shift+T roda o teste de desempenho (uns 50 segundos). Fora isso, nada aparece por cima do jogo.
+O diagnostico.txt fica nesta pasta; se o Windows não deixar gravar aqui, fica em %APPDATA%\Chapa Rio Futevolei Evento.
 Para levar para outro PC, copie a pasta inteira (o .exe sozinho não funciona).
 "@
 

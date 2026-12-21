@@ -8,7 +8,7 @@ import { formationSpot, steer, nearest, cpuPlan, cpuUpdate } from './ai.js';
 const smoothstep = t => t * t * (3 - 2 * t);
 import HITBOX from './data/hitbox.js';
 import MUSICA from './data/musica.js'; // 5.0: apito de início (efeitos.apitoInicio.esperaSaque)
-import { TILT, TILT_KEYS, tiltBall, tiltName, tiltAimAt, tiltPoint, tiltSpecial, tiltStretch, tiltStretchFor, tiltArrowCfg, tiltTurnSpeed } from './tilt.js';
+import { TILT, TILT_KEYS, tiltBall, tiltName, tiltAimAt, tiltPoint, tiltSpecial, tiltStretch, tiltStretchFor, tiltArrowCfg, tiltTurnSpeed, hitboxMaster } from './tilt.js';
 import { specialsFor } from './v5.js';
 import { V5, SLOTS, slotOfKey, costOf, levelFx, typeOfSpecial, normalizeSpecials, zoneBand, zoneBands, zoneAt, zoneMove, specialBand, formations, formationHelp, heightOf } from './v5.js';
 import { freshCondition, refreshMods, tickBuffs, consume, MATCH_DRAIN, WEATHER_FX, CONSUMABLES } from './condition.js';
@@ -62,7 +62,9 @@ export class Match {
     this.demo = mode === 'demo';
     // 5.0: sets (Modo Campeonato: set único de 18 ou melhor de 3 — 18, 18 e 15) e troca de lado de cada set
     this.setPoints = sets && sets.length ? sets.map(Number) : [pointsToWin];
-    this.setSwaps = this.setPoints.map((_, i) => +((swaps || [])[i] || SIDE_SWAP_EVERY));
+    // 5.2: fora do Campeonato, a troca de lado vem do editor da Partida → Pausa técnica (pausaTecnica.trocaLado)
+    const swapBase = Math.max(1, Math.round(+((V5.pausaTecnica || {}).trocaLado) || SIDE_SWAP_EVERY));
+    this.setSwaps = this.setPoints.map((_, i) => +((swaps || [])[i] || swapBase));
     this.setNo = 0; this.setsWon = [0, 0]; this.setHistory = [];
     this.pointsToWin = this.setPoints[0];
     this.swapEvery = this.setSwaps[0];
@@ -76,19 +78,21 @@ export class Match {
     this.size = rosters[0].length;
     // 5.0: sides = { 0: [jogadores], 1: [...] } — até 4 jogadores (Exibição / Campeonato); com 2 ou mais no
     // mesmo time, cada um fica com um atleta (os que sobram são da CPU)
+    // 5.2: jogador sem valor próprio em control (J3/J4) segue o do J1 — nunca cai sozinho em "a dupla toda"
+    const ctl = n => control[n] || control[1];
     const pilotFor = i => {
       if (sides) {
         const ns = sides[i] || [];
         if (!ns.length) return { human: false, pilot: 'switch', fixed: {} };
         if (ns.length > 1) return { human: true, pilot: 'fixed', fixed: Object.fromEntries(ns.slice(0, this.size).map((n, k) => [k, n])) };
         const n = ns[0];
-        if (control[n] === 'own' && this.size > 1) return { human: true, pilot: 'fixed', fixed: { 0: n } };
+        if (ctl(n) === 'own' && this.size > 1) return { human: true, pilot: 'fixed', fixed: { 0: n } };
         return { human: true, pilot: 'switch', fixed: {}, pilots: [n] };
       }
       const n = mode === 'versus' ? i + 1 : (mode === 'solo' || mode === 'coop') && i === 0 ? 1 : 0;
       if (!n) return { human: false, pilot: 'switch', fixed: {} };
       if (mode === 'coop') return { human: true, pilot: 'fixed', fixed: this.size === 1 ? { 0: 1 } : { 0: 1, 1: 2 } };
-      if (control[n] === 'own' && this.size > 1) return { human: true, pilot: 'fixed', fixed: { 0: n } };
+      if (ctl(n) === 'own' && this.size > 1) return { human: true, pilot: 'fixed', fixed: { 0: n } };
       return { human: true, pilot: 'switch', fixed: {}, pilots: [n] };
     };
     this.teams = [0, 1].map(i => ({
@@ -1057,10 +1061,11 @@ export class Match {
   // Golpes com alcance próprio (carrinho, especiais) somam a mesma diferença.
   // 2.0: o alcance do golpe (dados) é o do jogador humano; a CPU tem ele menos a diferença do nível dela
   // 5.0: a CPU tem a mesma hitbox do jogador em todos os níveis (o nível muda reação, mira e erros)
-  reachFor(pl, mv) { return mv.reach || P.reach; }
+  // 5.2: × o master das hitboxes (editor de golpes → Golpes do jogo)
+  reachFor(pl, mv) { return (mv.reach || P.reach) * hitboxMaster(); }
   // Largura da hitbox para os lados: a mesma para todos os golpes (src/data/hitbox.js); a CPU
   // tem menos a diferença do nível dela, como no alcance
-  sideReachFor(pl) { return HITBOX.side; }
+  sideReachFor(pl) { return HITBOX.side * hitboxMaster(); }
   // folga de altura da hitbox
   bandPadFor(pl) { return P.bandPad; }
 

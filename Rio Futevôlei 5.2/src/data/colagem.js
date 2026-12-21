@@ -17,7 +17,11 @@
 //                direcoesRecorte = direções que o recorte de papel do cenário procura (computador; celular.direcoesRecorte no
 //                celular; menos = mais leve, 4–12); sprites = poses de base dos atletas (parado, correndo, correndo de costas,
 //                no ar, comemorando, triste) desenhadas uma vez em folhas de quadros e reaproveitadas (ligado; quadros por
-//                volta de cada animação, 6–24); golpes, preparação, quedas e carrinho continuam desenhados na hora
+//                volta de cada animação, 6–24); golpes, preparação, quedas e carrinho continuam desenhados na hora;
+//                5.2 executavel = modo leve do executável Windows do Modo Evento (tools/exe-evento; F8 no executável liga
+//                e desliga; padraoLigado = como ele abre da primeira vez): resolucaoTela (pontos por pixel da tela; 1 = sem
+//                ampliar em telas com zoom), resolucaoEfeito (efeito do cenário, como o do celular) e direcoesRecorte.
+//                Só vale no executável (endereço com ?leve); o navegador não muda.
 //   recorteCenario — cada objeto do cenário vira recorte: borda de papel (px), contorno (px), cor, sombra
 //   recorte    — atletas e bola: borda branca de recorte de tesoura (px), cor do papel, lados do corte
 //                (menos = mais "tesourado"), sombra do recorte colado (deslocamento e cor)
@@ -110,6 +114,12 @@ export default {
     "sprites": {
       "ligado": false,
       "quadros": 12
+    },
+    "executavel": {
+      "padraoLigado": true,
+      "resolucaoTela": 1,
+      "resolucaoEfeito": 0.75,
+      "direcoesRecorte": 6
     }
   },
   "recorteCenario": {
