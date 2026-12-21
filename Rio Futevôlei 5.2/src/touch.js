@@ -9,13 +9,9 @@
 //             abre o jogo com ?celular&controles). O ajuste fica guardado no aparelho; "Gravar no jogo" regrava os
 //             valores de fábrica (src/data/toque.js) pelo servidor local.
 import DATA from './data/toque.js';
-import { EVENTO } from './evento.js';
+import { EVENTO, MOBILE } from './aparelho.js'; // 5.2: a detecção do aparelho saiu daqui
 
-const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-const UA = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-export const MOBILE = Q.has('celular') ? Q.get('celular') !== '0'
-  : /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle|Opera Mini/i.test(UA)
-    || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1 && typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
+export { MOBILE };
 
 // nomes dos comandos (editor e ícones)
 export const COMANDOS = [

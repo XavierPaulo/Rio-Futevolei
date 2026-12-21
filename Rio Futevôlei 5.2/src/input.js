@@ -1,5 +1,6 @@
 import { PAD_ACTIONS, padIndex } from './v5.js';
 import { readTouch } from './touch.js'; // 5.0 Celular: controles de toque do J1
+import { reconhece } from './controles.js'; // 5.2: modelo do controle → ordem dos botões
 
 // Entrada por jogador. O teclado e os controles são lidos uma vez por quadro e
 // distribuídos em "portas": cada jogador tem a sua (teclado inteiro, metade do
@@ -60,15 +61,10 @@ export function connectedPads() {
 // Quando o navegador não reconhece o controle ("mapping" vazio), cada fabricante
 // numera os botões de um jeito. Para garantir o padrão em qualquer marca:
 //   1. mapa calibrado pelo jogador (Configurações → Calibrar controle), se houver;
-//   2. perfis conhecidos (PlayStation original, chips genéricos "USB Gamepad");
+//   2. 5.2: o modelo do controle (fabricante + modelo) na lista de src/data/controles.js — os genéricos no padrão
+//      PlayStation (Knup, "Twin USB", DragonRise…) não são todos iguais: uns têm L1/R1 nos botões 4 e 5, outros nos
+//      6 e 7. Antes todos usavam a mesma ordem e em muitos o L1 saía como L2 e o R1 como R2;
 //   3. senão, os números como vieram — e o jogo sugere calibrar.
-const PROFILES = [
-  // PlayStation original fora do padrão: □=0 ✕=1 ○=2 △=3 L1=4 R1=5 L2=6 R2=7 Share=8 Options=9
-  { test: /054c|playstation|dualshock|dualsense|wireless controller/i, map: { 0: 2, 1: 0, 2: 1, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10, 11: 11 } },
-  // Chips genéricos estilo PlayStation (Knup, "Twin USB", DragonRise...):
-  // △=0 ○=1 ✕=2 □=3 L2=4 R2=5 L1=6 R1=7 Select=8 Start=9 L3=10 R3=11
-  { test: /vendor: 0810|vendor: 0079|usb gamepad|twin usb|knup/i, map: { 0: 3, 1: 1, 2: 0, 3: 2, 4: 6, 5: 7, 6: 4, 7: 5, 8: 8, 9: 9, 10: 10, 11: 11 } },
-];
 
 const PAD_KEY = 'rio-futevolei.pads';
 let calibrated = {};
@@ -87,7 +83,7 @@ export function clearCalibration(id) {
 export function padProfile(gp) {
   if (calibrated[gp.id]) return { map: calibrated[gp.id], source: 'calibrado' };
   if (gp.mapping === 'standard') return { map: null, source: 'padrão' };
-  const p = PROFILES.find(p => p.test.test(gp.id));
+  const p = reconhece(gp.id);
   return p ? { map: p.map, source: 'perfil' } : { map: null, source: 'desconhecido' };
 }
 

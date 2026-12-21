@@ -165,6 +165,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7cc6ff; fon
 .tut.tut-mini b { font: 18px "Lilita One", sans-serif; color: #9fc2ff; }
 .tut.tut-mini b em { font-style: normal; color: var(--sun); margin-left: 6px; }
 .tut.tut-mini p { margin: 2px 0 0; font: 800 18px/1.35 "Nunito", sans-serif; }
+/* 5.2: lição de trocar especiais — os dois especiais de agora */
+.tut-sp { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-top: 6px; font: 800 16px/1.4 "Nunito", sans-serif; }
+.tut-spi { padding: 2px 10px; border: 2px solid currentColor; border-radius: 12px; }
+.tut-spi strong { font-weight: 900; }
+.tut-spi.ok { border-color: var(--good); }
+.tut-spi.novo { animation: tut-troca 0.35s ease-out; }
+@keyframes tut-troca { from { transform: scale(1.12); } to { transform: none; } }
 /* tela baixa: o texto menor vai para o alto (onde ficaria o placar), sem cobrir a quadra e as caixas de baixo; o cartão fica mais compacto */
 @media (max-height: 520px) {
   .tut.tut-mini { top: 8px; bottom: auto; width: min(640px, calc(100vw - 40px)); padding: 6px 14px 8px; }
@@ -540,7 +547,8 @@ body.art-pincel .sl.own { background: repeating-linear-gradient(45deg, #eef4ff 0
 body.art-pincel .sl.own b { color: rgba(29, 92, 255, 0.45); }
 body.art-pincel .sl.own span { color: var(--ink); background: rgba(255, 255, 255, 0.7); }
 
-/* ================= 4.0 Modo História ================= */
+/* <completo> */
+/* ================= 4.0 Modo História ================= (5.2: entre <completo> e </completo> = só no jogo completo; sai do pacote do Evento) */
 #hud.story-on > :not(.story):not(.overlay) { display: none !important; }
 .story { position: absolute; inset: 0; display: none; pointer-events: none; color: #fff; font-family: 'Nunito', sans-serif; }
 .story.show { display: block; }
@@ -603,6 +611,7 @@ body.art-pincel .sl.own span { color: var(--ink); background: rgba(255, 255, 255
 .svs-mid b { font: clamp(40px, 7vw, 80px) 'Lilita One', sans-serif; color: var(--sun, #ffd21a); -webkit-text-stroke: 3px var(--ink, #1d1a22); }
 .svs-mid span { font: 18px 'Lilita One', sans-serif; }
 .svs-mid small { font: 800 12px 'Nunito', sans-serif; opacity: 0.85; }
+/* </completo> */
 
 /* 4.0: ícone dos itens (emoji ou imagem enviada no editor de itens) nas lojas, na mochila e nas pausas */
 .it-ico { display: inline-block; width: 1.5em; height: 1.5em; margin-right: 0.35em; vertical-align: -0.35em; text-align: center; line-height: 1.5em; font-style: normal; object-fit: contain; }
@@ -745,6 +754,7 @@ body.art-colagem .menu-nav .nav-next.focus { background: var(--c-neon); color: v
 body.art-colagem .pm .seg { background: rgba(26, 22, 34, 0.14); }
 body.art-colagem .pm.half .seg.s50 { box-shadow: 0 0 0 2px var(--c-ink, #1a1622); }
 
+/* <completo> */
 /* ============ 5.0 Modo História: legenda de narração e balões de fala (quadrinho) ============ */
 .st-dialog.narr, .st-dialog.bal { background: none; border: 0; box-shadow: none; padding: 0; color: #1d1a22; }
 /* narração: legenda retangular no centro de baixo, como num gibi */
@@ -764,6 +774,7 @@ body.art-colagem .pm.half .seg.s50 { box-shadow: 0 0 0 2px var(--c-ink, #1a1622)
 .st-dialog.bal b { font: 20px 'Lilita One', sans-serif; }
 .st-dialog.bal p { margin: 2px 0 4px; font: 800 18px/1.35 'Nunito', sans-serif; }
 .st-dialog.narr small, .st-dialog.bal small { font-weight: 800; font-size: 12px; opacity: 0.6; }
+/* </completo> */
 /* 5.0: painel de especiais — Voltar e Avançar/Pronto! separados das escolhas */
 .spp-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 8px; border-top: 2px dashed rgba(255, 255, 255, 0.25); }
 .spp-nb { display: inline-flex; align-items: center; gap: 6px; font: 18px 'Lilita One', sans-serif; padding: 6px 14px; border-radius: 10px; border: 3px solid rgba(255, 255, 255, 0.35); }
@@ -989,6 +1000,7 @@ body.art-colagem .topstatus > span { background: var(--c-paper, #f4ecd8); color:
 @keyframes coinSpin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
 .toss-coin .coin:not(.spin) { animation: coinLand .6s ease-out; }
 @keyframes coinLand { from { transform: rotateY(720deg) scale(.7); } to { transform: rotateY(0deg) scale(1); } }
+/* <completo> */
 .camp-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 6px 0; text-align: left; }
 .camp-tbl { width: 100%; border-collapse: collapse; font: 800 15px 'Nunito', sans-serif; background: rgba(0, 0, 0, .25); border-radius: 10px; overflow: hidden; }
 .camp-tbl caption { font: 18px 'Lilita One', sans-serif; text-align: left; padding: 0 4px 2px; }
@@ -1023,16 +1035,20 @@ body.art-colagem .topstatus > span { background: var(--c-paper, #f4ecd8); color:
 .tro .tro-ico { font-size: 28px; line-height: 1; }
 .tro small { font-size: 14px; opacity: .85; }
 body.art-colagem .camp-tbl, body.art-colagem .ko, body.art-colagem .tro { background: rgba(26, 22, 34, .08); }
+/* </completo> */
 @media (max-height: 520px) {
   .toss-hands .hand { width: 60px; height: 72px; }
   .toss-coin .coin { width: 64px; height: 64px; }
   .toss-n { font-size: 34px; }
+  /* <completo> */
   .camp-tbl td, .camp-tbl th { padding: 1px 4px; }
   .camp-tbl .cp-face { width: 20px; height: 20px; }
   .pod .pod-medal { font-size: 26px; }
   .pod.p1 .pod-step { height: 50px; } .pod.p2 .pod-step { height: 36px; } .pod.p3 .pod-step { height: 26px; }
   .camp-rules { font-size: 14px; line-height: 1.25; }
+  /* </completo> */
 }
+/* <completo> */
 /* pódio legível em todos os estilos: ouro, prata e bronze com contorno; a sua dupla com fundo amarelo */
 .pod .pod-step { border: 3px solid var(--ink); border-bottom: 0; color: var(--ink); }
 .pod.p1 .pod-step { background: #ffd21a; }
@@ -1040,6 +1056,7 @@ body.art-colagem .camp-tbl, body.art-colagem .ko, body.art-colagem .tro { backgr
 .pod.p3 .pod-step { background: #e0a066; }
 .pod.me b { color: var(--ink); background: #ffd21a; padding: 0 6px; border-radius: 6px; }
 .pod small { font-size: 15px; font-weight: 900; }
+/* </completo> */
 /* tela baixa: opções (Sim / Não) em duas colunas em vez de encolher */
 .menu-list.rows2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
 .menu-list.rows2 .menu-row { min-width: 0; }
@@ -1069,10 +1086,12 @@ body.art-colagem .camp-tbl, body.art-colagem .ko, body.art-colagem .tro { backgr
 .sel-hint .wsp.on { border-color: var(--sun); background: rgba(0, 0, 0, .45); }
 /* 5.0: Exibição (Partida / Mais opções) em tela baixa: 2 colunas, sem as descrições (o texto não encolhe) */
 @media (max-height: 520px) { .menu-list.compact .row-label small, .menu-list.compact .menu-btn small { display: none; } .menu-list.compact .opt-cur { min-width: 96px; } .menu-list.compact .menu-row, .menu-list.compact .menu-btn { min-height: 44px; } }
+/* <completo> */
 /* 5.0: resumo do Novo campeonato */
 .camp-sum { list-style: none; margin: 8px auto 2px; padding: 0; display: flex; flex-direction: column; gap: 4px; font: 800 18px 'Nunito', sans-serif; text-align: center; }
 .camp-sum b { font-weight: 900; }
 @media (max-height: 520px) { .camp-sum { font-size: 15px; margin: 4px auto 0; gap: 2px; } }
+/* </completo> */
 @media (max-height: 520px) { .menu-list.rows2.wide { gap: 4px 10px; } .menu-list.rows2.wide .opt { min-height: 32px; padding-top: 1px; padding-bottom: 1px; } } /* 5.0: Novo campeonato com 4 jogadores + Pontos do set: cabe sem encolher */
 
 /* ============ 5.0: tela Jogadores (J1 a J4) e anel de quem recebe ============ */
@@ -1097,6 +1116,11 @@ body.art-colagem .camp-tbl, body.art-colagem .ko, body.art-colagem .tro { backgr
 .jn-mv button:disabled { opacity: .3; cursor: default; }
 .jn-free, .jn-help { font: 800 15px 'Nunito', sans-serif; margin: 0; opacity: .92; }
 .jn-help { font-size: 14px; opacity: .8; }
+/* 5.2: a ajuda em 3 linhas (Xbox, PlayStation, teclado), alinhadas em duas colunas */
+.jn-help { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 3px 12px; text-align: left; }
+.jn-hl { display: contents; }
+.jn-hl > b { font-weight: 900; text-align: right; }
+.jn-help .key-cap { font-size: 14px; line-height: 16px; border-bottom-width: 3px; }
 .jn-kb { font: 900 14px 'Nunito', sans-serif; color: #fff; background: rgba(255, 255, 255, .15); border: 2px solid rgba(255, 255, 255, .5); border-radius: 8px; padding: 2px 8px; margin-left: 6px; cursor: pointer; }
 .jn-foot { display: flex; align-items: center; gap: 14px; }
 .jn-note { font: 900 15px 'Nunito', sans-serif; color: var(--sun); min-width: 120px; }
@@ -1142,6 +1166,7 @@ body.art-colagem .camp-tbl, body.art-colagem .ko, body.art-colagem .tro { backgr
 /* celular deitado com 3 ou 4 jogadores: sem a descrição do especial (não cabe sem encolher) */
 @media (max-height: 520px) { .sp-panels.many .spp-desc { display: none; } }
 
+/* <completo> */
 /* 5.0 Campeonato: chave do mata-mata em círculo (src/ui/campUI.js → bracketHTML). Área de 280 × 100: as linhas num
    SVG com o mesmo tamanho e os círculos das duplas posicionados em % por cima. */
 .bk { --bkh: min(clamp(190px, 44vh, 460px), calc(94vw / 2.8)); position: relative; height: var(--bkh); width: calc(var(--bkh) * 2.8); margin: 6px auto 2px; }
@@ -1193,6 +1218,7 @@ body.art-colagem .camp-tbl, body.art-colagem .ko, body.art-colagem .tro { backgr
   .bk-cn .bk-n { display: none; } .bk-cn { padding: 1px 5px; }
 }
 
+/* </completo> */
 /* 5.0: Comandos e Dicas (pausa) num painel de papel claro — legível em qualquer estilo e fundo */
 body .overlay .controls, body .overlay .tips { background: #fff8ea; border: 3px solid #241a33; border-radius: 14px; box-shadow: 0 4px 0 #241a33; padding: 10px; color: #241a33; }
 body .overlay .controls div { background: #ffffff; border: 2px solid #241a33; color: #241a33; }

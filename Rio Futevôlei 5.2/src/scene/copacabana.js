@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { COURT } from '../config.js';
 import { buildAds } from './ads.js';
 import { quandoArte } from '../art/artes.js'; // 5.0: paisagens enviadas no editor de artes
+import { EVENTO } from '../aparelho.js'; // 5.2: o Modo Evento só monta Copacabana (menu e tutorial) e a Urca 2
 import ARENAS from '../data/arenas.js'; // 5.0: peças das arenas mexidas no editor de arena
 // 5.2: cores das cadeiras de praia quando arenas.js não tem o bloco cadeiras (6 lonas da paleta do jogo)
 const CADEIRAS_PADRAO = { madeira: '#d9a066', creme: '#fbf6e8', listras: 7, cores: ['#ff5a3c', '#1d5cff', '#19c26b', '#ff5fa2', '#ffd21a', '#3dd5ff'] };
@@ -385,18 +386,24 @@ export function buildCopacabana(scene) {
   mountain({ x: 64, z: -290, sx: 9, sy: 6, sz: 8, seed: 8, rocky: 0.6, parent: p });
   box(p, 14, 5, 8, '#f2efe6', 70, -112, 2); // forte (bloco branco na ponta)
 
+  // <completo>
+  if (!EVENTO) { // 5.2: os bairros do Modo História e da escolha de arena (fora do pacote do Evento)
   // Urca: Pão de Açúcar e Morro da Urca bem de frente, com o bondinho
   p = group('urca');
   mountain({ x: -40, z: -170, sx: 22, sy: 46, sz: 22, seed: 12, rocky: 0.95, rock: '#a79a98', detail: 3, parent: p });
   mountain({ x: 20, z: -160, sx: 34, sy: 22, sz: 26, seed: 13, rocky: 0.4, parent: p });
   wire(p, [-40, 44, -170], [20, 21, -160]);
   mountain({ x: 120, z: -240, sx: 30, sy: 14, sz: 20, seed: 14, rocky: 0.4, parent: p }); // Niterói ao fundo
+  }
+  // </completo>
 
   // 5.0 Urca 2 (no jogo, "Urca"; Modo Evento): a única arena vista do mar para a montanha. O mar fica do lado
   // da câmera (em primeiro plano), a quadra com as placas como sempre e, atrás da areia, o Cassino da Urca,
   // com o Morro da Urca (mata e paredão de pedra) e o Pão de Açúcar por cima, ligados pelo bondinho.
   group('urca2'); // montada mais abaixo (buildUrca2), depois da rede da quadra
 
+  // <completo>
+  if (!EVENTO) {
   // Barra da Tijuca: prédios dos condomínios nas pontas e as Ilhas Tijucas no mar
   p = group('barra');
   for (let i = 0; i < 6; i++) { box(p, 9, 30 + (i * 11) % 28, 8, i % 2 ? '#d9e6ef' : '#eef0f4', -95 + i * 10, -135 - (i % 2) * 14); box(p, 9, 28 + (i * 13) % 30, 8, i % 2 ? '#eef0f4' : '#cfdbe6', 42 + i * 10, -135 - (i % 2) * 14); }
@@ -466,6 +473,8 @@ export function buildCopacabana(scene) {
   box(p, 420, 1.5, 3, '#cfcfcf', 30, -320, 12);
   for (let i = 0; i < 12; i++) box(p, 1.5, 12, 2, '#bdbdbd', -170 + i * 36, -320, 6);
   box(p, 16, 5, 4, '#e8281f', -40, -110, 2); box(p, 12, 4, 3.5, '#1d5cff', 50, -130, 2);
+  }
+  // </completo>
 
   function buildUrca2(p) {
     // 5.0 Editor de arena: o que fn() põe na arena vira uma peça com nome; fab() = peça que dá para acrescentar
@@ -1110,7 +1119,7 @@ export function buildCopacabana(scene) {
   // os dois coqueiros perto da quadra ficam atrás das placas de publicidade das linhas de fundo
   [[-14.6, -1.2], [14.8, -1.6], [-18, -13], [21, -13.5], [-40, -2], [44, -2], [-70, -8], [74, -8]].forEach(([x, z], i) =>
     adereco.push([`coqueiro-${i + 1}`, `Coqueiro ${i + 1}`, 'Árvores', palm(x, z, 6.5 + (i % 3), 0.12 + (i % 2) * 0.1)]));
-  for (const [id, label] of [['copacabana', 'POSTO 5'], ['ipanema', 'POSTO 9'], ['leblon', 'POSTO 12']]) {
+  for (const [id, label] of [['copacabana', 'POSTO 5'], ['ipanema', 'POSTO 9'], ['leblon', 'POSTO 12']].filter(([id]) => marks[id])) {
     posto(17, -8.5, label);
     postoAt[id] = root.children[root.children.length - 1];
   }

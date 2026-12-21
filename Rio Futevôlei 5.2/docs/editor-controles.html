@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de Controles (joysticks) 5.2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="editores.css">
+<style>
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; align-items: start; }
+.hint { margin: 6px 0 0; color: var(--muted); font-weight: 700; font-size: 14px; }
+.ctl { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); margin: 8px 0; font-size: 15px; font-weight: 800; }
+.ctl b { font-weight: 900; } .ctl small { display: block; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.pos { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; margin-top: 8px; }
+.pos label { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 8px; border-radius: 10px; border: 2px solid var(--line); font-size: 14px; font-weight: 800; }
+.pos label.ap { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 25%, transparent); }
+.pos label.ouve { border-color: var(--danger, #c62828); }
+.pos input { width: 52px; } .pos button { padding: 2px 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <a class="back" href="index.html">← Editores</a>
+      <h1>Editor de <span>Controles</span> 5.2</h1>
+      <p class="kicker">O jogo reconhece o modelo de cada controle e já sabe qual botão é L1, R1, L2, R2… sem calibrar. Se algum modelo vier trocado, conecte aqui, corrija e grave: vale para todos os controles daquele modelo.</p>
+    </div>
+    <div class="tools">
+      <span class="status" id="status"><i></i><span>carregando…</span></span>
+      <button id="undo" type="button" disabled>Desfazer tudo</button>
+      <button id="save" class="primary" type="button" disabled>Gravar no jogo</button>
+    </div>
+  </header>
+  <div class="grid" id="editor"></div>
+</div>
+<script type="module">
+import DADOS from '../src/data/controles.js';
+import { POSICOES, modeloDe, reconhece } from '../src/controles.js';
+import { clone, esc, saver, text, row, button } from './editores.js';
+
+const original = JSON.stringify(DADOS);
+let data = clone(DADOS);
+const S = saver({
+  kind: 'controles', original, get: () => data,
+  statusEl: document.getElementById('status'), saveBtn: document.getElementById('save'), undoBtn: document.getElementById('undo'),
+  onRestore: d => { data = d; render(); }, onUndo: () => { data = JSON.parse(original); render(); },
+});
+const card = (t, ...f) => { const c = document.createElement('section'); c.className = 'card'; c.innerHTML = `<h4>${t}</h4>`; c.append(...f); return c; };
+const dica = t => { const p = document.createElement('p'); p.className = 'hint'; p.innerHTML = t; return p; };
+const pads = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean);
+const DE = { meus: 'corrigido aqui', lista: 'modelo conhecido', nome: 'pelo nome / fabricante' };
+let ouve = null; // { mod, i }: a próxima tecla apertada no controle vai para a posição i
+let sig = '';
+
+// 16 posições de um modelo: número do botão, com "Ouvir" (aperte no controle)
+function posicoes(mod) {
+  const m = data.meus[mod], lista = m.botoes.split(/\s+/);
+  while (lista.length < POSICOES.length) lista.push('-');
+  const box = document.createElement('div'); box.className = 'pos';
+  POSICOES.forEach((nome, i) => {
+    const l = document.createElement('label'); l.dataset.mod = mod; l.dataset.b = lista[i];
+    if (ouve && ouve.mod === mod && ouve.i === i) l.classList.add('ouve');
+    const s = document.createElement('span'); s.textContent = nome;
+    const inp = text(lista[i], v => { lista[i] = /^\d+$/.test(v.trim()) ? v.trim() : '-'; m.botoes = lista.join(' '); l.dataset.b = lista[i]; S.dirty(); }, { max: 2 });
+    inp.setAttribute('aria-label', `Número do botão ${nome}`);
+    const b = button(ouve && ouve.mod === mod && ouve.i === i ? 'Aperte…' : 'Ouvir', () => { ouve = { mod, i, antes: true }; render(); });
+    const fim = document.createElement('span'); fim.append(inp, ' ', b);
+    l.append(s, fim); box.append(l);
+  });
+  return box;
+}
+function render() {
+  const ed = document.getElementById('editor'); ed.innerHTML = '';
+  data.meus ||= {};
+  const lig = pads();
+  const cx = card('Controles conectados agora', dica('Conecte o controle e aperte qualquer botão para ele aparecer. O quadro do botão apertado acende na lista de correções.'));
+  for (const gp of lig) {
+    const mod = modeloDe(gp.id), r = reconhece(gp.id, data), d = document.createElement('div'); d.className = 'ctl';
+    const std = gp.mapping === 'standard';
+    d.innerHTML = `<b>${esc(gp.id)}</b><small>Modelo: ${mod || 'não informado'} · ${std ? 'o navegador já entrega os botões na ordem certa' : r ? DE[r.de] + ' · botões: ' + esc(r.botoes) : 'desconhecido: o jogo sugere calibrar'}</small><small data-ap="${gp.index}"></small>`;
+    if (!std && mod && !data.meus[mod]) d.append(button('Corrigir este modelo', () => { data.meus[mod] = { nome: gp.id.replace(/\s*\(.*$/, '').replace(/\s+/g, ' ').trim() || mod, botoes: r ? r.botoes : '0 1 2 3 4 5 6 7 8 9 10 11' }; S.dirty(); render(); }));
+    cx.append(d);
+  }
+  if (!lig.length) cx.append(dica('<b>Nenhum controle encontrado.</b>'));
+  ed.append(cx);
+  const ks = Object.keys(data.meus);
+  const cm = card('Modelos corrigidos por você', dica('Valem antes da lista de modelos conhecidos. O número é o do botão no próprio controle; "Ouvir" pega o próximo botão apertado. "-" = o controle não tem.'));
+  for (const mod of ks) {
+    const d = document.createElement('div'); d.className = 'ctl';
+    d.append(row(`Modelo ${mod}`, [text(data.meus[mod].nome, v => { data.meus[mod].nome = v; S.dirty(); }, { max: 60 }), button('Tirar a correção', () => { delete data.meus[mod]; S.dirty(); render(); })]), posicoes(mod));
+    cm.append(d);
+  }
+  if (!ks.length) cm.append(dica('Nenhuma correção.'));
+  ed.append(cm);
+  const n = data.mapas.reduce((s, m) => s + m.ids.split(/\s+/).reduce((a, g) => a + g.split(',').length, 0), 0);
+  const cf = card('Modelo fora da lista', dica(`A lista tem ${n} modelos (SDL_GameControllerDB). Quando o modelo não está nela, o jogo usa a ordem mais comum pelo nome ou fabricante:`));
+  data.nomes.forEach((x, i) => {
+    const d = document.createElement('div'); d.className = 'ctl';
+    d.append(row('Quando o nome tem', text(x.busca, v => { try { new RegExp(v); x.busca = v; S.dirty(); } catch { /* expressão incompleta */ } }, { max: 300 })),
+      row('Ordem dos botões', text(x.botoes, v => { x.botoes = v; S.dirty(); }, { max: 60 })));
+    cf.append(d);
+  });
+  cf.append(dica('Ordem: baixo, direita, esquerda, cima, L1, R1, L2, R2, Select, Start, L3, R3, ▲ ▼ ◀ ▶.'));
+  ed.append(cf);
+}
+function loop() {
+  requestAnimationFrame(loop);
+  const ps = pads(), s = ps.map(p => p.index + p.id).join('|');
+  if (s !== sig) { sig = s; render(); }
+  const ap = {};
+  for (const gp of ps) {
+    const on = gp.buttons.map((b, i) => (b.pressed ? i : -1)).filter(i => i >= 0), mod = modeloDe(gp.id);
+    if (mod) ap[mod] = on;
+    const e = document.querySelector(`[data-ap="${gp.index}"]`);
+    if (e) { const r = gp.mapping === 'standard' ? null : reconhece(gp.id, data); e.textContent = on.length ? 'Apertado: ' + on.map(i => { const k = r ? r.map[i] : i; return `botão ${i} = ${POSICOES[k] || '?'}`; }).join(' · ') : 'Aperte um botão para testar'; }
+  }
+  if (ouve) {
+    const on = ap[ouve.mod] || [];
+    if (ouve.antes) { if (!on.length) ouve.antes = false; }
+    else if (on.length) { const l = data.meus[ouve.mod].botoes.split(/\s+/); while (l.length < POSICOES.length) l.push('-'); const novo = String(on[0]), outro = l.indexOf(novo); if (outro >= 0) l[outro] = l[ouve.i]; /* troca com quem usava este botão */ l[ouve.i] = novo; data.meus[ouve.mod].botoes = l.join(' '); ouve = null; S.dirty(); render(); return; }
+  }
+  for (const l of document.querySelectorAll('.pos label')) l.classList.toggle('ap', (ap[l.dataset.mod] || []).includes(+l.dataset.b));
+}
+render(); loop();
+</script>
+</body>
+</html>

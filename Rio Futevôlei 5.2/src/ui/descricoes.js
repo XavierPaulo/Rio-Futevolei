@@ -3,22 +3,30 @@
 // e são editados no editor de textos (docs/editor-textos.html): o jogo troca o original pelo editado na tela.
 // Chave: "tela:id" (só naquela tela) ou "id" (em qualquer tela). Ids com prefixo (ex.: "item:agua") usam "item:".
 // Sem descrição aqui, o popup mostra a explicação curta da própria opção (o texto pequeno), se houver.
+import { EVENTO } from '../aparelho.js';
+
+// (5.2: o que está entre <completo> e </completo> sai do pacote do Modo Evento)
 export const DESCRICOES = {
   // menu inicial
+  // <completo>
   'title:play': 'Escolha o modo: uma partida rápida (Exibição), um torneio com premiação (Campeonato) ou a saga da Giulia (História).',
   'title:athletes': 'Crie o seu próprio atleta ou conheça os atletas da Colagem.',
+  // </completo>
   'title:tutorial': 'Aulas com o Treinador Moacir: golpes, pulo, carrinho e especiais, passo a passo.',
   'title:settings': 'Controles de cada jogador, visual, câmera e ajudas da partida.',
   // jogar
   'play:exh': 'Uma partida rápida contra a CPU ou entre amigos, com pontos, arena e clima à sua escolha.',
+  // <completo>
   'play:camp': 'Mata-mata de 8 duplas com as regras oficiais do futevôlei e premiação no fim.',
   'play:story': 'A Giulia percorre os bairros do Rio, treina, compra itens e enfrenta desafios até virar Rainha da Areia.',
+  // </completo>
   // atletas
   creators: 'Monte um atleta com nome, visual e atributos. Ele aparece na grade de seleção.',
   'visual-cast': 'Conheça cada atleta da Colagem: altura, estilo e personalidade.',
   'visual-ideias': 'Ideias de novos atletas com a mesma identidade visual.',
   'visual-exh': 'Liga o visual Colagem e abre direto o Modo Exibição.',
   'visual:art': 'Muda a arte do jogo inteiro. O fundo do menu já mostra o estilo escolhido.',
+  // <completo>
   // história
   'story-new': 'Começa uma história nova numa vaga de jogo salvo.',
   'story-load': 'Continua uma história salva de onde você parou.',
@@ -27,9 +35,10 @@ export const DESCRICOES = {
   'story-new:slot': 'Onde o jogo fica salvo. Se a vaga já tiver um jogo, ele será apagado.',
   'story-go': 'Começa a história com estas escolhas.',
   'load:': 'Carrega este jogo salvo.',
+  // </completo>
   // exibição
   exhPoints: 'Quantos pontos para vencer. É preciso abrir 2 pontos de vantagem.',
-  exhArena: 'O CT onde a partida acontece. Cada bairro tem a sua paisagem.',
+  exhArena: 'O CT onde a partida acontece. Cada bairro tem a sua paisagem.', // @completo
   cpuLevel: 'Quanto maior o nível, mais rápida e certeira é a CPU. Vale para todas as CPUs da partida.',
   'exh-more': 'Clima, formato dos times, controle, nível de cada CPU, sorteio e consumíveis.',
   'exh:go': 'Vai para a escolha dos atletas.',
@@ -82,11 +91,14 @@ export const DESCRICOES = {
   tips: 'Dicas para jogar melhor.',
   'pause:settings': 'Controles, visual, câmera e ajudas, sem sair da partida.',
   'pause:quit': 'Sai da partida e volta ao menu inicial.',
+  // <completo>
   'tempo:': 'Usa o tempo técnico da dupla: cada atleta escolhe um consumível.',
   'camp-wo:': 'Desiste da partida: conta como derrota no placar máximo.',
   'pause:camp-home': 'Sai para o início. A partida recomeça quando você voltar.',
+  // </completo>
   again: 'Joga de novo com os mesmos atletas e regras.',
   'over:quit': 'Volta ao menu inicial.',
+  // <completo>
   // campeonato
   'camp-continue': 'Continua o campeonato salvo de onde parou.',
   'camp:camp-podium': 'Mostra o pódio do último campeonato.',
@@ -107,6 +119,7 @@ export const DESCRICOES = {
   'camp-deposit': 'Leva o dinheiro da carteira para um jogo salvo do Modo História.',
   'dep:': 'Deposita o dinheiro neste jogo salvo.',
   'watch:': 'Assiste a esta partida. Start resume o resto pelo placar.',
+  // </completo>
   // sorteio
   'toss-saque': 'Começa sacando. A outra dupla escolhe o lado.',
   'toss-lado': 'Escolhe o lado. A outra dupla escolhe sacar ou receber.',
@@ -115,6 +128,9 @@ export const DESCRICOES = {
   'nav:next': 'Segue para o próximo passo.',
   'nav:pronto': 'Confirma as escolhas e segue.',
 };
+
+// 5.2 Modo Evento: Jogar abre direto a Exibição (não há outro modo)
+if (EVENTO) DESCRICOES['title:play'] = 'Uma partida rápida de duplas, contra a CPU ou entre amigos.';
 
 // descrição da opção it na tela s (texto puro) ou ''
 export function descricaoDe(s, it) {

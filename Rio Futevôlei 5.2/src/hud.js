@@ -6,8 +6,12 @@ import { formations, SLOTS as SP_SLOTS, SLOT_KEYS, specialsFor, choicesFor, stor
 import { CONSUMABLES, CONSUMABLE_IDS, WEATHER, WEATHER_PRESETS, WEATHER_ROLL, COND, FLAG_NAMES } from './condition.js';
 // 5.2: consumível que protege do Sol forte (o ícone dele fica fixo no placar)
 const SUNBLOCK_ID = Object.keys(CONSUMABLES).find(k => CONSUMABLES[k].sunblock) || 'protetor';
+// 5.2: o que está entre <completo> e </completo>, ou em linha terminada em @completo, só existe no jogo completo: sai do
+// pacote do Modo Evento (tools/build-itch-evento.ps1)
+// <completo>
 import { SLOTS, slotLabel } from './story/save.js';
 import { DIFFICULTY, HOODS, HOOD_ORDER } from './story/data.js';
+// </completo>
 import { TILT } from './tilt.js';
 import { portrait as pic } from './ui/portraits.js';
 import { CHARACTERS } from './art/characters.js';
@@ -276,9 +280,11 @@ export class Hud {
       if (tp.length === 1) this.useItem(tp[0]); else this.push('timeout-who');
       return;
     }
+    // <completo>
     // Modo História: a Giulia come/bebe da mochila na troca de lado
     if (id.startsWith('eat:')) { this.swapBag.eat(id.slice(4)); this.render(); return; }
     if (id.startsWith('load:')) { this.close(); this.actions.storyLoad(+id.slice(5)); return; }
+    // </completo>
     if (id.startsWith('who:')) { this.useItem(this.match.teamPlayers(this.toTeam)[+id.slice(4)]); return; }
     if (id.startsWith('cast:')) { this.toast(`${CHARACTERS[id.slice(5)].name} já está na grade de seleção da Exibição`); return; }
     if (id.startsWith('idea:')) { this.toast('Sugestão: para virar atleta, é só pedir (e ajustar o texto em src/data/colagem.js)'); return; }
@@ -321,7 +327,8 @@ export class Hud {
       case 'creators': this.push('creators'); break;
       case 'play': if (EVENTO) { this.variant = 'exh'; this.push('exh'); break; } this.push(id); break; // 5.0 Modo Evento: direto na Exibição
       case 'athletes': case 'exh-more': this.push(id); break;
-      case 'story': this.push('story'); break;
+      // <completo>
+      case 'story': if (EVENTO) break; this.push('story'); break; // 5.2: o Modo Evento não tem história
       case 'story-new': {
         const free = SLOTS.find(n => slotLabel(n).empty);
         this.storyCfg = { players: 1, difficulty: 'medio', slot: free || 1 };
@@ -334,6 +341,7 @@ export class Hud {
         if (this.storyCfg.players === 2 && seatedPlayers().length < 2) { this.toast('Falta o 2º jogador: reconheça o controle dele'); this.actions.players(); break; }
         this.close(); this.actions.storyNew(this.storyCfg); break;
       case 'vs-go': { const go = this.storyVs.go; this.close(); go(); break; }
+      // </completo>
       case 'exh': this.variant = 'exh'; this.push('exh'); break;
       case 'tutorial': this.close(); this.actions.tutorial(); break;
       case 'skip-step': this.close(); this.actions.skipStep(); break;
@@ -390,6 +398,7 @@ export class Hud {
       { id: 'tutorial', html: 'Tutorial', tip: 'Aprenda os comandos' },
       { id: 'settings', html: 'Configurações', tip: 'Controles, câmera e ajudas', target: 'settings' },
     ];
+    // <completo>
     if (s === 'title') return [
       { id: 'play', html: 'Jogar<small>Exibição · Campeonato · História</small>', target: 'play' },
       { id: 'athletes', html: 'Atletas<small>criar jogador · atletas da Colagem</small>', target: 'athletes' },
@@ -402,6 +411,7 @@ export class Hud {
       { id: 'story', html: 'Modo História<small>a saga de Giulia para se tornar Rainha da Areia</small>', target: 'story' },
       { id: 'back', html: 'Voltar' },
     ];
+    // </completo>
     if (s === 'athletes') return [
       { id: 'creators', html: 'Criar Jogador<small>crie seu próprio atleta</small>', target: 'creators' },
       { id: 'visual-cast', html: `Atletas da Colagem<small>${(COLAGEM.atletas || []).length} atletas e a personalidade de cada um</small>`, target: 'visual-cast' },
@@ -436,6 +446,7 @@ export class Hud {
       ...(COLAGEM.sugestoes || []).map((g, i) => ({ id: 'idea:' + i, cls: 'vis-idea', html: `<b>${g.nome}</b><small><i>ref.: ${g.ref}</i><br>${g.personalidade}<br><em>${g.visual}</em></small>` })),
       { id: 'back', html: 'Voltar' },
     ];
+    // <completo>
     if (s === 'story') {
       const any = SLOTS.some(n => !slotLabel(n).empty);
       return [
@@ -470,6 +481,7 @@ export class Hud {
       ...SLOTS.filter(n => !slotLabel(n).empty).map(n => ({ id: 'load:' + n, html: `Vaga ${n}<small>${slotLabel(n).text}</small>` })),
       { id: 'back', html: 'Voltar' },
     ];
+    // </completo>
     // 5.0 (menus enxutos): Exibição numa tela só. O modo vem dos jogadores reconhecidos (1 = solo; 2 ou mais =
     // cada um escolhe o lado na seleção); o resto fica em Mais opções
     if (s === 'exh' || s === 'exh-more') {
@@ -486,7 +498,7 @@ export class Hud {
         // 5.0: a opção Jogadores (reconhecer jogadores / controles) saiu da Exibição a pedido do autor; continua em
         // Configurações → Controles → Jogadores e controles
         pick('exhPoints', 'Pontos da partida<small>vence quem chegar lá com 2 de vantagem</small>', EXH_POINTS.map(p => [p, String(p)])),
-        ...(EVENTO ? [] : [pick('exhArena', `Arena<small>${HOODS[settings.exhArena] ? HOODS[settings.exhArena].ct + ' · ' + HOODS[settings.exhArena].name : ''}</small>`, ['copacabana', ...HOOD_ORDER.filter(h => h !== 'copacabana')].map(h => [h, HOODS[h].name]))]), // Modo Evento: sem escolha de CT (só a Urca)
+        ...(EVENTO ? [] : [pick('exhArena', `Arena<small>${HOODS[settings.exhArena] ? HOODS[settings.exhArena].ct + ' · ' + HOODS[settings.exhArena].name : ''}</small>`, ['copacabana', ...HOOD_ORDER.filter(h => h !== 'copacabana')].map(h => [h, HOODS[h].name]))]), // Modo Evento: sem escolha de CT (só a Urca) // @completo
         ...(settings.cpuPerAthlete ? [] : [pick('cpuLevel', `Nível da CPU<small>${LEVEL_NAMES[settings.cpuLevel - 1]} · vale para todas as CPUs</small>`, LEVEL_NAMES.map((_, i) => [i + 1, String(i + 1)]))]),
         { id: 'exh-more', html: 'Mais opções<small>clima, formato, controle, nível de cada CPU, sorteio e consumíveis</small>', target: 'exh-more' },
         { id: 'back', html: 'Voltar' },
@@ -580,7 +592,7 @@ export class Hud {
       });
       return [
           pick('exhPoints', 'Pontos da partida<small>vence quem chegar lá com 2 de vantagem</small>', EXH_POINTS.map(p => [p, String(p)])),
-          pick('exhArena', `Arena<small>${HOODS[settings.exhArena] ? HOODS[settings.exhArena].ct + ' · ' + HOODS[settings.exhArena].name : ''}</small>`, ['copacabana', ...HOOD_ORDER.filter(h => h !== 'copacabana')].map(h => [h, HOODS[h].name])),
+          pick('exhArena', `Arena<small>${HOODS[settings.exhArena] ? HOODS[settings.exhArena].ct + ' · ' + HOODS[settings.exhArena].name : ''}</small>`, ['copacabana', ...HOOD_ORDER.filter(h => h !== 'copacabana')].map(h => [h, HOODS[h].name])), // @completo
           pick('exhWeather', `Condições climáticas<small>${(WEATHER[settings.exhWeather.split('-')[0]] ? settings.exhWeather.split('-').map(k => WEATHER[k] && WEATHER[k].info).filter(Boolean).join(' · ') : settings.exhWeather === 'aleatorio' ? `sorteado: ${WEATHER_ROLL.diaNormal}% de dia normal, até 2 climas` : 'sem efeito de clima')}</small>`, WEATHER_PRESETS.map(([k, name]) => [k, name])),
         { id: 'back', html: 'Voltar' },
         { id: 'setup-items', html: 'Avançar', nav: 'next', target: 'items' },
@@ -692,6 +704,7 @@ export class Hud {
       ...(this.match && this.match.practice ? [{ id: 'skip-step', html: 'Pular esta lição do tutorial' }] : []),
       { id: 'controls', html: 'Comandos<small>botões e dicas</small>', target: 'controls' },
       { id: 'settings', html: 'Configurações', target: 'settings' },
+      // <completo>
       ...(this.match && this.match.camp ? (() => {
         // 5.0: um tempo técnico e um W.O. para cada dupla humana (duas duplas de jogadores: com o nome de cada uma)
         const m = this.match, dead = m.state !== 'rally', hs = m.teams.filter(t => t.human).map(t => t.id), two = hs.length > 1;
@@ -702,6 +715,8 @@ export class Hud {
           { id: 'camp-home', html: 'Sair para o início<small>a partida recomeça quando voltar</small>' },
         ];
       })() : [{ id: 'quit', html: this.match && this.match.story ? 'Desistir da partida<small>conta como derrota</small>' : 'Sair para o início' }]),
+      // </completo>
+      // @evento: { id: 'quit', html: 'Sair para o início' },
     ];
     if (s === 'controls') return [{ id: 'tips', html: 'Dicas', target: 'tips' }, { id: 'back', html: 'Voltar' }];
     if (s === 'tips') return [{ id: 'back', html: 'Voltar' }];
@@ -819,11 +834,13 @@ export class Hud {
       'exh-more': '<h2>MAIS OPÇÕES</h2><p class="sub">Modo Exibição</p>',
       play: '<h2>JOGAR</h2>',
       athletes: '<h2>ATLETAS</h2>',
+      // <completo>
       story: '<h2>MODO HISTÓRIA</h2><p class="sub">A saga de Giulia para se tornar Rainha da Areia</p>',
       'story-new': '<h2>NOVO JOGO</h2>',
       storyvs: this.storyVs ? this.vsHTML(this.storyVs.info) : '',
       swapbag: `<h2>TROCA DE LADO</h2><p class=\"sub\">Troque os especiais${this.swapBag && this.swapBag.list.length ? ' · a Giulia pode comer ou beber algo da mochila' : ''}${this.swapBag && this.swapBag.status ? ' · ' + this.swapBag.status : ''}</p>`,
       'story-load': '<h2>CONTINUAR</h2><p class="sub">Jogos salvos</p>',
+      // </completo>
       'swap-sp': this.swapSp ? (() => {
         const w = this.swapSp, pl = w.list[w.i], own = w.m.ownerOf(pl);
         return `<h2>TROCA DE LADO</h2><p class="sub">Troque os especiais</p><p class="sub tw-who"><img src="${faceIcon(pl.char.id)}" alt=""> ${pl.char.name} ${own ? tag(own) : '<span>parceiro da CPU</span>'} <span>atleta ${w.i + 1} de ${w.list.length}</span></p>`;
@@ -1075,6 +1092,7 @@ export class Hud {
     </ul>${tipsOnly ? '' : '-->'}`;
   }
 
+  // <completo>
   // Modo História: especial de ataque e de defesa da Giulia e da Zefa (aprendidos), na tela de versus e na
   // troca de lado. specials = save.specials · players = { giulia, zefa } da partida em andamento (ou null)
   specialRows(specials, players) {
@@ -1096,6 +1114,7 @@ export class Hud {
     }
     return rows;
   }
+  // </completo>
 
   // 5.0 troca de lado (Exibição e Campeonato): os especiais de um atleta da partida, entre todos os especiais
   // do jogo (os ligados no editor da Partida), não só os do próprio atleta. Modo de controle Padrão: 2 linhas
@@ -1136,11 +1155,13 @@ export class Hud {
     if (text !== null) this.toast(`PAUSA TÉCNICA · ${pl.char.name}: ${CONSUMABLES[this.toItem].name} · ${text}`, 3);
   }
 
+  // <completo>
   // cabeçalho da tela de versus da história: as duas duplas, o nome da partida e as condições
   vsHTML(info) {
     const team = (ids, side) => `<div class=\"svs-team ${side}\">${ids.map(id => `<figure><img src=\"${pic(id)}\" alt=\"\"><figcaption>${CHARACTERS[id].name}</figcaption></figure>`).join('')}</div>`;
     return `<div class=\"svs\">${team(info.us, 'l')}<div class=\"svs-mid\"><b>VS</b><span>${info.title}</span><small>${info.sub || ''}</small></div>${team(info.them, 'r')}</div>`;
   }
+  // </completo>
 
   showOver(m) {
     const w = m.teams[m.winner];

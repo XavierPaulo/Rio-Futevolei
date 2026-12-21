@@ -9,10 +9,12 @@
 //   cursor   — atleta onde o cursor começa na seleção (só em destaque, sem estar escolhido)
 //   semConsumiveis — consumíveis que não existem no evento (ids de src/data/items.js)
 //   arena    — CT onde as partidas do evento acontecem (sem escolha no menu): "urca2" = a Urca vista do mar, com o
-//              Cassino da Urca (no jogo aparece como "Urca"), ou um dos bairros de src/story/data.js (HOODS)
+//              Cassino da Urca (no jogo aparece como "Urca"), ou "copacabana". 5.2: só estas duas existem no Modo
+//              Evento (os outros bairros, o Modo História e o Campeonato ficam só no jogo completo)
 //   cameras  — 5.0: câmera própria de cada arena no evento (por id da arena): altura da câmera e altura para onde ela
 //              olha (m). Na Urca 2 a câmera fica mais baixa e olha mais para cima, para caber o Morro da Urca e o
 //              Pão de Açúcar. Arena sem entrada aqui usa a câmera de sempre (src/data/cameras.js).
+//   celular  — 5.2: aviso de quem abre o Modo Evento no celular ou tablet (o jogo não abre ali): titulo e texto
 // No Modo Evento: Jogar abre direto o Modo Exibição (sem Campeonato nem História), o menu principal fica sem Atletas,
 // o visual é só a Colagem e o formato é sempre 2 contra 2.
 export default {
@@ -21,5 +23,6 @@ export default {
   "cursor": "giulia",
   "semConsumiveis": ["anestesico", "tonico"],
   "arena": "urca2",
-  "cameras": { "urca2": { "altura": 4.5, "olhar": 3.2 } }
+  "cameras": { "urca2": { "altura": 4.5, "olhar": 3.2 } },
+  "celular": { "titulo": "Este jogo não funciona no celular", "texto": "Para jogar, abra no computador, com teclado ou controle." }
 };

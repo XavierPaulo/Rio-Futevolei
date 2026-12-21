@@ -1,9 +1,9 @@
-// 5.0 Modo Evento: ligado quando o endereço do jogo tem ?evento (dados em src/data/evento.js; editor: docs/editor-evento.html).
+// 5.0 Modo Evento: ligado quando o endereço do jogo tem ?evento (5.2: a chave fica em src/aparelho.js) (dados em src/data/evento.js; editor: docs/editor-evento.html).
 import EV from './data/evento.js';
 import { CHARACTERS } from './art/characters.js';
+import { EVENTO } from './aparelho.js';
 
-export const EVENTO = typeof location !== 'undefined' && new URLSearchParams(location.search).has('evento');
-export { EV };
+export { EVENTO, EV };
 // atletas do evento que existem no jogo (na ordem da grade)
 // 5.0: câmera da arena no evento (EV.cameras[arena]: altura da câmera e do olhar, m) → ajuste do CameraRig, ou null
 export function cameraEvento(arena) {

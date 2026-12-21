@@ -6,7 +6,7 @@
 #   POST /api/golpes   { moves: { id: golpe }, models: { id: parametros }, hitbox, aiTreeText } grava
 #                      src/data/moves.js e src/data/trajectories.js (via tools/sync-moves.ps1),
 #                      src/data/hitbox.js e src/data/ai-tree.js (arvore de decisao da CPU)
-#   POST /api/dados/<atletas|marcas|itens|clima|partida|visual|teaser|artes|manual|musica|textos|personagens|movimentos|evento|toque|banners|praia|arenas|padroes|atributos> { text } grava src/data/athletes.js, brands.js, items.js, weather.js, partida5.js, colagem.js, artes.js, manual.js, musica.js, textos.js, personagens.js ou golpes-poses.js
+#   POST /api/dados/<atletas|marcas|itens|clima|partida|visual|teaser|artes|manual|musica|textos|personagens|movimentos|evento|toque|banners|praia|arenas|padroes|atributos|controles> { text } grava src/data/athletes.js, brands.js, items.js, weather.js, partida5.js, colagem.js, artes.js, manual.js, musica.js, textos.js, personagens.js ou golpes-poses.js
 #   POST /api/imagem   { folder, id, dataUrl } grava uma imagem enviada em assets/<marcas|itens|artes>/ (hub: docs/index.html)
 #   POST /api/som?pasta=<musica|sons>&id=<nome>&ext=<mp3|wav|mid|midi> (corpo = o arquivo) grava assets/<pasta>/<id>-<n>.<ext>
 #                      (editor de sons e musicas, docs/editor-sons.html)
@@ -161,7 +161,7 @@ while ($listener.IsListening) {
             Send-Json $res 200 @{ ok = $true; path = "assets/$($data.folder)/$name" }
           } else {
             $kind = if ($rel -eq 'api/atletas') { 'atletas' } else { $rel.Substring(10) }
-            $files = @{ atletas = 'athletes.js'; marcas = 'brands.js'; itens = 'items.js'; clima = 'weather.js'; partida = 'partida5.js'; visual = 'colagem.js'; teaser = 'teaser.js'; artes = 'artes.js'; manual = 'manual.js'; musica = 'musica.js'; textos = 'textos.js'; personagens = 'personagens.js'; movimentos = 'golpes-poses.js'; evento = 'evento.js'; toque = 'toque.js'; banners = 'banners.js'; praia = 'praia.js'; arenas = 'arenas.js'; padroes = 'padroes.js'; atributos = 'atributos.js' }
+            $files = @{ atletas = 'athletes.js'; marcas = 'brands.js'; itens = 'items.js'; clima = 'weather.js'; partida = 'partida5.js'; visual = 'colagem.js'; teaser = 'teaser.js'; artes = 'artes.js'; manual = 'manual.js'; musica = 'musica.js'; textos = 'textos.js'; personagens = 'personagens.js'; movimentos = 'golpes-poses.js'; evento = 'evento.js'; toque = 'toque.js'; banners = 'banners.js'; praia = 'praia.js'; arenas = 'arenas.js'; padroes = 'padroes.js'; atributos = 'atributos.js'; controles = 'controles.js' }
             if (-not $files.ContainsKey($kind)) { throw "dados desconhecidos: $kind" }
             $text = if ($data.text) { $data.text } else { $data.athletesText }
             if (-not $text) { throw 'sem dados' }
@@ -183,6 +183,7 @@ while ($listener.IsListening) {
             if ($kind -eq 'praia' -and (-not $chk.seres -or -not $chk.intervalo)) { throw 'faltam seres/intervalo' }
             if ($kind -eq 'arenas' -and -not $chk.urca2) { throw 'falta urca2' }
             if ($kind -eq 'padroes' -and (-not $chk.visual -or -not $chk.exibicao)) { throw 'faltam visual/exibicao' }
+            if ($kind -eq 'controles' -and (-not $chk.mapas -or -not $chk.nomes -or $null -eq $chk.meus)) { throw 'faltam mapas/nomes/meus' }
             if ($kind -eq 'atributos' -and $null -eq $chk.atletas) { throw 'faltam atletas' }
             if ($kind -eq 'toque' -and (-not $chk.direcional -or -not $chk.arco -or @($chk.botoes).Count -ne 6)) { throw 'faltam direcional/arco/6 botoes' }
             $tf = Join-Path $root "src\data\$($files[$kind])"

@@ -1,9 +1,9 @@
 // 4.0 Modo História — dados: dificuldade, personagens da história, bairros, comércio, loteria e roteiro.
 // Os atletas dos CTs e as duplas ficam em src/data/athletes.js (editor: docs/editor-atletas.html).
-import { CHARACTERS } from '../art/characters.js';
-import { buildCharacter } from '../art/custom.js';
 import ATH from '../data/athletes.js';
 import { ITEMS } from '../items.js';
+import { TEAMS, HOOD_ORDER, registraBairros } from '../cts.js'; // 5.2: também registra os atletas dos CTs em CHARACTERS
+export { TEAMS, CT, CT_DUOS, HOOD_ORDER, ARENAS_EXTRAS, arenaInfo } from '../cts.js'; // 5.2: atletas, duplas e arenas usados também pelo Modo Evento
 
 // ---------- dificuldade ----------
 //   levels: níveis da CPU (mín–máx) · cond: quanto as condições pesam (0 = nada) · price: preços ×
@@ -24,30 +24,9 @@ export const DRAIN = { fomePerHour: 4, sedePerHour: 5, nightFome: 15, nightSede:
 export const TIME_COST = { match: 90, buy: 10, spa: 60, lottery: 10, eat: 5 };
 
 // ---------- personagens da história ----------
-function npc(id, recipe) {
-  const ch = buildCharacter({ id, wrist: 'none', face: 'none', headwear: 'none', hatColor: '#1d1a2b', topStyle: 'regata', shortsStyle: 'lisa', ...recipe });
-  ch.custom = false; ch.npc = true;
-  CHARACTERS[id] = ch;
-  return ch;
-}
-// todos os atletas da história (Rei e Rainha, CTs, Niterói): src/data/athletes.js
-for (const [id, a] of Object.entries(ATH.athletes)) npc(id, { ...a, special: a.attack });
+// (os atletas são registrados em src/cts.js)
 // especiais de cada atleta da CPU na partida: { attack, defense }
 export const athleteSpecials = id => { const a = ATH.athletes[id]; return a ? { attack: a.attack, defense: a.defense } : {}; };
-export const TEAMS = ATH.teams;
-
-// ---------- CTs e campeonatos ----------
-// rounds: as chaves (adversários e fração da faixa de nível da dificuldade) · prize: R$ por chave
-export const CT = {
-  urca: {
-    name: 'CT da Urca', coach: 'treinador',
-    rounds: [
-      { name: '1ª chave', team: TEAMS.urca1, f: 0, prize: 40 },
-      { name: '2ª chave', team: TEAMS.urca2, f: 0.15, prize: 60 },
-      { name: 'Final', team: TEAMS.urca3, f: 0.3, prize: 100 },
-    ],
-  },
-};
 
 // ---------- bairros (vista de lado: praia, calçadão, 1º quarteirão, esquina com ponto de ônibus, 2º quarteirão) ----------
 // shops: os 4 comércios do bairro · backdrop: paisagem de fundo (src/story/street.js) · ct: nome do CT
@@ -66,20 +45,12 @@ export const HOODS = {
   flamengo: { name: 'Flamengo', ct: 'CT do Aterro', backdrop: 'aterro', shops: ['lanchonete', 'farmacia', 'loterica', 'academia'] },
   ilha: { name: 'Ilha do Governador', ct: 'CT da Praia da Bica', backdrop: 'baia', shops: ['farmacia', 'lanchonete', 'esportes', 'loterica'] },
 };
-// 5.0: arenas que não são bairros do Modo História (só a partida; paisagem em src/scene/copacabana.js)
-//   urca2 — "Urca 2": a Urca vista do mar, com o Cassino da Urca, o Morro da Urca e o Pão de Açúcar (Modo Evento)
-export const ARENAS_EXTRAS = {
-  urca2: { name: 'Urca', ct: 'CT da Urca', apelido: 'Urca 2', desc: 'vista do mar, com o Cassino da Urca' },
-};
-// nome e CT de uma arena (bairro ou arena extra)
-export const arenaInfo = id => HOODS[id] || ARENAS_EXTRAS[id] || HOODS.copacabana;
-export const HOOD_ORDER = ['urca', 'copacabana', 'barra', 'leme', 'ipanema', 'botafogo', 'leblon', 'saoConrado', 'recreio', 'jacarepagua', 'flamengo', 'ilha'];
+registraBairros(HOODS); // nome e CT de cada arena (arenaInfo, em src/cts.js)
 // ônibus: preço base e tempo de viagem (min de jogo); na Urca, só depois das obras (campeonato do CT)
 export const BUS = { price: 4, time: 40, closed: 'A prefeitura está renovando o asfalto: os ônibus não estão passando pela Urca.' };
 
 // ---------- duplas dos CTs (desafios e Rio Futevôlei) ----------
-// dupla de cada CT (Rio Futevôlei e desafios; na Urca, a dupla da final do campeonato)
-export const CT_DUOS = { urca: TEAMS.urca3, ...Object.fromEntries(HOOD_ORDER.filter(h => h !== 'urca').map(h => [h, TEAMS[h]])) };
+// (CT_DUOS: src/cts.js)
 // desafio do CT: uma vez por dia por CT, prêmio pequeno
 export const CHALLENGE = { prize: 25, points: 9, f: 0.4 };
 

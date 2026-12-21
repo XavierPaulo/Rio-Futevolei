@@ -969,6 +969,12 @@ export default {
         "titulo": "Especial",
         "texto": "Sua barra está cheia! Toque {L} (ataque) ou {R} (defesa) para usar o especial.",
         "repeticoes": 1
+      },
+      {
+        "id": "trocarEspecial",
+        "titulo": "Trocar especiais",
+        "texto": "Com a bola em jogo, {L2} troca o especial de [b]ataque[/b] e {R2} troca o de [b]defesa[/b]. Treine agora: troque um de cada.",
+        "repeticoes": 2
       }
     ],
     "freio": 2.2,

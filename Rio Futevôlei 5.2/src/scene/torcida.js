@@ -21,7 +21,7 @@ import { poseFor } from '../art/poses.js';
 import { heightScale, V5 } from '../v5.js';
 import { settings } from '../ui/settings.js';
 import { MOBILE } from '../touch.js';
-import { CT, CT_DUOS } from '../story/data.js'; // também registra os atletas dos CTs em CHARACTERS
+import { CT, CT_DUOS } from '../cts.js'; // também registra os atletas dos CTs em CHARACTERS
 
 const DEF = { ligado: true, celular: false, andando: 3, assistindo: 4, vibrar: 2.5, distancia: 7.6, largura: 18, velocidade: 1.2, quadros: 12 };
 const CANVAS = 128; // menor que o dos atletas: o público fica longe

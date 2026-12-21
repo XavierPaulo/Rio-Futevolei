@@ -10,12 +10,15 @@ import { V5 } from './v5.js';
 import { portrait } from './ui/portraits.js';
 import { formata } from './textos.js';
 import { settings } from './ui/settings.js';
+import { TILT } from './tilt.js'; // 5.2: nomes dos especiais (lição de trocar especiais)
 
 const OK_KEY = 'C'; // o botão de confirmar dos menus (A no Xbox, ✕ no PlayStation, a tecla de pulo no teclado)
 const turned = e => Math.abs(Math.atan2(Math.sin(e.tilt.angle - e.tilt.base), Math.cos(e.tilt.angle - e.tilt.base))) > 0.6;
 
 // o que conclui cada lição (uma vez; a lição pede "repeticoes" vezes)
 //   moved: metros andados · hit(e, t): toque do jogador · special: saiu um especial do jogador
+//   swap (5.2): trocar os especiais — vale uma troca do de ataque e uma do de defesa por vez (com 2 repetições, um de
+//     cada); os especiais escolhidos aparecem no cartão (o placar, onde eles ficam na partida, está escondido aqui)
 //   duo: lição em dupla (a parceira é da CPU) · noServe: sem saque (a bola fica parada) · fill: barra cheia
 const CHECKS = {
   andar: { moved: 4, noServe: true },
@@ -28,6 +31,7 @@ const CHECKS = {
   noAr: { duo: true, hit: e => e.tilt && e.tilt.air && e.tilt.key === 'B' && !e.tilt.special },
   carrinho: { hit: e => e.kind === 'dive' },
   especial: { fill: true, special: true },
+  trocarEspecial: { noServe: true, swap: true },
 };
 const DEFAULT = {
   licoes: Object.keys(CHECKS).map(id => ({ id, titulo: id, texto: '', repeticoes: 1 })),
@@ -67,7 +71,7 @@ export class Tutorial {
 
   nextLesson() {
     this.i++;
-    this.count = 0; this.moved = 0; this.seq = [];
+    this.count = 0; this.moved = 0; this.seq = []; this.trocas = { a: 0, d: 0 };
     if (this.i >= this.lessons.length) { this.phase = 'end'; this.render(); return; }
     const ck = this.check;
     this.match = this.makeMatch(!!ck.duo);
@@ -110,8 +114,15 @@ export class Tutorial {
     } else {
       // praticando: o texto fica embaixo, menor
       this.el.className = 'tut tut-mini';
-      this.el.innerHTML = `<b>${this.fmt(L.titulo, 18)}${reps > 1 ? ` <em>${this.count} / ${reps}</em>` : ''}</b><p>${this.fmt(this.textOf(L), 20)}</p>`;
+      this.el.innerHTML = `<b>${this.fmt(L.titulo, 18)}${reps > 1 ? ` <em>${this.count} / ${reps}</em>` : ''}</b><p>${this.fmt(this.textOf(L), 20)}</p>${this.check.swap ? this.especiaisHTML() : ''}`;
     }
+  }
+  // 5.2: os dois especiais do jogador agora (ataque e defesa); o que acabou de trocar aparece em destaque
+  especiaisHTML() {
+    const sp = (this.pl && this.pl.tiltSp) || {}, defs = (TILT.data && TILT.data.specialDefs) || {};
+    const um = (k, tecla, rot) => { const id = sp[k + '1'] || sp[k + '2'];
+      return `<span class="tut-spi ${this.trocou === k ? 'novo' : ''} ${this.trocas[k] ? 'ok' : ''}">${this.hud.ico(tecla, 1, 20)} ${rot}: <strong>${(id && defs[id] && defs[id].name) || id || 'nenhum'}</strong>${this.trocas[k] ? ' ✔' : ''}</span>`; };
+    return `<div class="tut-sp">${um('a', 'L2', 'Ataque')}${um('d', 'R2', 'Defesa')}</div>`;
   }
   // um acerto da lição; completou as repetições: lição concluída
   score() {
@@ -141,6 +152,11 @@ export class Tutorial {
       this.seq.push(e.player === this.pl ? 'me' : e.player === this.mate ? 'mate' : 'other');
       if (e.player === this.pl && ck.hit && ck.hit(e, this)) { this.seq = []; this.score(); }
     } else if (e.type === 'special' && e.player === this.pl && ck.special) this.score();
+    else if (e.type === 'spSwap' && e.player === this.pl && ck.swap) {
+      const outro = e.kind === 'a' ? 'd' : 'a';
+      this.trocou = e.kind;
+      if (this.trocas[e.kind] <= this.trocas[outro]) { this.trocas[e.kind]++; this.score(); } else this.render();
+    }
   }
   update(dt) {
     const ck = this.check, pl = this.pl;

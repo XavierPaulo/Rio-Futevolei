@@ -13,7 +13,7 @@ import { portrait, dummy, PLAYER_COLORS } from './portraits.js';
 import { settings, saveSettings } from './settings.js';
 import { LEVEL_NAMES, TIERS, tierOf, MIN_LEVEL, MAX_LEVEL } from '../difficulty.js';
 import { TILT, tiltSpecial } from '../tilt.js';
-import { arenaInfo } from '../story/data.js';
+import { arenaInfo } from '../cts.js';
 import { SLOTS, SLOT_KEYS, TWO_SLOTS, specialsFor, choicesFor, normalizeSpecials, drawSpecials, V5, menuHoldTime } from '../v5.js';
 import { SPECIAL_INFO } from '../art/custom.js';
 import { seatedPlayers } from '../input.js';

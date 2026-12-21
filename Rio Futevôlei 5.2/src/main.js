@@ -21,10 +21,16 @@ import { buildBeachLife } from './scene/beachLife.js';
 import { Torcida } from './scene/torcida.js';
 import { weatherOf, WEATHER, consume, CONSUMABLE_IDS } from './condition.js';
 import { Tutorial } from './tutorial.js';
+import { installSorteioUI } from './ui/sorteioUI.js';
+// 5.2: Modo História, Campeonato e teaser só existem no jogo completo. O que está entre <completo> e </completo>, ou em
+// linha terminada em @completo, sai do pacote do Modo Evento, e as linhas @evento entram no lugar
+// (tools/build-itch-evento.ps1)
+// <completo>
 import { StoryMode } from './story/story.js';
 import { newSave, readSave, writeSave } from './story/save.js';
 import { installCampUI, campDuplaPlayers, campCfgOut } from './ui/campUI.js';
 import { loadCamp, saveCamp, newTournament, nextMatch, recordResult, finish as campFinish, formatOf, PHASE_NAME, CAMP, teamName, isHuman, playersOf, humanTeams, levelOf, simulate as campSimulate, advance as campAdvanceT, recordWatched, simulateStage, campAthletes } from './camp.js';
+// </completo>
 import { menuHoldTime, normalizeSpecials, drawSpecials, V5 } from './v5.js';
 import { instalaTextos } from './textos.js';
 import { EVENTO, EV, atletasEvento, cameraEvento } from './evento.js';
@@ -106,8 +112,8 @@ if (EVENTO) document.title = 'Rio Futevôlei · ' + (EV.nome || 'Modo Evento');
 let match;
 let game = { mode: 'solo', teams: DEFAULT_TEAMS }; // última partida configurada
 let tutorial = null;  // Tutorial em andamento (src/tutorial.js)
-let storyCb = null;   // Modo História: partida da história em andamento → o que fazer no fim
-let storyOverT = 0;   // espera depois do último ponto antes de voltar ao roteiro
+let storyCb = null;   // Modo História: partida da história em andamento → o que fazer no fim // @completo
+let storyOverT = 0;   // espera depois do último ponto antes de voltar ao roteiro // @completo
 let mode = 'menu';    // menu | play | paused
 let slowIdx = 0;      // treino: câmera lenta, índice em SLOW_STEPS (só com TRAINING ligado)
 const slowFactor = () => SLOW_STEPS[slowIdx];
@@ -139,10 +145,11 @@ function newMatch(matchMode, teamIds, levels = {}, opts = {}) {
   view.bind(match);
   // 5.0: cara ou coroa antes da partida (não na partida de fundo nem no treino)
   pendingToss = !match.demo && !match.practice && !opts.noToss ? 'match' : null;
-  setBreakT = 0; campOverT = 0;
+  setBreakT = 0; campOverT = 0; // @completo
   if (!pendingToss) match.begin();
 }
-let pendingToss = null, setBreakT = 0, campOverT = 0;
+let pendingToss = null;
+let setBreakT = 0, campOverT = 0; // @completo
 // 5.0: cara ou coroa (início da partida e set decisivo) ou a escolha de quem perdeu o sorteio (2º set)
 function startToss(kind) {
   mode = 'paused';
@@ -205,7 +212,8 @@ function showTitle() {
   hud.open('title');
 }
 
-installCampUI(hud);
+installSorteioUI(hud); // 5.2: cara ou coroa
+if (!EVENTO) installCampUI(hud); // @completo
 // 5.0: cara ou coroa — lado da quadra (-1 / 1) → lado da tela (-1 esquerda / 1 direita)
 hud.sideOnScreen = s => view.rig.screenSide(s, 0) || s;
 hud.actions = {
@@ -226,7 +234,7 @@ hud.actions = {
   // sides (5.0 multi, 3 ou 4 jogadores): { 0: [jogadores], 1: [...] } escolhidos na seleção
   start(matchMode, teamIds, levels = {}, variant = null, tiltSpecials = null, sides = null) {
     sfx.unlock();
-    document.getElementById('hud').classList.remove('story-on');
+    document.getElementById('hud').classList.remove('story-on'); // @completo
     if (sides) matchMode = sidesMode(sides);
     game = { mode: DEBUG_DEMO ? 'demo' : matchMode, teams: teamIds, levels, variant, tiltSpecials, sides };
     // Modo Exibição: pontos, clima (o aleatório é sorteado a cada partida) e consumíveis das pausas
@@ -257,9 +265,11 @@ hud.actions = {
     tutorial = new Tutorial(hud, makeMatch, () => { tutorial = null; if (onEnd) onEnd(); else showTitle(); });
     tutorial.onEnd2 = onEnd;
   },
+  // <completo>
   // Modo História: jogo novo (cfg: players, difficulty, slot) ou salvo
   storyNew(cfg) { const sv = newSave(cfg.slot, cfg.players, cfg.difficulty); writeSave(sv); enterStory(sv); },
   storyLoad(slot) { const sv = readSave(slot); if (sv) enterStory(sv); else hud.open('title'); },
+  // </completo>
   skipStep() { if (tutorial) tutorial.skip(); setupPorts(); mode = 'play'; },
   again() { this.start(game.mode, game.teams, game.levels, game.variant, game.tiltSpecials, game.sides); },
   resume() {
@@ -272,7 +282,7 @@ hud.actions = {
   quit() {
     // história: sair do tutorial segue o roteiro; desistir da partida conta como derrota
     if (tutorial) { const back = tutorial.onEnd2; tutorial.close(); tutorial = null; if (back) { back(); return; } }
-    if (storyCb) { finishStoryMatch(false); return; }
+    if (storyCb) { finishStoryMatch(false); return; } // @completo
     showTitle();
   },
   // criador de atleta (id = null para um novo)
@@ -284,6 +294,7 @@ hud.actions = {
       onClose: () => { mode = 'menu'; hud.open('title'); hud.push('athletes'); hud.push('creators'); },
     });
   },
+  // <completo>
   // ================= 5.0 Modo Campeonato =================
   campNew(cfg) { const c = loadCamp(); c.cur = newTournament(cfg); saveCamp(c); this.campTable(); },
   // 5.0: atletas de cada dupla de jogadores na tela de seleção normal (uma dupla por vez); depois a chave
@@ -393,6 +404,7 @@ hud.actions = {
     hud.back();
   },
   campHome() { hud.camp = null; showTitle(); },
+  // </completo>
   devicesChanged() { setupPorts(); }, // 5.0: tipo de botões trocado (ícones)
   devicesChanged() { setupPorts(); },
   players() { openJoin('settings'); },
@@ -402,8 +414,9 @@ hud.actions = {
   audioChanged() { aplicaAudio(); }, // 5.2: Configurações → Áudio
 };
 
+// <completo>
 // ================= Modo História =================
-const story = new StoryMode(document.getElementById('hud'), {
+const story = EVENTO ? null : new StoryMode(document.getElementById('hud'), {
   ico: (k, size = 18) => hud.ico(k, 1, size),
   aspect: () => innerWidth / innerHeight,
   quit: () => { document.getElementById('hud').classList.remove('story-on'); showTitle(); },
@@ -460,6 +473,7 @@ function openSwapBag() {
   mode = 'paused';
   hud.open('swapbag');
 }
+// </completo>
 // 5.0: troca de especiais na troca de lado da Exibição e do Campeonato (não no Tutorial, na demo nem na partida só da CPU)
 function swapSpecialsOn() {
   if (match.story || match.demo || match.practice || tutorial || !match.tilt) return false;
@@ -495,6 +509,7 @@ function openTechPause() {
   mode = 'paused';
   hud.techPause(match, humans);
 }
+// <completo>
 // 5.0 Campeonato: grava o resultado da partida do jogador e mostra a tela de resultado
 // 5.0: fim da partida só da CPU assistida — skip (Start): o resto é simulado a partir do placar atual
 function campWatchEnd(skip) {
@@ -549,6 +564,7 @@ function finishStoryMatch(won) {
   enterStoryView();
   cb(won, m);
 }
+// </completo>
 
 seatTouch(); // 5.0 Celular: só o J1, com os controles de toque
 showTitle();
@@ -556,6 +572,7 @@ if (!MOBILE) openJoin('boot'); // 5.0: antes do menu inicial, cada jogador escol
 else if (new URLSearchParams(location.search).has('controles')) hud.actions.touchEditor(); // hub dos editores → Controles de toque
 { const boot = document.getElementById('boot'); if (boot) boot.remove(); } // 5.0: tela de carregamento (index.html)
 
+// <completo>
 let teaserCam = null, teaserEv = null;
 // 5.0 Teaser (docs/teaser.html abre o jogo com ?teaser): um pequeno filme com tudo o que existe nos
 // gráficos e nos golpes, dirigido por src/teaser.js com o próprio motor do jogo
@@ -570,6 +587,7 @@ if (new URLSearchParams(location.search).has('teaser')) {
     setExportMode: on => { exportMode = !!on; }, frameStep: dt => frameStep(dt), // exportar MP4 quadro a quadro
   }));
 }
+// </completo>
 
 // No itch.io o jogo roda dentro de um quadro (iframe): o primeiro clique traz o teclado para o jogo.
 addEventListener('pointerdown', () => { window.focus(); sfx.unlock(); });
@@ -591,7 +609,7 @@ function resize() {
   brushPost.setSize(w, h);
   collagePost.setSize(w, h);
   view.rig.setAspect(w / h);
-  if (story.street) story.street.setAspect(w / h);
+  if (story && story.street) story.street.setAspect(w / h); // @completo
 }
 addEventListener('resize', resize);
 resize();
@@ -769,8 +787,10 @@ function frameStep(dt) {
   keyboard.endFrame();
   touchEndFrame();
   // 5.0 Celular: direcional e botões só na partida (e no bairro do Modo História); pausa também no bairro; formação só na partida
-  if (touch) touch.setVisible(mode === 'play' || mode === 'story', mode === 'play' || mode === 'story', mode === 'play' && !(match && match.camp && match.camp.watch));
+  if (touch) touch.setVisible(mode === 'play' || mode === 'story', mode === 'play' || mode === 'story', mode === 'play' && !(match && match.camp && match.camp.watch)); // @completo
+  // @evento: if (touch) touch.setVisible(mode === 'play', mode === 'play', mode === 'play');
 
+  // <completo>
   if (mode === 'storyvs') { // tela de versus por cima do bairro
     menuInput(dt, escTapped);
     consumeAll();
@@ -786,6 +806,7 @@ function frameStep(dt) {
     renderer.render(story.street.scene, story.street.camera);
     return;
   }
+  // </completo>
   if (mode === 'creator') {
     creator.update(dt, time, menuPort);
     consumeAll();
@@ -827,10 +848,14 @@ function frameStep(dt) {
     if (pendingToss) { const k = pendingToss; pendingToss = null; startToss(k); }
     // 5.0 modo Padrão: LT / RT trocam os especiais e o Select troca a formação; as ajudas visuais ficam em
     // Configurações → Ajudas (sem botão na partida)
-    if (mode !== 'play') { /* sorteio aberto */ } else if (anyPressed('start') && match.camp && match.camp.watch) {
+    if (mode !== 'play') { /* sorteio aberto */ }
+    // <completo>
+    else if (anyPressed('start') && match.camp && match.camp.watch) {
       consumeAll();
       campWatchEnd(true);
-    } else if (anyPressed('start')) {
+    }
+    // </completo>
+    else if (anyPressed('start')) {
       mode = 'paused';
       hud.open('pause');
       consumeAll();
@@ -850,16 +875,18 @@ function frameStep(dt) {
 
   for (const e of match.events) {
     if (tutorial) tutorial.onEvent(e);
-    if (match.story) story.onMatchEvent(e, match);
-    if (e.type === 'over' && match.story) storyOverT = 3;
+    if (match.story) story.onMatchEvent(e, match); // @completo
+    if (e.type === 'over' && match.story) storyOverT = 3; // @completo
     // 5.0: as placas das marcas só trocam na pausa técnica (troca de lado); a faixa do avião segue como era
     if (e.type === 'swap') arena.ads.nextBoards();
-    if (e.type === 'swap' && match.story && mode === 'play') openSwapBag();
+    if (e.type === 'swap' && match.story && mode === 'play') openSwapBag(); // @completo
     // 5.0 Exibição e Campeonato: na troca de lado, os jogadores podem trocar os especiais (editor da Partida →
     // Especiais 50% e 100% → Troca de especiais na partida); na Exibição, depois vem a pausa técnica
-    else if (e.type === 'swap' && mode === 'play' && swapSpecialsOn()) openSwapSpecials();
+    else if (e.type === 'swap' && mode === 'play' && swapSpecialsOn()) openSwapSpecials(); // @completo
+    // @evento: if (e.type === 'swap' && mode === 'play' && swapSpecialsOn()) openSwapSpecials();
     // 5.0 Exibição: a pausa técnica acontece na troca de lado (cada atleta escolhe 1 consumível; a CPU também consome)
     else if (e.type === 'swap' && !match.story && !match.demo && !match.camp && mode === 'play' && match.consumables.length) openTechPause();
+    // <completo>
     // 5.0: fim de set (melhor de 3): intervalo e depois a escolha / o sorteio do próximo set
     if (e.type === 'setOver') setBreakT = 2.6;
     // 5.0 Campeonato: a CPU pede o tempo técnico dela quando está perdendo por 3 ou mais na reta final
@@ -877,6 +904,7 @@ function frameStep(dt) {
     }
     if (e.type === 'over' && match.camp) campOverT = 2.6;
     if (teaserEv) teaserEv(e);
+    // </completo>
     hud.onEvent(e, match);
     sfx.onEvent(e, match); // 5.0: na partida de fundo, os apitos ficam de fora
     view.onEvent(e);
@@ -884,6 +912,7 @@ function frameStep(dt) {
   }
   match.events.length = 0;
   if (tutorial && mode === 'play') tutorial.update(dt);
+  // <completo>
   if (setBreakT > 0 && mode === 'play') {
     setBreakT -= dt;
     if (setBreakT <= 0) {
@@ -894,6 +923,7 @@ function frameStep(dt) {
   }
   if (campOverT > 0) { campOverT -= dt; if (campOverT <= 0 && match.camp && match.state === 'over') campFinishMatch(); }
   if (storyCb && storyOverT > 0) { storyOverT -= dt; if (storyOverT <= 0) finishStoryMatch(match.winner === 0); }
+  // </completo>
   // 5.2: câmera lenta da mira — enquanto o jogador mira, tudo anda na mesma velocidade reduzida: atletas
   // (respiração, pulo, quem mira), público, seres da praia, clima e cenário. A seta e a câmera ficam normais.
   const aimK = match && match.aimSlow ? match.aimSlow() : 1;
@@ -904,7 +934,7 @@ function frameStep(dt) {
   time += animDt;
   if (mode !== 'paused') {
     view.update(animDt, time, aimK < 1 ? dt : animDt); // 5.2: a seta e a câmera no tempo normal
-    if (teaserCam) teaserCam(camera, animDt); // 5.0 Teaser: câmera de clipe
+    if (teaserCam) teaserCam(camera, animDt); // 5.0 Teaser: câmera de clipe // @completo
     arena.update(time, camera); // depois da câmera: céu e objetos que tapam a visão
   }
   hud.update(match, dt);
@@ -917,6 +947,7 @@ function frameStep(dt) {
 requestAnimationFrame(frame);
 
 // ganchos de depuração
-window.__rf = { touch, touchEd, get match() { return match; }, get mode() { return mode; }, hud, music, scene, camera, view, select, arena, story, finishStoryMatch: won => finishStoryMatch(won), newMatch: (...a) => newMatch(...a), renderer,
+window.__rf = { touch, touchEd, get match() { return match; }, get mode() { return mode; }, hud, music, scene, camera, view, select, arena, newMatch: (...a) => newMatch(...a), renderer,
+  story, finishStoryMatch: won => finishStoryMatch(won), // @completo
   setExportMode: on => { exportMode = !!on; }, frameStep: dt => frameStep(dt),
   testeDesempenho, get cpuMs() { return cpuMs; } }; // 5.2: diagnóstico do executável do Evento

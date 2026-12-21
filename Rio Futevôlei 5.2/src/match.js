@@ -411,7 +411,10 @@ export class Match {
       if (pl === sv) continue;
       // holdServe (tutorial, lição sem bola): quem é controlado anda livre no seu lado da quadra
       const hn = this.holdServe && this.pilotOf(pl);
-      if (hn) { const i = this.portOf(hn); pl.update(dt, { x: i.x, z: i.z }); if (pl.x * pl.side < 0.6) pl.x = pl.side * 0.6; }
+      if (hn) { const i = this.portOf(hn); pl.update(dt, { x: i.x, z: i.z }); if (pl.x * pl.side < 0.6) pl.x = pl.side * 0.6;
+        // 5.2: lição de trocar especiais (na partida, a troca é com a bola em jogo: humanInput)
+        if (this.tilt && i.pressed('L2')) this.cycleSpecial(pl, 'a');
+        if (this.tilt && i.pressed('R2')) this.cycleSpecial(pl, 'd'); }
       else pl.update(dt, steer(pl, formationSpot(this, pl)));
     }
     this.checkFormationKeys();

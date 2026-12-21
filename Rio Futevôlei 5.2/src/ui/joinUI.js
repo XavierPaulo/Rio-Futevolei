@@ -1,6 +1,7 @@
 // 5.0: tela "Jogadores" — antes do menu inicial (e em Configurações → Controles) detecta o teclado e os
 // controles e cada um vira o jogador 1, 2, 3 ou 4. Dispositivo que não entrar não conta no jogo.
 //   controle: A entra · ◀ ▶ troca o número · B sai · Menu começa
+//   (5.2: a ajuda da tela mostra uma linha por tipo de entrada: Xbox, PlayStation e teclado)
 //   teclado:  Espaço (ou L) entra · Numpad0 (ou /) entra o 2º jogador no teclado (metade direita) ·
 //             Esc sai · Enter começa
 import { seats, seatedPlayers, connectedPads, padButtons, padKind, KB_JOIN, KB_LEAVE, MAX_PLAYERS, padStyleFor, setPadStyle, styleOf } from '../input.js';
@@ -153,13 +154,19 @@ export class JoinScreen {
     const free = pads.filter(gp => !this.seatOfPad(gp.index)).map(gp => esc(KIND_NAME[padKind(gp.id)] || padName(gp)));
     const kbFree = !this.seatOfKb(1);
     const list = [...(kbFree ? ['Teclado'] : []), ...free];
-    const xa = padIcon('C', 'xbox', 18), xb = padIcon('B', 'xbox', 18), xm = padIcon('start', 'xbox', 18);
+    const tecla = t => `<kbd class="key-cap">${t}</kbd>`;
+    // 5.2: a ajuda em 3 linhas, uma para cada tipo de entrada (no teclado, só o jogador das teclas principais; o 2º
+    // jogador no teclado numérico continua podendo entrar, só não é anunciado aqui)
+    const linha = (rot, st) => {
+      const ic = k => padIcon(k, st, 18);
+      return `<span class="jn-hl"><b>${rot}</b><span>${ic('C')} entra · ◀ ▶ troca o número · ${ic('D')} troca os botões · ${ic('B')} sai · ${ic('start')} começa</span></span>`;
+    };
     const html = `<div class="jn-box">
       <h2>JOGADORES</h2>
       <p class="sub">Cada um entra com o seu controle ou com o teclado. Quem não entrar não joga.</p>
       <div class="jn-cards">${[1, 2, 3, 4].map(card).join('')}</div>
       <p class="jn-free">${list.length ? 'Fora do jogo: ' + list.join(' · ') : 'Todos os dispositivos encontrados já entraram.'}${kbFree ? ' <button type="button" class="jn-kb" data-kbjoin="1">Teclado entra</button>' : ''}</p>
-      <p class="jn-help">Controle: ${xa} entra · ◀ ▶ troca o número · ${padIcon('D', 'xbox', 18)} troca os botões (Xbox / PlayStation) · ${xb} sai · ${xm} começa &nbsp;·&nbsp; Teclado: Espaço entra · Numpad0 ou / entra o 2º jogador no teclado · A D troca o número · Esc sai · Enter começa</p>
+      <p class="jn-help">${linha('Xbox', 'xbox')}${linha('PlayStation', 'ps')}<span class="jn-hl"><b>Teclado</b><span>${tecla('Espaço')} entra · ${tecla('A')} ${tecla('D')} troca o número · ${tecla('Esc')} sai · ${tecla('Enter')} começa</span></span></p>
       <div class="jn-foot"><span class="jn-note">${esc(this.note)}</span><button type="button" class="jn-go menu-btn" data-go="1">${this.from === 'settings' ? 'Pronto' : 'Começar'}</button></div>
     </div>`;
     if (html !== this.key) { this.key = html; this.el.innerHTML = html; }

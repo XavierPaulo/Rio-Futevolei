@@ -1212,6 +1212,9 @@ export default {
               "original": "Escolha o modo: uma partida rápida (Exibição), um torneio com premiação (Campeonato) ou a saga da Giulia (História)."
             },
             {
+              "original": "Uma partida rápida de duplas, contra a CPU ou entre amigos."
+            },
+            {
               "original": "Crie o seu próprio atleta ou conheça os atletas da Colagem."
             },
             {
@@ -1592,10 +1595,22 @@ export default {
               "original": "Cada um entra com o seu controle ou com o teclado. Quem não entrar não joga."
             },
             {
-              "original": "Controle: {1} entra · ◀ ▶ troca o número ·"
+              "original": "entra · ◀ ▶ troca o número ·"
             },
             {
-              "original": "troca os botões (Xbox / PlayStation) · {1} sai · {2} começa · Teclado: Espaço entra · Numpad0 ou / entra o 2º jogador no teclado · A D troca o número · Esc sai · Enter começa"
+              "original": "troca os botões ·"
+            },
+            {
+              "original": "sai ·"
+            },
+            {
+              "original": "começa"
+            },
+            {
+              "original": "entra ·"
+            },
+            {
+              "original": "troca o número ·"
             }
           ]
         }
