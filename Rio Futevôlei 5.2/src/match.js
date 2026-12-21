@@ -356,7 +356,8 @@ export class Match {
     }
     this.clock = (this.clock || 0) + dt; // relógio da partida (dois toques do Modo Tilt)
     this.stepSeta(); // 5.0: a direção da seta segue o analógico (mira Padrão)
-    for (const pl of this.players) if (tickBuffs(pl, dt)) { refreshMods(pl); this.emit('buffEnd', { player: pl }); }
+    // 5.2: o tempo dos consumíveis só corre com a bola em jogo: para no ponto e volta quando o saque sai
+    if (this.state === 'rally') for (const pl of this.players) if (tickBuffs(pl, dt)) { refreshMods(pl); this.emit('buffEnd', { player: pl }); }
     if (this.slowT > 0) {
       this.slowT -= dt / Math.max(this.timeScale, 0.05);
       if (this.slowT <= 0) this.timeScale = 1;
