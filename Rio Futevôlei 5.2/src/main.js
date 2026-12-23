@@ -9,7 +9,7 @@ import { Hud } from './hud.js';
 import { Sfx } from './audio.js';
 import { Music, Radio } from './music.js';
 import { CHARACTERS } from './art/characters.js';
-import { settings, saveSettings, fundoPausaNivel } from './ui/settings.js';
+import { settings, saveSettings, exhPausaPontos, fundoPausaNivel } from './ui/settings.js';
 import { SelectScreen } from './ui/select.js';
 import { PenPost, brushFrag, collageFrag, collageUniforms } from './scene/penPost.js';
 import COLAGEM from './data/colagem.js';
@@ -238,7 +238,7 @@ hud.actions = {
     if (sides) matchMode = sidesMode(sides);
     game = { mode: DEBUG_DEMO ? 'demo' : matchMode, teams: teamIds, levels, variant, tiltSpecials, sides };
     // Modo Exibição: pontos, clima (o aleatório é sorteado a cada partida) e consumíveis das pausas
-    const exh = variant === 'exh' ? { arena: settings.exhArena, pointsToWin: settings.exhPoints, weather: weatherOf(settings.exhWeather), drain: true, timeouts: 2, consumables: settings.exhItems.filter(k => CONSUMABLE_IDS.includes(k)) } : {};
+    const exh = variant === 'exh' ? { arena: settings.exhArena, pointsToWin: settings.exhPoints, swaps: [exhPausaPontos()], weather: weatherOf(settings.exhWeather), drain: true, timeouts: 2, consumables: settings.exhItems.filter(k => CONSUMABLE_IDS.includes(k)) } : {};
     newMatch(game.mode, game.teams, game.levels, { tiltSpecials, ...exh, ...(sides ? { sides } : {}) });
     match.tossAuto = variant === 'exh' && settings.exhToss !== 'completo'; // 5.0: Exibição — sorteio automático (Mais opções)
     setupPorts();
@@ -830,6 +830,8 @@ function frameStep(dt) {
     if (hud.screen) menuInput(dt, escTapped);
     consumeAll();
     banco.update(dt);
+    // 5.2: o item na mão de quem está escolhendo acompanha o cursor da pausa técnica
+    if (hud.screen === 'timeout-pick' && hud.tw) { const it = hud.items()[hud.idx], id = it && String(it.id); banco.maoNaPausa(hud.tw, id && id.startsWith('tpick:') ? id.slice(6) : null); }
   } else if (mode === 'menu' || mode === 'paused') {
     menuInput(dt, escTapped);
     consumeAll();
@@ -950,4 +952,18 @@ requestAnimationFrame(frame);
 window.__rf = { touch, touchEd, get match() { return match; }, get mode() { return mode; }, hud, music, scene, camera, view, select, arena, newMatch: (...a) => newMatch(...a), renderer,
   story, finishStoryMatch: won => finishStoryMatch(won), // @completo
   setExportMode: on => { exportMode = !!on; }, frameStep: dt => frameStep(dt),
-  testeDesempenho, get cpuMs() { return cpuMs; } }; // 5.2: diagnóstico do executável do Evento
+  testeDesempenho, get cpuMs() { return cpuMs; }, // 5.2: diagnóstico do executável do Evento
+  // 5.2: Editor de posição (docs/editor-posicao.html): uma partida parada já com as duplas sentadas no banco da pausa
+  // técnica, sem passar por menus (nem pela tela Jogadores). ids = [[a, b], [c, d]]; tela = abre a tela da pausa por cima
+  simulaPausa({ ids, arena: ar = 'copacabana', tela = false } = {}) {
+    if (joinScreen.active) joinScreen.close(); joinBack = null; // a tela Jogadores da abertura não entra no editor
+    hud.close();
+    newMatch('solo', ids, {}, { arena: ar, consumables: ['mate', 'suco', 'brownie', 'sanduiche', 'protetor'] });
+    const m = match;
+    m.ball.kill && m.ball.kill();
+    mode = 'banco';
+    banco.ida(m, ar, () => {});
+    banco.sentaJa();
+    if (tela) { hud.naPraia = cenaVisivel(); hud.techPause(m, [0]); cremePausa(); }
+    return m;
+  } };

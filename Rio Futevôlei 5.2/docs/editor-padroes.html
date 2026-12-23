@@ -126,6 +126,7 @@ function render() {
     campo('exibicao', 'control1', 'Controle', [['team', 'A dupla / o time todo'], ['own', 'Só o meu atleta']], 'team'),
     campo('exibicao', 'cpuPerAthlete', 'Nível de cada CPU', [[false, 'Igual para todos'], [true, 'Um por atleta']], false),
     campo('exibicao', 'exhToss', 'Sorteio', [['auto', 'Automático'], ['completo', 'Cara ou coroa']], 'auto'),
+    campo('exibicao', 'exhPausa', 'Pausa técnica a cada', [[null, `Como no editor da Partida (${+((V5DATA.pausaTecnica || {}).trocaLado) || 6} pontos)`], ...[3, 6, 9, 12, 15, 18].map(p => [p, p + ' pontos'])], null),
     row('Consumíveis', [itens, marca], true),
     dica('No Modo Evento, a arena, o formato, o clima e o controle continuam os do evento.')));
 

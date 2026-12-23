@@ -48,6 +48,7 @@ export const DESCRICOES = {
   control2: 'A dupla toda: você controla o atleta mais perto da bola. Só o meu atleta: o parceiro fica com a CPU.',
   cpuPerAthlete: 'Igual para todos: um nível só para as CPUs. Um por atleta: você ajusta cada CPU na seleção.',
   exhToss: 'Automático sorteia quem saca. Cara ou coroa: quem ganha escolhe o saque ou o lado.',
+  exhPausa: 'De quantos em quantos pontos, somando as duas duplas, vem a pausa técnica com a troca de lado.', // 5.2
   items: 'Escolha quais consumíveis podem ser usados na pausa técnica.',
   'item:': 'Liga ou desliga este consumível nas pausas técnicas.',
   'items-all': 'Libera todos os consumíveis.',

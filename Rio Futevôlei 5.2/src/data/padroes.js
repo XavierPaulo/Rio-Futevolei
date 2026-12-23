@@ -7,7 +7,8 @@
 //              fundoPausa: 0 a 10 (0% a 100%) ou null = o de fábrica (partida5.js → pausaTecnica.filtro.opacidade)
 //   audio      ambiente / musica / efeitos: 0 a 10 ou null = o de musica.js → masters (editor de sons)
 //   ajudas     assists, legend, hitbox, tossAuto, cpuDebug: true | false (Configurações → Ajudas)
-//   exibicao   exhPoints, exhArena, exhWeather, teamSize, control1, cpuLevel, cpuPerAthlete, exhToss, exhItems
+//   exibicao   exhPoints, exhArena, exhWeather, teamSize, control1, cpuLevel, cpuPerAthlete, exhToss, exhItems,
+//              exhPausa (3, 6, 9, 12, 15 ou 18; null = o de partida5.js → pausaTecnica.trocaLado)
 //   celular    o que muda no celular/tablet (por cima de exibicao): control1, exhWeather
 // Depois da linha do export: JSON puro.
 export default {

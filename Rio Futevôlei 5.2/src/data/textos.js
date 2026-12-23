@@ -504,6 +504,12 @@ export default {
               "original": "cara ou coroa: quem ganha escolhe o saque ou o lado"
             },
             {
+              "original": "a cada {1} pontos somados, com a troca de lado"
+            },
+            {
+              "original": "Pausa técnica"
+            },
+            {
               "original": "automático: sem a tela de cara ou coroa"
             },
             {
@@ -1297,6 +1303,9 @@ export default {
             },
             {
               "original": "Automático sorteia quem saca. Cara ou coroa: quem ganha escolhe o saque ou o lado."
+            },
+            {
+              "original": "De quantos em quantos pontos, somando as duas duplas, vem a pausa técnica com a troca de lado."
             },
             {
               "original": "Escolha quais consumíveis podem ser usados na pausa técnica."

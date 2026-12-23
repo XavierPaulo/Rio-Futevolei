@@ -448,16 +448,34 @@ export function drawBrush(ctx, ch, pose, time, opts = null) {
   if (!legOnTop) pernaF();
   drawHead(ctx, ch, sk, pose.face, time);
   if (legOnTop) pernaF();
-  // 5.2: pausa técnica no guarda-sol — o copo na mão da frente, por cima da mão (os dedos ficam atrás do copo)
-  membro(ctx, sk.armF.sh, MB.bracoF ?? 1, () => { drawArm(ctx, sk.armF, ch, false, sleeve); if (pose.copo) drawCopo(ctx, sk.armF.ha, pose.copo); });
+  // 5.2: pausa técnica no guarda-sol — o item na mão da frente, ATRÁS da mão (a mão na frente, segurando; pedido do
+  // Paulo, 23/12): desenhado antes do braço e um pouco acima, para a mão tapar só a parte de baixo
+  membro(ctx, sk.armF.sh, MB.bracoF ?? 1, () => { if (pose.copo) drawItemMao(ctx, pose.copo.dx || pose.copo.dy ? V(sk.armF.ha.x + (pose.copo.dx || 0), sk.armF.ha.y - (pose.copo.dy || 0)) : sk.armF.ha, pose.copo); drawArm(ctx, sk.armF, ch, false, sleeve); });
   ctx.restore();
 }
 
 // 5.2: copo de plástico de praia (mate ou suco) na mão: c = { cor, tamanho, limao } (src/banco.js; cores em
 // src/data/partida5.js → pausaTecnica.copo). Em pé, com gelo e canudo; o mate leva uma rodela de limão na borda.
-// Desenhado por cima da mão, sem fundo: a bebida aparece inteira e a mão fica por trás, segurando.
+// Desenhado atrás da mão: o fundo do copo fica na mão e o resto aparece acima dela.
+// 5.2: item da pausa técnica na mão (src/banco.js → segura): mate e suco = copo desenhado; os outros = a imagem do
+// item (editor de itens; carregada uma vez e guardada) ou o emoji, enquanto a imagem não chega ou se não houver
+const IMG_ITEM = new Map();
+function imgItem(src) {
+  let im = IMG_ITEM.get(src);
+  if (!im) { im = new Image(); im.src = src; IMG_ITEM.set(src, im); } // src relativo à página do jogo, como no menu (itemIcon)
+  return im.complete && im.naturalWidth ? im : null;
+}
+function drawItemMao(ctx, h, c) {
+  if (c.tipo === 'mate' || c.tipo === 'suco' || (!c.img && !c.emoji)) return drawCopo(ctx, h, c);
+  const s = 26 * (+c.tamanho || 1) * 1.3, x = h.x + 1, y = h.y - s * 0.5; // o meio do item acima da mão
+  const im = c.img && imgItem(c.img);
+  ctx.save();
+  if (im) { const r = im.naturalWidth / im.naturalHeight, w = r >= 1 ? s : s * r, hh = r >= 1 ? s / r : s; ctx.drawImage(im, x - w / 2, y - hh / 2, w, hh); }
+  else if (c.emoji) { ctx.font = `${Math.round(s)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c.emoji, x, y); }
+  ctx.restore();
+}
 function drawCopo(ctx, h, c) {
-  const k = (+c.tamanho || 1) * 1.3, hh = 17 * k, tw = 6.5 * k, bw = 4.8 * k, x = h.x + 1 * k, y0 = h.y - hh * 0.62, y1 = y0 + hh;
+  const k = (+c.tamanho || 1) * 1.3, hh = 17 * k, tw = 6.5 * k, bw = 4.8 * k, x = h.x + 1 * k, y0 = h.y - hh * 0.85, y1 = y0 + hh;
   ctx.save();
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   // canudo

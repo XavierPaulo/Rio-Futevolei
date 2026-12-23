@@ -39,12 +39,16 @@
 //                  e a tela da pausa fica por cima da cena; no Pronto!, levantam e vão para o lado novo.
 //                  ligado (false = como era: tela cobrindo a quadra e atletas parados), cenaVisivel (false = fundo da
 //                  tela como era, mesmo com o banco), distancia (m da rede até o meio do banco), frente (m: z do banco;
-//                  a linha de fora da quadra é 4,5), espaco (m entre as cadeiras), escalaCadeira, escalaGuardaSol,
+//                  a linha de fora da quadra é 4,5), espaco (m entre as cadeiras), escalaCadeira, giroCadeira (graus em
+//                  volta do eixo de pé) e inclinaCadeira (graus para trás) — os três também no Editor de posição, escalaGuardaSol,
 //                  velocidade (m/s andando até o banco e de volta), guardaSol [esquerda, direita] (cor do guarda-sol,
 //                  0–5), filtro (cor e opacidade padrão do filtro levinho que cobre a cena na tela da pausa, menos o
 //                  banco e os atletas; o jogador ajusta a opacidade em Configurações → Visual e câmera → Fundo da pausa
 //                  técnica), cadeira [esquerda, direita] (cor da lona, 0–5: as 6 cores do editor de Arena), porArena (frente
-//                  própria de uma arena, ex. urca2), copo (ligado, tamanho, cor do mate e do suco; cada atleta pega um)
+//                  própria de uma arena, ex. urca2), copo (ligado, tamanho, cor do mate e do suco; dx/dy = px do item em
+//                  relação à mão, no desenho de 256 px: dx + = para a frente, dy + = para cima), sentado (onde o atleta senta
+//                  em relação ao meio da cadeira: frente m para onde olha, profundidade m para a câmera, altura m) —
+//                  sentado e copo.dx/dy no Editor de posição da pausa técnica (docs/editor-posicao.html)
 //   publico        5.0: público no fundo da quadra (lado do mar) durante a partida: andando (quantos passam
 //                  andando), assistindo (quantos ficam parados olhando a bola; vibram a cada ponto por vibrar s),
 //                  distancia (m do centro até a fila de quem assiste), largura (m da fila), velocidade (m/s de quem
@@ -817,7 +821,9 @@ export default {
     "distancia": 6.2,
     "frente": 6.6,
     "espaco": 1.2,
-    "escalaCadeira": 1.3,
+    "escalaCadeira": 1,
+    "giroCadeira": 0,
+    "inclinaCadeira": 0,
     "escalaGuardaSol": 1.12,
     "velocidade": 3.4,
     "guardaSol": [
@@ -835,7 +841,14 @@ export default {
       "cor": "#fbf6e8",
       "opacidade": 0.3
     },
+    "sentado": {
+      "frente": 0.35,
+      "profundidade": 0.27,
+      "altura": 0
+    },
     "copo": {
+      "dx": 0,
+      "dy": 0,
       "ligado": true,
       "tamanho": 1,
       "mate": "#b8742a",

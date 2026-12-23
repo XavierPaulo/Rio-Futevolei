@@ -1,6 +1,6 @@
 import { descricaoDe } from './ui/descricoes.js';
 import { SPECIAL, POINTS_TO_WIN, TRAINING } from './config.js';
-import { settings, saveSettings, DEVICES, EXH_POINTS, fundoPausaNivel } from './ui/settings.js';
+import { settings, saveSettings, DEVICES, EXH_POINTS, EXH_PAUSAS, exhPausaPontos, fundoPausaNivel } from './ui/settings.js';
 import { itemIcon } from './items.js';
 import { formations, SLOTS as SP_SLOTS, SLOT_KEYS, specialsFor, choicesFor, storyOptions, storySlots } from './v5.js';
 import { CONSUMABLES, CONSUMABLE_IDS, WEATHER, WEATHER_PRESETS, WEATHER_ROLL, COND, FLAG_NAMES } from './condition.js';
@@ -304,7 +304,8 @@ export class Hud {
       }
       case 'tw-next': {
         const tw = this.tw;
-        if (!(tw.i in tw.picks)) tw.picks[tw.i] = null;
+        // 5.2: sem "Nada" — passar sem escolher (segurar Start) pega o Mate (ou o 1º consumível)
+        if (!(tw.i in tw.picks) || !tw.picks[tw.i]) { const cs = this.match.consumables || []; tw.picks[tw.i] = cs.includes('mate') ? 'mate' : cs[0] || null; }
         if (tw.i < tw.list.length - 1) { tw.i++; this.idx = this.firstIdx(); this.render(); break; }
         const m = this.match;
         this.twResults = [...(this.twResults || []), ...m.consumePicks(tw.list.map((pl, i) => ({ pl, id: tw.picks[i] })))];
@@ -511,6 +512,13 @@ export class Hud {
         ...(ps.length === 1 && size > 1 ? [pick('control1', `Controle<small>${size === 2 ? 'a dupla inteira (troca de atleta sozinho) ou só o 1º atleta escolhido' : 'o time inteiro (troca de atleta sozinho) ou só o 1º atleta escolhido'}</small>`, [['team', size === 2 ? 'A dupla toda' : 'O time todo'], ['own', 'Só o meu atleta']])] : []),
         pick('cpuPerAthlete', `Nível de cada CPU<small>${settings.cpuPerAthlete ? 'ajustado atleta por atleta na seleção' : 'o mesmo para todas (tela anterior)'}</small>`, [[false, 'Igual para todos'], [true, 'Um por atleta']]),
         pick('exhToss', `Sorteio<small>${settings.exhToss === 'completo' ? 'cara ou coroa: quem ganha escolhe o saque ou o lado' : 'automático: sem a tela de cara ou coroa'}</small>`, [['auto', 'Automático'], ['completo', 'Cara ou coroa']]),
+        // 5.2 (pedido do Paulo, 23/12): de quantos em quantos pontos somados vem a pausa técnica (com a troca de lado)
+        // (valor do editor da Partida fora da lista, ex. 7: entra na lista até o jogador escolher outro)
+        (() => {
+          const now = exhPausaPontos(), vs = [...new Set([...EXH_PAUSAS, now])].sort((a, b) => a - b);
+          return { ...pick('exhPausa', `Pausa técnica<small>a cada ${now} pontos somados, com a troca de lado</small>`, vs.map(p => [p, String(p)])),
+            value: now, change: step => { settings.exhPausa = vs[(vs.indexOf(now) + step + vs.length) % vs.length]; saveSettings(); } };
+        })(),
         { id: 'items', html: `Consumíveis<small>${settings.exhItems.filter(k => CONSUMABLE_IDS.includes(k)).length} de ${CONSUMABLE_IDS.length} liberados nas pausas técnicas</small>`, target: 'items' },
         { id: 'back', html: 'Voltar' },
       ];
@@ -532,10 +540,11 @@ export class Hud {
     if (s === 'timeout-pick') {
       // 5.2: escolha imediata — sem marcação (✔) e sem Avançar / Pronto!: escolher já vale e passa ao próximo
       // atleta (no último, fecha a pausa); o cursor abre no 1º consumível
+      // 5.2 (pedido do Paulo, 23/12): o Mate vem primeiro (o cursor abre nele) e não há mais "Nada": tem que escolher algo
       const tw = this.tw, m = this.match;
+      const ks = [...m.consumables].sort((a, b) => (b === 'mate') - (a === 'mate'));
       return [
-        ...m.consumables.map(k => ({ id: 'tpick:' + k, html: `${itemIcon(k)}${CONSUMABLES[k].name}<small>${CONSUMABLES[k].info}</small>` })),
-        { id: 'tpick:none', html: 'Nada<small>guarda para a próxima pausa</small>' },
+        ...ks.map(k => ({ id: 'tpick:' + k, html: `${itemIcon(k)}${CONSUMABLES[k].name}<small>${CONSUMABLES[k].info}</small>` })),
         ...(tw.i > 0 ? [{ id: 'back', html: 'Voltar' }] : []),
       ];
     }
@@ -908,7 +917,7 @@ export class Hud {
     // (◀▶ muda o valor da opção e nunca pode pular para a opção/seção do lado); em tela baixa, mais compactas
     const optList = ['items', 'timeout-pick', 'exh', 'exh-more', 'set-padstyle', 'set-help', 'set-audio', 'camp-more'].includes(s);
     const grid = ['visual-cast', 'visual-ideias'].includes(s) || (['visual', 'title', 'camp', 'play', 'athletes', 'set-controls', 'settings'].includes(s) && innerHeight < 520) ? 'grid2'
-      : (optList && innerHeight < 520 ? 'compact col1' : '') + (['items', 'timeout-pick'].includes(s) ? ' list1' : '') + (s === 'camp-more' ? ' tight' : '');
+      : (optList && innerHeight < 520 ? 'compact col1' : '') + (['items', 'timeout-pick'].includes(s) ? ' list1' : '') + (s === 'camp-more' || (s === 'exh-more' && innerHeight >= 520) ? ' tight' : '');
     this.overlay.innerHTML = `<div class="menu-fit">
       ${head}
       ${navHTML}

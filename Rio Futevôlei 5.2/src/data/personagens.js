@@ -54,13 +54,21 @@ export default {
         },
         "tronco": {
           "altura": 0.9,
-          "largura": 1.24
-        },
-        "pe": {
-          "altura": 1.69
+          "largura": 1.16
         },
         "antebraco": {
-          "altura": 0.91
+          "altura": 0.91,
+          "largura": 2.5
+        },
+        "coxa": {
+          "largura": 1.35
+        },
+        "canela": {
+          "largura": 0.3
+        },
+        "cabeca": {
+          "altura": 0.96,
+          "largura": 0.96
         }
       },
       "juntas": {},

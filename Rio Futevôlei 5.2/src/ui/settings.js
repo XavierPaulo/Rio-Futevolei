@@ -19,6 +19,7 @@ import PADROES from '../data/padroes.js'; // 5.2: valores padrão das opções (
 const KEY = EVENTO ? 'rio-futevolei.settings.evento' : 'rio-futevolei.settings';
 export const DEVICES = ['ps', 'xbox', 'keyboard'];
 export const EXH_POINTS = [6, 9, 12, 15, 18, 21];
+export const EXH_PAUSAS = [3, 6, 9, 12, 15, 18]; // 5.2: pausa técnica da Exibição a cada quantos pontos somados (Mais opções)
 export const ART_STYLES = ['pincel', 'cartoon', 'colagem'];
 const ART_VERSION = 3; // 2: o Pincel virou o padrão · 3 (5.0): a Colagem virou o padrão
 //   difficulty — nível da CPU (1–12), escolhido na tela de seleção
@@ -44,6 +45,7 @@ const DEFAULTS = { p1: 'ps', p2: 'ps', assists: true, legend: true, art: 'colage
   // 5.2: audio = os 3 masters do jogador (Configurações → Áudio), de 0 a 10 (0% a 100%)
   audio: Object.fromEntries(['ambiente', 'musica', 'efeitos'].map(k => [k, Math.max(0, Math.min(10, Math.round((((MUSICA.masters || {})[k]) ?? 1) * 10)))])),
   fundoPausa: null,
+  exhPausa: null, // 5.2: pontos somados entre as pausas técnicas da Exibição; null = o do editor da Partida (pausaTecnica.trocaLado)
   exhPoints: 12, exhWeather: 'normal', exhArena: 'copacabana', exhItems: ['mate', 'suco', 'brownie', 'sanduiche', 'protetor', 'anestesico', 'tonico'] };
 
 // 5.2: os padrões do editor de Padrões (src/data/padroes.js) por cima dos de cima; valor inválido ou ausente fica o de cima
@@ -55,7 +57,7 @@ function aplicaPadroes(d, P, celular) {
     p1: v => DEVICES.includes(v), p2: v => DEVICES.includes(v),
     camera: v => v === 'follow' || v === 'fixed', art: v => ART_STYLES.includes(v), fundoPausa: dez,
     assists: bool, legend: bool, hitbox: bool, tossAuto: bool, cpuDebug: bool,
-    exhPoints: v => EXH_POINTS.includes(v), exhArena: str, exhWeather: str, teamSize: v => [1, 2, 3].includes(v),
+    exhPoints: v => EXH_POINTS.includes(v), exhPausa: v => EXH_PAUSAS.includes(v), exhArena: str, exhWeather: str, teamSize: v => [1, 2, 3].includes(v),
     control1: v => v === 'team' || v === 'own', cpuLevel: lvOk, cpuPerAthlete: bool, exhToss: v => v === 'auto' || v === 'completo',
     exhItems: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
   };
@@ -93,6 +95,7 @@ if (!SO_PADROES) try {
   for (const k of ['control1', 'control2']) if (saved[k] === 'team' || saved[k] === 'own') settings[k] = saved[k];
   if (Number.isInteger(saved.difficulty) && saved.difficulty >= 1 && saved.difficulty <= 12) settings.difficulty = saved.difficulty;
   if (EXH_POINTS.includes(saved.exhPoints)) settings.exhPoints = saved.exhPoints;
+  if (EXH_PAUSAS.includes(saved.exhPausa)) settings.exhPausa = saved.exhPausa; // 5.2
   if (typeof saved.exhWeather === 'string') settings.exhWeather = saved.exhWeather;
   if (typeof saved.exhArena === 'string') settings.exhArena = saved.exhArena;
   if (lvOk(saved.cpuLevel)) settings.cpuLevel = saved.cpuLevel;
@@ -113,6 +116,10 @@ if (EVENTO) { settings.art = 'colagem'; settings.teamSize = 2; settings.exhArena
 export function fundoPausaNivel() {
   if (Number.isInteger(settings.fundoPausa)) return settings.fundoPausa;
   return Math.max(0, Math.min(10, Math.round((+(((V5.pausaTecnica || {}).filtro || {}).opacidade ?? 0.3)) * 10)));
+}
+// 5.2: pausa técnica (com a troca de lado) da Exibição a cada N pontos somados: a do jogador ou a do editor da Partida
+export function exhPausaPontos() {
+  return settings.exhPausa || Math.max(1, Math.round(+((V5.pausaTecnica || {}).trocaLado) || 6));
 }
 export function saveSettings() {
   if (SO_PADROES) return; // 5.2: teste dos padrões não mexe nas configurações guardadas

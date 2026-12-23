@@ -1242,8 +1242,17 @@ export function buildCopacabana(scene) {
     const g = new THREE.Group(), n0 = root.children.length;
     const u = umbrella(0, -0.55, UMB[((guardaSol | 0) % UMB.length + UMB.length) % UMB.length], olha * 0.05);
     u.scale.set(escalaGuardaSol, escalaGuardaSol * 1.18, escalaGuardaSol);
-    for (let i = 0; i < n; i++) chair((i - (n - 1) / 2) * espaco, -0.5, cadeira | 0, olha > 0 ? 0 : Math.PI).scale.setScalar(escalaCadeira);
+    const cads = [];
+    for (let i = 0; i < n; i++) { const c = chair((i - (n - 1) / 2) * espaco, -0.5, cadeira | 0, olha > 0 ? 0 : Math.PI); c.scale.setScalar(escalaCadeira); cads.push(c); }
     for (const o of root.children.slice(n0)) g.add(o);
+    // 5.2: giro (graus em volta do eixo de pé) e inclinação (graus para trás) de cada cadeira; tamanho = escala.
+    // Ajustável ao vivo (pausaTecnica.giroCadeira / inclinaCadeira / escalaCadeira; Editor de posição)
+    g.userData.ajustaCadeiras = ({ escala = escalaCadeira, giro = 0, inclina = 0 } = {}) => {
+      for (const c of cads) {
+        c.scale.setScalar(escala);
+        c.rotation.set(0, (olha > 0 ? 0 : Math.PI) + THREE.MathUtils.degToRad(giro) * olha, THREE.MathUtils.degToRad(inclina), 'YXZ');
+      }
+    };
     root.add(g);
     return g;
   }
