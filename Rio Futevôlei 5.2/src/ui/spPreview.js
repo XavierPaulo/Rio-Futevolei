@@ -11,7 +11,7 @@ import { drawAthlete, drawBallArt } from '../art/draw.js';
 import { poseFor } from '../art/poses.js';
 import { MOVES } from '../moves.js';
 import { P, COURT } from '../config.js';
-import { TILT, tiltSpecial, tiltBall, hitboxMaster } from '../tilt.js';
+import { TILT, tiltSpecial, tiltBall, hitboxMaster, alturaVar } from '../tilt.js';
 import { V5, SLOTS, levelFx, specialBand, heightOf, heightScale, typeOfSpecial } from '../v5.js';
 import { solve, pointAt } from '../engine/trajectory.js';
 import { settings } from './settings.js';
@@ -82,7 +82,8 @@ export class SpecialPreview {
     const dist = Math.max(1, num(sp.dist, 6));
     const p0 = { x: x0 + 0.35, y: yc, z: 0 };
     const to = { x: Math.min(COURT.halfLen - 0.3, x0 + dist), z: 0 };
-    const tr = { to, model: sp.model || 'balistica', apex: num(sp.apex, 3), launch: num(sp.launch, 0), bend: num(sp.bend, 0), pace: sp.pace || 'normal' };
+    const tr = { to, model: sp.model || 'balistica', apex: num(sp.apex, 3), launch: num(sp.launch, 0), bend: num(sp.bend, 0), pace: sp.pace || 'normal',
+      altRef: num(sp.apex, 3), altVar: alturaVar() }; // 5.2: assinatura de altura
     const sc = solve(tr, p0, 1, { netClear: to.x > 0 ? COURT.netH + 0.25 : null });
     const flight = clamp(sc.T / (sc.rate * (fx.velocidade || 1)), 0.45, 3.2);
     const pts = []; for (let k = 0; k <= 48; k++) pts.push(pointAt(sc, k / 48));

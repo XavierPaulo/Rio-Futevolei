@@ -61,6 +61,11 @@ export function netCrossY(sc) {
 // speed = Força do atleta (1 = Força 5): chute mais forte sai mais reto (pico mais baixo) e rápido.
 // netClear (altura, m): para a bola que vai para o outro lado, o jogo sobe o pico o mínimo
 // necessário para passar a fita, como um jogador faz — menos na cravada, que pode bater na rede.
+// 5.2 assinatura de altura: tr.altRef = altura máxima definida no editor (m) e tr.altVar = variação permitida
+// (fração, 0.3 = ±30%): nada (força, bônus, parte da hitbox, regra da fita) leva o pico para fora de
+// altRef × (1 ± altVar). Só o ponto de contato pode deixar mais alto (a bola nunca sai abaixo dele).
+const temLimite = tr => tr.altRef > 0 && tr.altVar >= 0;
+const limitaAltura = (H, tr) => Math.max(tr.altRef * (1 - tr.altVar), Math.min(tr.altRef * (1 + tr.altVar), H));
 export function solve(tr, p0, speed = 1, opts = {}) {
   const sc = solveNet(tr, p0, speed, opts);
   // 5.2: speedRate = a força (bônus de passe, levantada perfeita, parte da hitbox, atributo Força) que a
@@ -70,14 +75,20 @@ export function solve(tr, p0, speed = 1, opts = {}) {
 }
 function solveNet(tr, p0, speed, { netClear = null } = {}) {
   const sc = solveRaw(tr, p0, speed);
+  // 5.2: o limite de altura não come a força: o arco limitado leva o mesmo tempo que levaria sem o limite
+  const lim = temLimite(tr) && sc.model !== 'cravada', livre = lim ? { ...tr, altRef: 0 } : tr;
+  const Tlivre = lim ? solveRaw(livre, p0, speed).T : sc.T;
+  if (lim && Tlivre > 0 && Math.abs(sc.T - Tlivre) > 1e-6) sc.speedRate = sc.T / Tlivre;
   if (netClear == null || sc.model === 'cravada') return sc;
   const y = netCrossY(sc);
   if (y == null || y >= netClear) return sc;
   // sobe o pico até cruzar a rede com folga (no máximo +6 m acima do pico pedido)
   const base = Math.max(tr.apex || 0, p0.y);
   let lo = 0, hi = 6, best = solveRaw({ ...tr, apex: base + hi }, p0, 1);
-  if ((netCrossY(best) ?? netClear) < netClear) return sc; // nem assim passa: deixa como está
-  for (let i = 0; i < 30; i++) {
+  const passa = (netCrossY(best) ?? netClear) >= netClear;
+  if (!passa && !lim) return sc; // nem assim passa: deixa como está
+  // (5.2: com o limite de altura, a bola que não passa fica no arco mais alto permitido e pode bater na rede)
+  if (passa) for (let i = 0; i < 30; i++) {
     const mid = (lo + hi) / 2;
     const s2 = solveRaw({ ...tr, apex: base + mid }, p0, 1);
     if ((netCrossY(s2) ?? netClear) >= netClear) { hi = mid; best = s2; } else lo = mid;
@@ -86,8 +97,8 @@ function solveNet(tr, p0, speed, { netClear = null } = {}) {
   // força do golpe se perdia aqui. Agora ela vira velocidade: a bola percorre o arco levantado mais depressa
   // na mesma proporção em que a força encurtaria o voo sem a regra da fita (força 1 = como antes)
   if (speed !== 1) {
-    const sem = solveRaw(tr, p0, 1).T;
-    if (sem > 0 && sc.T > 0) best.speedRate = sem / sc.T;
+    const sem = solveRaw(livre, p0, 1).T;
+    if (sem > 0 && Tlivre > 0) best.speedRate = sem / Tlivre;
   }
   return best;
 }
@@ -103,7 +114,9 @@ function solveRaw(tr, p0, speed = 1) {
     vy0 = -Math.abs(tr.launch ?? 3) * speed;
   } else {
     const base = Math.max(p0.y, y1);
-    const H = Math.max(base + 0.05, base + (Math.max(tr.apex || 0, base) - base) / (speed * speed));
+    let H = base + (Math.max(tr.apex || 0, base) - base) / (speed * speed);
+    if (temLimite(tr)) H = limitaAltura(H, tr); // 5.2: assinatura de altura
+    H = Math.max(base + 0.05, H);
     const need = H - p0.y;
     let lo = 0, hi = 60;
     for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (apexOf(mid, g, k).h < need) lo = mid; else hi = mid; }

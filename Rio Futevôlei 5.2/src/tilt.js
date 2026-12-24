@@ -22,6 +22,12 @@ export const TILT = {
 // 5.2: master das hitboxes (src/data/tilt.js → hitboxMaster; editor de golpes → Golpes do jogo): multiplica
 // o alcance e a largura da hitbox de todos os golpes. Sem valor = 1 (como antes).
 export const hitboxMaster = () => { const v = +TILT.data.hitboxMaster; return v > 0 ? v : 1; };
+// 5.2 assinatura de altura (src/data/tilt.js → alturaVariacao, em %; editor de golpes → Golpes do jogo): a altura
+// máxima definida no editor é a média e a bola nunca sai dela mais que isto, para cima ou para baixo.
+export const alturaVar = () => { const v = TILT.data.alturaVariacao; return v == null || v === '' || !isFinite(+v) ? 0.3 : Math.max(0, +v) / 100; };
+// a altura de referência de uma bola: apex; no X do ar (ângulo), a que o editor mostra (contato a 2,2 m)
+export const ALTURA_CONTATO_AR = 2.2;
+export const alturaRef = c => (c.angle && !c.apex ? ALTURA_CONTATO_AR + c.dist * Math.tan(c.angle * Math.PI / 180) / 4 : +c.apex || 3);
 // 5.0: cada seta da mira (A = ataque, B = defesa, S = especial) tem os seus valores, editáveis no editor
 // da Partida → aba "Setas de ataque" (partida5 controle.mira.seta.A / .B / .S). Sem valor = os de sempre.
 export const SETA_KINDS = ['A', 'B', 'S'];

@@ -21,7 +21,12 @@
 //   especiais e carrinho nunca). A curva é a bananaCurva do editor da Partida.
 // hitboxMaster (5.2): master das hitboxes — multiplica o tamanho da hitbox de todos os golpes (alcance
 //   para a frente/trás e largura para os lados; as alturas não mudam), dos jogadores e da CPU. 1 = como antes.
+// alturaVariacao (5.2): assinatura de altura, em % — a altura máxima (apex) de cada golpe é a média, e a bola
+//   nunca passa dela mais que isto, para cima ou para baixo (força, bônus, parte da hitbox e regra da fita).
+//   No X do ar a média é a altura que o editor mostra (sai do ângulo). Bola curta demais para passar a fita
+//   dentro do limite bate na rede. Não vale para os saques.
 export default {
+  "alturaVariacao": 30,
   "hitboxMaster": 1.3,
   "ground": {
     "A": {

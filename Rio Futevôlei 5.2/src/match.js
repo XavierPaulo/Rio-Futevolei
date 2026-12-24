@@ -8,7 +8,7 @@ import { formationSpot, steer, nearest, cpuPlan, cpuUpdate } from './ai.js';
 const smoothstep = t => t * t * (3 - 2 * t);
 import HITBOX from './data/hitbox.js';
 import MUSICA from './data/musica.js'; // 5.0: apito de início (efeitos.apitoInicio.esperaSaque)
-import { TILT, TILT_KEYS, tiltBall, tiltName, tiltAimAt, tiltPoint, tiltSpecial, tiltStretch, tiltStretchFor, tiltArrowCfg, tiltTurnSpeed, hitboxMaster } from './tilt.js';
+import { TILT, TILT_KEYS, tiltBall, tiltName, tiltAimAt, tiltPoint, tiltSpecial, tiltStretch, tiltStretchFor, tiltArrowCfg, tiltTurnSpeed, hitboxMaster, alturaVar, alturaRef } from './tilt.js';
 import { specialsFor } from './v5.js';
 import { V5, SLOTS, slotOfKey, costOf, levelFx, typeOfSpecial, normalizeSpecials, zoneBand, zoneBands, zoneAt, zoneMove, specialBand, formations, formationHelp, heightOf } from './v5.js';
 import { freshCondition, refreshMods, tickBuffs, consume, MATCH_DRAIN, WEATHER_FX, CONSUMABLES } from './condition.js';
@@ -821,7 +821,7 @@ export class Match {
         // 5.0: defesa especial — a bola cai exatamente onde o parceiro alcança, com a trajetória do especial
         const mate = this.partnerOf(pl), at = mate.reachCenter();
         res.aimC = at; res.toMate = mate; res.deceptive = false;
-        res.traj = { to: { x: at.x, z: at.z }, model: sp.model, apex: sp.apex, launch: sp.launch || 0, bend: 0, pace: sp.pace };
+        res.traj = { to: { x: at.x, z: at.z }, model: sp.model, apex: sp.apex, launch: sp.launch || 0, bend: 0, pace: sp.pace, altRef: alturaRef(sp), altVar: alturaVar() };
         return;
       }
       if (sp) {
@@ -834,7 +834,7 @@ export class Match {
         let bend = sp.bend || 0;
         if (this.bananaRoll(sp, 0)) { bend = this.bananaBend(); res.banana = true; }
         res.traj = { to: tiltPoint(ctr, miss, Math.random, away),
-          model: sp.model, apex: sp.apex, launch: sp.launch || 0, bend, pace: sp.pace };
+          model: sp.model, apex: sp.apex, launch: sp.launch || 0, bend, pace: sp.pace, altRef: alturaRef(sp), altVar: alturaVar() };
         return;
       }
       const to = res.traj.to, dist = Math.max(1.5, Math.hypot(to.x - pl.x, to.z - pl.z));
@@ -863,7 +863,8 @@ export class Match {
     // 5.0: o passe (botão B) nunca sai em Banana Shot; só o ataque (X) — a não ser que o golpe tenha o
     // seu Banana Shot no editor de golpes (aí vale a chance do golpe no lugar da da parte da hitbox)
     if (this.bananaRoll(c, tl.key !== 'B' ? (+fx.banana || 0) : 0)) { bend = this.bananaBend(); res.banana = true; }
-    res.traj = { to: tiltPoint(ctr, miss, Math.random, away), model: c.model, apex, launch: c.launch || 0, pace: c.pace, bend };
+    res.traj = { to: tiltPoint(ctr, miss, Math.random, away), model: c.model, apex, launch: c.launch || 0, pace: c.pace, bend,
+      altRef: alturaRef(tl.air && tl.key === 'A' ? { dist: c.dist, angle: c.angle || 45 } : c), altVar: alturaVar() }; // 5.2: assinatura de altura
     res.deceptive = false;
   }
 
@@ -875,7 +876,7 @@ export class Match {
     // 5.0: Banana Shot do carrinho (editor de golpes; sem valor = nunca, como antes)
     let bend = c.bend || 0;
     if (this.bananaRoll(c, 0)) { bend = this.bananaBend(); res.banana = true; }
-    res.traj = { to: tiltPoint(tiltAimAt(pl, c.dist, c.radius, ang), pl.mods.miss, Math.random, -pl.side), model: c.model, apex: c.apex, launch: c.launch || 0, pace: c.pace, bend };
+    res.traj = { to: tiltPoint(tiltAimAt(pl, c.dist, c.radius, ang), pl.mods.miss, Math.random, -pl.side), model: c.model, apex: c.apex, launch: c.launch || 0, pace: c.pace, bend, altRef: alturaRef(c), altVar: alturaVar() };
     res.deceptive = false;
   }
 
