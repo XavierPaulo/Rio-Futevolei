@@ -150,8 +150,8 @@ export default {
   "atributos": {
     "forca": {
       "velocidadeBola": {
-        "base": 0.77,
-        "porPonto": 0.09
+        "base": 0.8,
+        "porPonto": 0.11900000000000001
       }
     },
     "agilidade": {
@@ -825,8 +825,6 @@ export default {
     "frente": 6.6,
     "espaco": 1.2,
     "escalaCadeira": 1,
-    "giroCadeira": 0,
-    "inclinaCadeira": 0,
     "escalaGuardaSol": 1.12,
     "velocidade": 3.4,
     "guardaSol": [
@@ -840,6 +838,8 @@ export default {
     "porArena": {
       "urca2": {}
     },
+    "giroCadeira": 0,
+    "inclinaCadeira": 0,
     "filtro": {
       "cor": "#fbf6e8",
       "opacidade": 0.3
@@ -850,12 +850,12 @@ export default {
       "altura": 0
     },
     "copo": {
-      "dx": 0,
-      "dy": 0,
       "ligado": true,
       "tamanho": 1,
       "mate": "#b8742a",
-      "suco": "#ff8a1a"
+      "suco": "#ff8a1a",
+      "dx": 0,
+      "dy": 0
     }
   },
   "publico": {
