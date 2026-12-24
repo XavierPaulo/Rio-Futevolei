@@ -1245,10 +1245,13 @@ export class Match {
     // 3º toque +50%) — assim não compensa atacar sempre no 1º ou 2º toque (src/data/partida5.js, bonusPasse)
     const passes = Math.max(0, touchNo - 1);
     const attack = res.traj && res.traj.to && Math.sign(res.traj.to.x) === -pl.side;
-    // 5.0: "levantada perfeita" (defesa especial do parceiro): soma ao bônus por passe, vale só neste toque
+    // 5.0: "levantada perfeita" (defesa especial do parceiro): soma ao bônus por passe
     const sb = pl.setBonus && pl.setBonus.team === pl.team ? pl.setBonus : null;
     for (const p of this.players) p.setBonus = null;
     let bonus = 1 + (attack && passes > 0 ? (+V5.bonusPasse || 0) * passes : 0) + (sb ? sb.bonus : 0);
+    // 5.2: bônus acumulativo — o extra que este toque recebeu (B no ar, defesa especial) segue para o próximo
+    // toque do time, até o ataque (src/data/partida5.js → bonusAcumula; false = vale só no toque seguinte)
+    const extra = V5.bonusAcumula !== false && sb ? sb.bonus : 0;
     if (bonus > 1 && !res.toMate) {
       speed *= bonus;
       const c = res.aimC;
@@ -1285,7 +1288,7 @@ export class Match {
       this.emit('special', { player: pl, move: mv, tipo: typeOfSpecial(mv.id) || (mv.defense ? 'defesa' : 'ataque') }); // 5.0: o tipo escolhe o som (src/audio.js)
       if (res.toMate) {
         const L = (V5.defesaEspecial || {})[SLOTS[pl.swing && pl.swing.slot] ? SLOTS[pl.swing.slot].nivel : 100] || {};
-        res.toMate.setBonus = { team: pl.team, bonus: +(L.bonus ?? 0.5), hitbox: +(L.hitbox ?? 1.3) };
+        res.toMate.setBonus = { team: pl.team, bonus: +(L.bonus ?? 0.5) + extra, hitbox: +(L.hitbox ?? 1.3) };
         this.emit('callout', { text: 'LEVANTADA PERFEITA!', team: pl.team });
         this.emit('setBonus', { player: res.toMate, from: pl });
       }
@@ -1293,11 +1296,11 @@ export class Match {
       // 5.0: todo toque (ataque ou defesa) enche o mesmo tanto, × Pique (src/data/partida5.js → barra.porToque)
       pl.meter = Math.min(SPECIAL.max, pl.meter + barraGanho('porToque', SPECIAL.perTouch) * pl.mods.meter);
       // 5.0: passe com B no ar: o próximo toque do time ganha + bonusPassePulo de precisão e força
-      // (soma ao bônus por passe; vale só nesse toque, como a levantada perfeita)
-      const bp = +V5.bonusPassePulo || 0;
-      if (res.airPass && bp > 0) {
+      // (soma ao bônus por passe, como a levantada perfeita) e o extra que já vinha acumulado (5.2)
+      const bp = (res.airPass ? +V5.bonusPassePulo || 0 : 0) + extra;
+      if (bp > 0) {
         const mates = this.teamPlayers(pl.team).filter(p => p !== pl);
-        for (const p of mates.length ? mates : [pl]) p.setBonus = { team: pl.team, bonus: bp, hitbox: 1 };
+        for (const p of mates.length ? mates : [pl]) p.setBonus = { team: pl.team, bonus: bp, hitbox: 1, oculto: !!attack && !res.airPass }; // oculto: a bola vai passar a rede (só vale se o parceiro a pegar antes)
       }
       this.emit('callout', { text: mv.name, small: true, team: pl.team });
     }

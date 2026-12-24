@@ -16,7 +16,9 @@
 //   bonusPasse     a cada passe antes do ataque, + esta fração de precisão e força (acumula: com 0.25, +25% no
 //                  2º toque e +50% no 3º)
 //   bonusPassePulo passe com B no ar (mirado): o próximo toque do time ganha + esta fração de precisão e força,
-//                  somada ao bonusPasse (vale só nesse toque)
+//                  somada ao bonusPasse
+//   bonusAcumula   5.2: true = os extras (bonusPassePulo e defesaEspecial.bonus) da recepção e da levantada somam
+//                  e chegam ao ataque; false = cada extra vale só no toque seguinte (como antes de 24/12)
 //   contraEspecial 5.0: especial de ataque só é pego com especial de defesa. Quem toca a bola de um especial de
 //                  ataque do adversário com qualquer outra coisa (golpe normal, carrinho ou especial de ataque) é
 //                  empurrado para trás: distanciaMax (m) − forca × reducaoPorPonto (m), nunca menos que distanciaMin,
@@ -610,6 +612,7 @@ export default {
   },
   "bonusPasse": 0.12,
   "bonusPassePulo": 0.25,
+  "bonusAcumula": true,
   "bananaCurva": 1.4,
   "bananaAlvos": {
     "min": 0.8,

@@ -293,12 +293,13 @@ function secHitbox(ed) {
   }
   ed.append(card('Ataque depois de passes e Banana Shot', fields(
     col(row('Bônus por passe', slider(Math.round((+data.bonusPasse || 0) * 100), v => { data.bonusPasse = v / 100; changed(); }, { min: 0, max: 60, step: 1, unit: '%' })),
-      row('Bônus do passe no ar (B com pulo)', slider(Math.round((+data.bonusPassePulo || 0) * 100), v => { data.bonusPassePulo = v / 100; changed(); }, { min: 0, max: 100, step: 1, unit: '%' }))),
+      row('Bônus do passe no ar (B com pulo)', slider(Math.round((+data.bonusPassePulo || 0) * 100), v => { data.bonusPassePulo = v / 100; changed(); }, { min: 0, max: 100, step: 1, unit: '%' })),
+      row('Bônus acumulativo', check('os extras da recepção e da levantada chegam ao ataque', data.bonusAcumula !== false, v => { data.bonusAcumula = v; changed(); }))),
     col(row('Curva do Banana Shot', slider(+data.bananaCurva || 1.4, v => { data.bananaCurva = v; changed(); }, { min: 0, max: 4, step: 0.1, unit: 'm' })))),
     fields(
       col(row('Alvo falso: distância mínima', slider(+BA().min, v => { BA().min = v; changed(); }, { min: 0, max: 4, step: 0.05, unit: 'm' }))),
       col(row('Alvo falso: distância máxima', slider(+BA().max, v => { BA().max = v; changed(); }, { min: 0, max: 4, step: 0.05, unit: 'm' })))),
-    hint('A cada passe antes do ataque, a bola do ataque fica esta porcentagem mais precisa e mais forte, acumulando: com 25%, atacar no 2º toque dá +25% e no 3º toque +50%. Assim não compensa atacar sempre logo no 1º ou 2º toque. O passe com B no ar é mirado e dá ao próximo toque do time mais o bônus do passe no ar (soma ao bônus por passe, só nesse toque). A curva é quanto a bola do Banana Shot desvia para o lado no meio do caminho. No Banana Shot a ajuda visual mostra 3 alvos, cada um com a sua trajetória: o verdadeiro e 2 falsos, cada falso sorteado entre a distância mínima e a máxima do verdadeiro, em linha reta.')));
+    hint('A cada passe antes do ataque, a bola do ataque fica esta porcentagem mais precisa e mais forte, acumulando: com 25%, atacar no 2º toque dá +25% e no 3º toque +50%. Assim não compensa atacar sempre logo no 1º ou 2º toque. O passe com B no ar é mirado e dá ao próximo toque do time mais o bônus do passe no ar (soma ao bônus por passe). Com o Bônus acumulativo ligado, os extras do B no ar e da defesa especial somam e chegam ao ataque; desligado, cada extra vale só no toque seguinte. A curva é quanto a bola do Banana Shot desvia para o lado no meio do caminho. No Banana Shot a ajuda visual mostra 3 alvos, cada um com a sua trajetória: o verdadeiro e 2 falsos, cada falso sorteado entre a distância mínima e a máxima do verdadeiro, em linha reta.')));
   { const A = data.aproximacao;
     ed.append(card('Chegar até a bola', fields(
       col(row('Desliza se a bola estiver a mais de', slider(+A.perto, v => { A.perto = v; changed(); }, { min: 0.1, max: 1.5, step: 0.05, unit: 'm' })),
@@ -475,7 +476,7 @@ function secEspeciais(ed) {
     row('Precisão e força', slider(Math.round(L.bonus * 100), v => { L.bonus = v / 100; changed(); }, { min: 0, max: 150, step: 5, unit: '% a mais' })),
     row('Hitbox do parceiro', slider(Math.round(L.hitbox * 100), v => { L.hitbox = v / 100; changed(); }, { min: 100, max: 200, step: 5, unit: '%' }))); };
   ed.append(card('Levantada perfeita (defesa especial)', fields(setLv('50'), setLv('100')),
-    hint('No 1º ou 2º toque, o especial de defesa vai direto no parceiro, sem mira (no 3º toque passa a rede, como antes). O toque seguinte do parceiro fica mais preciso e mais forte (soma ao bônus por passe) e com a hitbox maior. Vale só nesse toque; o parceiro brilha em amarelo enquanto vale.')));
+    hint('No 1º ou 2º toque, o especial de defesa vai direto no parceiro, sem mira (no 3º toque passa a rede, como antes). O toque seguinte do parceiro fica mais preciso e mais forte (soma ao bônus por passe) e com a hitbox maior. Com o Bônus acumulativo ligado, a precisão e a força seguem até o ataque; a hitbox maior vale só nesse toque. O atleta brilha em amarelo enquanto tem bônus.')));
   // 5.0: especial de ataque só é pego com especial de defesa (senão: empurrão para o fundo e bola espirrada)
   data.contraEspecial = { ativo: true, distanciaMax: 4, reducaoPorPonto: 0.25, distanciaMin: 0.5, tempo: 0.45, raio: 6, alturaMin: 2, alturaMax: 5, aviso: 'ESPIRROU!', tonto: 0.6, cambaleio: true, ...(data.contraEspecial || {}) };
   const CE = data.contraEspecial;

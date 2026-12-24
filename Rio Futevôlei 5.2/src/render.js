@@ -563,7 +563,7 @@ export class Renderer {
       if (pl.state === 'dive' && Math.random() < 0.5) this.burst({ x: pl.x + pl.facing * 0.5, y: 0.15, z: pl.z }, '#f3d9a4', 0.7, 0.3); // areia levantando
       v.teamRing.position.set(pl.x, 0.02, pl.z);
       v.setRing.position.set(pl.x, 0.025, pl.z);
-      v.setRing.material.opacity = pl.setBonus ? 0.55 + 0.35 * Math.sin(performance.now() / 110) : 0;
+      v.setRing.material.opacity = pl.setBonus && !pl.setBonus.oculto ? 0.55 + 0.35 * Math.sin(performance.now() / 110) : 0;
       // 5.0: quem acabou de tocar (e não pode tocar de novo) fica semitransparente
       const op = m.spent && m.spent(pl) ? Math.max(0.05, Math.min(1, +((V5.aposToque || {}).opacidade ?? 0.5))) : 1;
       if (v.mesh.material.opacity !== op) { v.mesh.material.opacity = op; v.mesh.material.depthWrite = op >= 1; }
